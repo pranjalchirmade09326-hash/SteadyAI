@@ -47,10 +47,10 @@ export async function nutritionRoutes(fastify: FastifyInstance): Promise<void> {
         return reply.status(201).send({
           id: entry.id,
           userId: entry.userId,
-          totalCalories: entry.totalCalories,
-          totalProteinG: entry.totalProteinG,
-          totalCarbsG: entry.totalCarbsG,
-          totalFatG: entry.totalFatG,
+          totalCalories: entry.totalCalories != null ? Number(entry.totalCalories) : 0,
+          totalProteinG: entry.totalProteinG != null ? Number(entry.totalProteinG) : 0,
+          totalCarbsG: entry.totalCarbsG != null ? Number(entry.totalCarbsG) : 0,
+          totalFatG: entry.totalFatG != null ? Number(entry.totalFatG) : 0,
           status: entry.status,
           itemCount: entry.items.length,
           consumedAt: entry.consumedAt,
@@ -101,6 +101,94 @@ export async function nutritionRoutes(fastify: FastifyInstance): Promise<void> {
         request.log.error(error);
         return reply.status(400).send({ error: error instanceof Error ? error.message : 'Failed to upload nutrition image' });
       }
+    }
+  );
+
+  fastify.get(
+    '/nutrition/today',
+    { preHandler: [authenticateRequest] },
+    async (request, reply) => {
+      const userId = request.userId!;
+      const prisma = getPrismaClient();
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+
+      const [todayEntries, todayWaterLogs, goal] = await Promise.all([
+        prisma.nutritionEntry.findMany({
+          where: {
+            userId,
+            consumedAt: { gte: todayStart }
+          },
+          include: {
+            items: true
+          },
+          orderBy: { consumedAt: 'desc' }
+        }),
+        prisma.waterIntakeLog.findMany({
+          where: {
+            userId,
+            loggedAt: { gte: todayStart }
+          }
+        }),
+        prisma.userNutritionGoal.findUnique({
+          where: { userId }
+        })
+      ]);
+
+      const totalCalories = Math.round(
+        todayEntries.reduce((sum, e) => sum + (e.totalCalories != null ? Number(e.totalCalories) : 0), 0)
+      );
+      const proteinG = Number(
+        todayEntries.reduce((sum, e) => sum + (e.totalProteinG != null ? Number(e.totalProteinG) : 0), 0).toFixed(1)
+      );
+      const carbsG = Number(
+        todayEntries.reduce((sum, e) => sum + (e.totalCarbsG != null ? Number(e.totalCarbsG) : 0), 0).toFixed(1)
+      );
+      const fatG = Number(
+        todayEntries.reduce((sum, e) => sum + (e.totalFatG != null ? Number(e.totalFatG) : 0), 0).toFixed(1)
+      );
+      const waterMl = todayWaterLogs.reduce((sum, w) => sum + w.amountMl, 0);
+
+      const targetCalories = goal?.dailyCalorieTarget ?? 2000;
+      const targetProteinG = goal?.dailyProteinG != null ? Number(goal.dailyProteinG) : 160;
+      const targetCarbsG = goal?.dailyCarbsG != null ? Number(goal.dailyCarbsG) : 220;
+      const targetFatG = goal?.dailyFatG != null ? Number(goal.dailyFatG) : 70;
+      const targetWaterMl = goal?.dailyWaterMl ?? 2000;
+
+      const entries = todayEntries.map((e) => ({
+        id: e.id,
+        rawText: e.rawText,
+        inputType: e.inputType,
+        consumedAt: e.consumedAt.toISOString(),
+        totalCalories: e.totalCalories != null ? Number(e.totalCalories) : 0,
+        totalProteinG: e.totalProteinG != null ? Number(e.totalProteinG) : 0,
+        totalCarbsG: e.totalCarbsG != null ? Number(e.totalCarbsG) : 0,
+        totalFatG: e.totalFatG != null ? Number(e.totalFatG) : 0,
+        items: (e.items ?? []).map((item) => ({
+          id: item.id,
+          name: item.name,
+          quantity: item.quantity != null ? Number(item.quantity) : null,
+          unit: item.unit,
+          calories: Number(item.calories),
+          proteinG: item.proteinG != null ? Number(item.proteinG) : null,
+          carbsG: item.carbsG != null ? Number(item.carbsG) : null,
+          fatG: item.fatG != null ? Number(item.fatG) : null
+        }))
+      }));
+
+      return reply.send({
+        totalCalories,
+        targetCalories,
+        proteinG,
+        targetProteinG,
+        carbsG,
+        targetCarbsG,
+        fatG,
+        targetFatG,
+        waterMl,
+        targetWaterMl,
+        entries
+      });
     }
   );
 

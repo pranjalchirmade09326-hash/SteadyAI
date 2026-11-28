@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "test:coach": "tsx --test test/coach.test.ts",
     "test:mcp": "node --import tsx --test test/apps-mcp.test.ts",
     "cache:exercise-media": "tsx src/scripts/cache-exercise-media.ts",
     "seed:exercise-media": "tsx src/scripts/seed-exercise-media.ts",
@@ -29,10 +30,12 @@
     "@fastify/formbody": "^8.0.2",
     "@fastify/multipart": "^9.0.3",
     "@prisma/client": "^6.19.3",
+    "@types/node": "^22.13.5",
     "dotenv": "^16.4.5",
     "fastify": "^5.8.5",
     "prisma": "^6.19.3",
-    "tsx": "^4.19.2"
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.5",

@@ -22,6 +22,33 @@ export default function PlatformHomePage() {
   }, [isLoading, loginAsDemo, workspace.role]);
 
   const [memberData] = useState<MemberData>(mockMemberData);
+  const [liveCoachNote, setLiveCoachNote] = useState<string | null>(null);
+
+  // Load real member dashboard data from database on mount
+  useEffect(() => {
+    let isCurrent = true;
+    async function loadDashboard() {
+      try {
+        const data = await api.get<{
+          nutrition?: { calories: number; targetCalories: number; proteinG: number; targetProteinG: number; waterMl: number; targetWaterMl: number };
+          coachFeedback?: Array<{ topic?: string; coachReply?: string; respondedAt?: string }>;
+        }>('/api/member/dashboard');
+
+        if (!isCurrent) return;
+        if (data.nutrition?.waterMl && data.nutrition.waterMl > 0) {
+          setWaterMl(data.nutrition.waterMl);
+        }
+        if (data.coachFeedback && data.coachFeedback.length > 0) {
+          const latest = data.coachFeedback[0];
+          setLiveCoachNote(`Coach: "${latest.coachReply}" (${latest.topic || 'Protocol update'})`);
+        }
+      } catch {
+        // Fallback to local default state
+      }
+    }
+    loadDashboard();
+    return () => { isCurrent = false; };
+  }, [api]);
 
   // Interactive Hydration State
   const [waterMl, setWaterMl] = useState<number>(mockMemberData.metrics.waterL * 1000);
@@ -43,15 +70,24 @@ export default function PlatformHomePage() {
   const [mealFeedback, setMealFeedback] = useState<string | null>(null);
 
   const { metrics, workoutToday, weeklyTrends, recentCoachNote, todayFocus } = memberData;
+  const displayCoachNote = liveCoachNote || recentCoachNote;
 
-  // Hydration logger (+250mL)
-  const handleLogWater = (deltaMl = 250) => {
+  // Hydration logger (+250mL) - saves live to WaterIntakeLog table
+  const handleLogWater = async (deltaMl = 250) => {
     setWaterMl((prev) => {
       const next = prev + deltaMl;
       setWaterToast(`+${deltaMl}mL logged! Total: ${(next / 1000).toFixed(1)}L / ${(targetWaterMl / 1000).toFixed(1)}L`);
       setTimeout(() => setWaterToast(null), 3000);
       return next;
     });
+
+    try {
+      await api.post('/api/member/water', {
+        body: { amountMl: deltaMl }
+      });
+    } catch {
+      // Offline fallback
+    }
   };
 
   // Toggle workout exercise completion
@@ -528,7 +564,7 @@ export default function PlatformHomePage() {
             </div>
 
             <p className="text-xs text-[#4e4035] leading-relaxed italic bg-[#fffaf5] p-3 rounded-xl border border-[#f0e2d5]">
-              &ldquo;{recentCoachNote.message}&rdquo;
+              &ldquo;{liveCoachNote || recentCoachNote.message}&rdquo;
             </p>
 
             {recentCoachNote.actionItem && (

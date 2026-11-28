@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import type { FastifyInstance } from 'fastify';
 import { AgentEventType, MealType, NutritionInputType } from '@prisma/client';
 
@@ -18,6 +19,20 @@ import {
 
 interface AssistantMessageBody {
   message: string;
+  conversationId?: string;
+}
+
+interface AssistantHistoryQuery {
+  conversationId?: string;
+  limit?: string;
+}
+
+interface CanonicalHistoryMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+  cards?: AssistantCard[];
 }
 
 type AssistantRoute =
@@ -926,6 +941,143 @@ async function getNutritionSummaryToday(userId: string): Promise<AssistantNutrit
   };
 }
 
+async function persistAssistantRunOutput(params: {
+  runId: string | null;
+  conversationId: string;
+  reply: string;
+  cards: AssistantCard[];
+  routedTo: string;
+  output: unknown;
+}): Promise<void> {
+  if (!params.runId) {
+    return;
+  }
+
+  try {
+    const prisma = getPrismaClient();
+    await prisma.agentRun.update({
+      where: { id: params.runId },
+      data: {
+        output: JSON.parse(
+          JSON.stringify({
+            runtimeId: 'STEADYAI_INTERNAL',
+            conversationId: params.conversationId,
+            reply: params.reply,
+            cards: params.cards,
+            routedTo: params.routedTo,
+            output: params.output
+          })
+        )
+      }
+    });
+  } catch {
+    // Best-effort persistence enrichment; must not interrupt assistant reply.
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+function extractRunConversationId(run: { input: unknown; output: unknown }): string | null {
+  const inputObj = asRecord(run.input);
+  const nestedInput = asRecord(inputObj?.input);
+  if (typeof nestedInput?.conversationId === 'string' && nestedInput.conversationId.trim()) {
+    return nestedInput.conversationId.trim();
+  }
+  if (typeof inputObj?.conversationId === 'string' && inputObj.conversationId.trim()) {
+    return inputObj.conversationId.trim();
+  }
+
+  const outputObj = asRecord(run.output);
+  if (typeof outputObj?.conversationId === 'string' && outputObj.conversationId.trim()) {
+    return outputObj.conversationId.trim();
+  }
+
+  return null;
+}
+
+function extractUserMessage(run: { input: unknown }): string {
+  const inputObj = asRecord(run.input);
+  const nestedInput = asRecord(inputObj?.input);
+  if (typeof nestedInput?.message === 'string' && nestedInput.message.trim()) {
+    return nestedInput.message.trim();
+  }
+  if (typeof inputObj?.message === 'string' && inputObj.message.trim()) {
+    return inputObj.message.trim();
+  }
+  return '';
+}
+
+function formatNutritionLogReply(log: AssistantNutritionLog): string {
+  return `Logged ${log.mealText}. Estimated ${log.totals.calories} calories and ${log.totals.proteinG}g protein. Today you have ${log.todaySummary.entries} nutrition ${log.todaySummary.entries === 1 ? 'entry' : 'entries'} logged.`;
+}
+
+function extractAssistantReply(run: { output: unknown }): string {
+  if (typeof run.output === 'string') {
+    return run.output;
+  }
+
+  const outputObj = asRecord(run.output);
+  if (!outputObj) {
+    return '';
+  }
+
+  if (typeof outputObj.reply === 'string' && outputObj.reply.trim()) {
+    return outputObj.reply;
+  }
+  if (typeof outputObj.text === 'string' && outputObj.text.trim()) {
+    return outputObj.text;
+  }
+  if (typeof outputObj.lesson === 'string' && outputObj.lesson.trim()) {
+    return outputObj.lesson;
+  }
+
+  const inner = asRecord(outputObj.output);
+  if (!inner) {
+    return '';
+  }
+
+  if (typeof inner.reply === 'string' && inner.reply.trim()) {
+    return inner.reply;
+  }
+  if (typeof inner.text === 'string' && inner.text.trim()) {
+    return inner.text;
+  }
+  if (typeof inner.lesson === 'string' && inner.lesson.trim()) {
+    return inner.lesson;
+  }
+  if (Array.isArray(inner.exercises) && typeof inner.title === 'string') {
+    return formatWorkoutReply(inner as unknown as AssistantWorkoutPlan);
+  }
+  if (Array.isArray(inner.options) && typeof inner.title === 'string') {
+    return formatMealReply(inner as unknown as AssistantMealPlan);
+  }
+  if (typeof inner.mealText === 'string' && inner.totals && inner.todaySummary) {
+    return formatNutritionLogReply(inner as unknown as AssistantNutritionLog);
+  }
+
+  return '';
+}
+
+function extractAssistantCards(run: { output: unknown }): AssistantCard[] | undefined {
+  const outputObj = asRecord(run.output);
+  if (!outputObj) {
+    return undefined;
+  }
+  if (Array.isArray(outputObj.cards) && outputObj.cards.length > 0) {
+    return outputObj.cards as AssistantCard[];
+  }
+  const inner = asRecord(outputObj.output);
+  if (inner && Array.isArray(inner.cards) && inner.cards.length > 0) {
+    return inner.cards as AssistantCard[];
+  }
+  return undefined;
+}
+
 export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Body: AssistantMessageBody }>(
     '/assistant/message',
@@ -936,18 +1088,25 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.status(400).send({ error: 'message is required' });
     }
 
+    const requestedConversationId =
+      typeof request.body?.conversationId === 'string' && request.body.conversationId.trim()
+        ? request.body.conversationId.trim()
+        : undefined;
+    const conversationId =
+      requestedConversationId ?? (request.userId ? `conv-${request.userId}` : `guest-${randomUUID()}`);
+
     try {
       const route = pickAssistantRoute(message);
       const intent = detectAssistantIntent(message);
 
       if (route.type === 'WORKOUT') {
         const run = await steadyAiInternalRuntime.runAgent<
-          { message: string; intent: AssistantIntent },
+          { message: string; intent: AssistantIntent; conversationId: string },
           AssistantWorkoutPlan
         >({
           agentId: route.toolName as AgentCapabilityId,
           userId: request.userId,
-          input: { message, intent },
+          input: { message, intent, conversationId },
           execute: async (context) => {
             await context.logEvent(AgentEventType.INFO, {
               message: 'Assistant routed request to workout coach',
@@ -994,8 +1153,18 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
+        await persistAssistantRunOutput({
+          runId: run.runId,
+          conversationId,
+          reply: responseText,
+          cards,
+          routedTo: 'WORKOUT_COACH',
+          output: plan
+        });
+
         return reply.status(200).send({
           reply: responseText,
+          conversationId,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
           routedTo: 'WORKOUT_COACH',
           intent,
@@ -1008,12 +1177,12 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
 
       if (route.type === 'EDUCATOR') {
         const run = await steadyAiInternalRuntime.runAgent<
-          { message: string; intent: AssistantIntent },
+          { message: string; intent: AssistantIntent; conversationId: string },
           Awaited<ReturnType<typeof generateEducatorLesson>>
         >({
           agentId: route.toolName as AgentCapabilityId,
           userId: request.userId,
-          input: { message, intent },
+          input: { message, intent, conversationId },
           execute: async (context) => {
             await context.logEvent(AgentEventType.INFO, {
               message: 'Assistant routed request to educator flow',
@@ -1033,8 +1202,19 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           route,
           intent
         });
+
+        await persistAssistantRunOutput({
+          runId: run.runId,
+          conversationId,
+          reply: lesson.lesson,
+          cards,
+          routedTo: 'EDUCATOR',
+          output: lesson
+        });
+
         return reply.status(200).send({
           reply: lesson.lesson,
+          conversationId,
           disclaimer: lesson.disclaimer,
           routedTo: 'EDUCATOR',
           intent,
@@ -1050,33 +1230,50 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
             return reply.status(401).send({ error: 'Sign in is required to log nutrition.' });
           }
 
-          const mealText = extractMealText(message) || message;
-          const entry = await ingestNutrition({
+          const run = await steadyAiInternalRuntime.runAgent<
+            { message: string; intent: AssistantIntent; conversationId: string; agentType: 'NUTRITION_LOG' },
+            AssistantNutritionLog
+          >({
+            agentId: 'steadyai.nutrition_coach',
             userId: request.userId,
-            inputType: NutritionInputType.TEXT,
-            rawText: mealText,
-            items: knownMealItems(mealText)
-          });
-          const todaySummary = await getNutritionSummaryToday(request.userId);
-          const nutritionLog: AssistantNutritionLog = {
-            entryId: entry.id,
-            mealText,
-            consumedAt: entry.consumedAt.toISOString(),
-            totals: {
-              calories: Math.round(entry.totalCalories ?? 0),
-              proteinG: Number(entry.totalProteinG ?? 0),
-              carbsG: Number(entry.totalCarbsG ?? 0),
-              fatG: Number(entry.totalFatG ?? 0)
-            },
-            todaySummary: {
-              calories: Math.round(todaySummary.calories),
-              proteinG: Number(todaySummary.proteinG.toFixed(1)),
-              carbsG: Number(todaySummary.carbsG.toFixed(1)),
-              fatG: Number(todaySummary.fatG.toFixed(1)),
-              entries: todaySummary.entries
+            input: { message, intent, conversationId, agentType: 'NUTRITION_LOG' },
+            execute: async (context) => {
+              await context.logEvent(AgentEventType.INFO, {
+                message: 'Assistant routed request to nutrition logging flow',
+                intent
+              });
+
+              const mealText = extractMealText(message) || message;
+              const entry = await ingestNutrition({
+                userId: request.userId!,
+                inputType: NutritionInputType.TEXT,
+                rawText: mealText,
+                items: knownMealItems(mealText)
+              });
+              const todaySummary = await getNutritionSummaryToday(request.userId!);
+              return {
+                entryId: entry.id,
+                mealText,
+                consumedAt: entry.consumedAt.toISOString(),
+                totals: {
+                  calories: Math.round(entry.totalCalories ?? 0),
+                  proteinG: Number(entry.totalProteinG ?? 0),
+                  carbsG: Number(entry.totalCarbsG ?? 0),
+                  fatG: Number(entry.totalFatG ?? 0)
+                },
+                todaySummary: {
+                  calories: Math.round(todaySummary.calories),
+                  proteinG: Number(todaySummary.proteinG.toFixed(1)),
+                  carbsG: Number(todaySummary.carbsG.toFixed(1)),
+                  fatG: Number(todaySummary.fatG.toFixed(1)),
+                  entries: todaySummary.entries
+                }
+              };
             }
-          };
-          const responseText = `Logged ${mealText}. Estimated ${nutritionLog.totals.calories} calories and ${nutritionLog.totals.proteinG}g protein. Today you have ${nutritionLog.todaySummary.entries} nutrition ${nutritionLog.todaySummary.entries === 1 ? 'entry' : 'entries'} logged.`;
+          });
+
+          const nutritionLog = run.output;
+          const responseText = formatNutritionLogReply(nutritionLog);
           const cards = buildCards({
             reply: responseText,
             reasoning: [
@@ -1087,24 +1284,35 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
             intent
           });
 
+          await persistAssistantRunOutput({
+            runId: run.runId,
+            conversationId,
+            reply: responseText,
+            cards,
+            routedTo: 'NUTRITION_LOG',
+            output: nutritionLog
+          });
+
           return reply.status(200).send({
             reply: responseText,
+            conversationId,
             disclaimer: 'SteadyAI nutrition estimates are educational and approximate, not medical advice.',
             routedTo: 'NUTRITION_LOG',
             intent,
             toolInvocations: ['steadyai.log_nutrition_intake'],
+            agentRunId: run.runId,
             nutritionLog,
             cards
           });
         }
 
         const run = await steadyAiInternalRuntime.runAgent<
-          { message: string; intent: AssistantIntent; agentType: AgentChatType },
+          { message: string; intent: AssistantIntent; agentType: AgentChatType; conversationId: string },
           AssistantMealPlan
         >({
           agentId: route.toolName as AgentCapabilityId,
           userId: request.userId,
-          input: { message, intent, agentType: route.agentType },
+          input: { message, intent, agentType: route.agentType, conversationId },
           execute: async (context) => {
             await context.logEvent(AgentEventType.INFO, {
               message: 'Assistant routed request to meal planning flow',
@@ -1128,8 +1336,18 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
+        await persistAssistantRunOutput({
+          runId: run.runId,
+          conversationId,
+          reply: responseText,
+          cards,
+          routedTo: route.agentType,
+          output: mealPlan
+        });
+
         return reply.status(200).send({
           reply: responseText,
+          conversationId,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
           routedTo: route.agentType,
           intent,
@@ -1141,12 +1359,12 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
       }
 
       const run = await steadyAiInternalRuntime.runAgent<
-        { message: string; intent: AssistantIntent; agentType: AgentChatType },
+        { message: string; intent: AssistantIntent; agentType: AgentChatType; conversationId: string },
         Awaited<ReturnType<typeof generateAgentChatReply>>
       >({
         agentId: route.toolName as AgentCapabilityId,
         userId: request.userId,
-        input: { message, intent, agentType: route.agentType },
+        input: { message, intent, agentType: route.agentType, conversationId },
         execute: async (context) => {
           await context.logEvent(AgentEventType.INFO, {
             message: 'Assistant routed request to internal agent flow',
@@ -1164,8 +1382,18 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
         intent
       });
 
+      await persistAssistantRunOutput({
+        runId: run.runId,
+        conversationId,
+        reply: result.text,
+        cards,
+        routedTo: route.agentType,
+        output: result
+      });
+
       return reply.status(200).send({
         reply: result.text,
+        conversationId,
         disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
         routedTo: route.agentType,
         intent,
@@ -1178,5 +1406,115 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.status(400).send({ error: error instanceof Error ? error.message : 'Failed to process assistant message' });
     }
   }
+  );
+
+  // GET /assistant/history (Retrieve conversation history for Member & AI Coach)
+  fastify.get<{ Querystring: AssistantHistoryQuery }>(
+    '/assistant/history',
+    { preHandler: optionalAuthenticateRequest },
+    async (request, reply) => {
+      const requestedConversationId =
+        typeof request.query?.conversationId === 'string' && request.query.conversationId.trim()
+          ? request.query.conversationId.trim()
+          : undefined;
+      const rawLimit = Number(request.query?.limit ?? 50);
+      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 50;
+
+      const userId = request.userId;
+      if (!userId) {
+        const guestConvId = requestedConversationId ?? 'guest-session';
+        return reply.status(200).send({
+          conversationId: guestConvId,
+          messages: [],
+          conversation: {
+            id: guestConvId,
+            messages: []
+          }
+        });
+      }
+
+      const prisma = getPrismaClient();
+      const defaultConvId = `conv-${userId}`;
+
+      try {
+        const runs = await prisma.agentRun.findMany({
+          where: { userId },
+          orderBy: { startedAt: 'asc' },
+          take: requestedConversationId ? Math.max(limit, 200) : limit
+        });
+
+        const matchingRuns = requestedConversationId
+          ? runs
+              .filter((r) => {
+                const runConvId = extractRunConversationId(r);
+                if (runConvId) {
+                  return runConvId === requestedConversationId;
+                }
+                return requestedConversationId === defaultConvId;
+              })
+              .slice(-limit)
+          : runs;
+
+        const messages: CanonicalHistoryMessage[] = [];
+        let lastRunConvId: string | null = null;
+
+        for (const r of matchingRuns) {
+          const runConvId = extractRunConversationId(r);
+          if (runConvId) {
+            lastRunConvId = runConvId;
+          }
+
+          const userText = extractUserMessage(r);
+          const assistantText = extractAssistantReply(r);
+          const cards = extractAssistantCards(r);
+
+          if (userText) {
+            messages.push({
+              id: `user-${r.id}`,
+              role: 'user',
+              content: userText,
+              createdAt: r.startedAt.toISOString()
+            });
+          }
+          if (assistantText) {
+            messages.push({
+              id: `assistant-${r.id}`,
+              role: 'assistant',
+              content: assistantText,
+              createdAt: (r.endedAt || r.startedAt).toISOString(),
+              ...(cards ? { cards } : {})
+            });
+          }
+        }
+
+        const resolvedConvId = requestedConversationId ?? lastRunConvId ?? defaultConvId;
+        const legacyMessages = messages.map((m) => ({
+          id: m.id,
+          role: (m.role === 'user' ? 'USER' : 'ASSISTANT') as 'USER' | 'ASSISTANT',
+          content: m.content,
+          createdAt: m.createdAt,
+          ...(m.cards ? { cards: m.cards } : {})
+        }));
+
+        return reply.status(200).send({
+          conversationId: resolvedConvId,
+          messages,
+          conversation: {
+            id: resolvedConvId,
+            messages: legacyMessages
+          }
+        });
+      } catch {
+        const fallbackConvId = requestedConversationId ?? defaultConvId;
+        return reply.status(200).send({
+          conversationId: fallbackConvId,
+          messages: [],
+          conversation: {
+            id: fallbackConvId,
+            messages: []
+          }
+        });
+      }
+    }
   );
 }

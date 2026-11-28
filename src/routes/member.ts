@@ -76,30 +76,37 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
         }
       }
 
-      // Completion rate (percentage between 0 and 100, or ratio 0-1)
-      const completionRate = totalCheckIns > 0 ? Math.min(1.0, totalCheckIns / Math.max(1, totalCheckIns + 1)) : 0;
+      // Completion rate (ratio 0-1)
+      const completionRate =
+        allCheckIns.length > 0 ? Number((totalCheckIns / allCheckIns.length).toFixed(4)) : 0;
 
-      // 2. Workouts
-      const workouts = await prisma.healthRecord.findMany({
+      // 2. Workouts (exclude workout-preferences config records)
+      const rawWorkouts = await prisma.healthRecord.findMany({
         where: {
           userId,
-          type: 'WORKOUT'
+          type: 'WORKOUT',
+          NOT: { externalRecordId: 'workout-preferences' }
         },
         orderBy: { startTime: 'desc' },
-        take: 10
+        take: 20
       });
 
+      const workouts = rawWorkouts
+        .filter((w) => {
+          const meta =
+            w.metadata && typeof w.metadata === 'object' ? (w.metadata as Record<string, unknown>) : null;
+          return w.externalRecordId !== 'workout-preferences' && meta?.metric !== 'workout_preferences';
+        })
+        .slice(0, 10);
+
       const totalWorkoutMinutes = workouts.reduce((sum, w) => {
-        if (typeof w.value === 'number' && w.unit === 'minutes') {
-          return sum + w.value;
-        }
         if (w.metadata && typeof (w.metadata as any).totalDurationMinutes === 'number') {
           return sum + (w.metadata as any).totalDurationMinutes;
         }
-        return sum + (w.value ? Number(w.value) : 0);
+        return sum + (w.value !== null && w.value !== undefined ? Number(w.value) : 0);
       }, 0);
 
-      // 3. Nutrition (today's totals, or latest if logged today)
+      // 3. Nutrition (today's totals only; do not count historical days as today)
       const todayStart = new Date();
       todayStart.setUTCHours(0, 0, 0, 0);
 
@@ -107,23 +114,48 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
         where: {
           userId,
           consumedAt: { gte: todayStart }
-        }
+        },
+        orderBy: { consumedAt: 'desc' }
       });
 
-      // If no entries today, grab last 24 hours or recent entries
-      const recentNutrition = todayNutrition.length > 0
-        ? todayNutrition
-        : await prisma.nutritionEntry.findMany({
-            where: { userId },
-            orderBy: { consumedAt: 'desc' },
-            take: 5
-          });
+      const recentNutritionForActivity =
+        todayNutrition.length > 0
+          ? todayNutrition
+          : await prisma.nutritionEntry.findMany({
+              where: { userId },
+              orderBy: { consumedAt: 'desc' },
+              take: 5
+            });
 
-      const totalCalories = recentNutrition.reduce((sum, n) => sum + (n.totalCalories ? Number(n.totalCalories) : 0), 0);
-      const totalProteinG = recentNutrition.reduce((sum, n) => sum + (n.totalProteinG ? Number(n.totalProteinG) : 0), 0);
-      const targetCalories = user.nutritionGoal?.dailyCalorieTarget || 2200;
-      const targetProteinG = user.nutritionGoal?.dailyProteinG || 160;
-      const targetWaterMl = user.nutritionGoal?.dailyWaterMl || 3000;
+      const totalCalories = Math.round(
+        todayNutrition.reduce((sum, n) => sum + (n.totalCalories != null ? Number(n.totalCalories) : 0), 0)
+      );
+      const totalProteinG = Number(
+        todayNutrition.reduce((sum, n) => sum + (n.totalProteinG != null ? Number(n.totalProteinG) : 0), 0).toFixed(1)
+      );
+      const totalCarbsG = Number(
+        todayNutrition.reduce((sum, n) => sum + (n.totalCarbsG != null ? Number(n.totalCarbsG) : 0), 0).toFixed(1)
+      );
+      const totalFatG = Number(
+        todayNutrition.reduce((sum, n) => sum + (n.totalFatG != null ? Number(n.totalFatG) : 0), 0).toFixed(1)
+      );
+      const targetCalories = user.nutritionGoal?.dailyCalorieTarget ?? 2200;
+      const targetProteinG =
+        user.nutritionGoal?.dailyProteinG != null ? Number(user.nutritionGoal.dailyProteinG) : 160;
+      const targetCarbsG =
+        user.nutritionGoal?.dailyCarbsG != null ? Number(user.nutritionGoal.dailyCarbsG) : 220;
+      const targetFatG =
+        user.nutritionGoal?.dailyFatG != null ? Number(user.nutritionGoal.dailyFatG) : 70;
+      const targetWaterMl = user.nutritionGoal?.dailyWaterMl ?? 3000;
+
+      // 3b. Water intake today (live from WaterIntakeLog table)
+      const todayWaterLogs = await prisma.waterIntakeLog.findMany({
+        where: {
+          userId,
+          loggedAt: { gte: todayStart }
+        }
+      });
+      const currentWaterMl = todayWaterLogs.reduce((sum, w) => sum + w.amountMl, 0);
 
       // 4. CheckInStatus
       const todayCheckIn = allCheckIns.find((c) => {
@@ -170,23 +202,103 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
 
       for (const w of workouts.slice(0, 3)) {
         const metaName = (w.metadata as any)?.name || 'Workout Session';
+        const mins =
+          typeof (w.metadata as any)?.totalDurationMinutes === 'number'
+            ? (w.metadata as any).totalDurationMinutes
+            : w.value != null
+              ? Number(w.value)
+              : 0;
         recentActivity.push({
           id: `workout-${w.id}`,
           type: 'WORKOUT',
-          description: `${metaName} (${w.value} ${w.unit || 'mins'})`,
+          description: `${metaName} (${mins} ${w.unit || 'mins'})`,
           timestamp: w.startTime.toISOString()
         });
       }
 
-      for (const n of recentNutrition.slice(0, 3)) {
+      for (const n of recentNutritionForActivity.slice(0, 3)) {
         recentActivity.push({
           id: `nutrition-${n.id}`,
           type: 'NUTRITION',
-          description: n.rawText || `Logged meal (${n.totalCalories} kcal)`,
+          description: n.rawText || `Logged meal (${n.totalCalories ?? 0} kcal)`,
           timestamp: n.consumedAt.toISOString()
         });
       }
 
+      // 7. Coach Feedback & In-App Notifications for Member (SYSTEM_FLOWS.md Step 10)
+      const recentFeedback = await prisma.coachFeedbackRequest.findMany({
+        where: {
+          userId,
+          status: 'RESPONDED'
+        },
+        orderBy: { respondedAt: 'desc' },
+        take: 3
+      });
+
+      const recentNotifications = await prisma.notificationDispatchLog.findMany({
+        where: { userId },
+        orderBy: { dispatchedAtUtc: 'desc' },
+        take: 10
+      });
+
+      const coachFeedbackItems: Array<{
+        id: string;
+        topic: string;
+        coachReply: string | null;
+        respondedAt: string;
+      }> = recentFeedback.map((fb) => ({
+        id: fb.id,
+        topic: fb.topic,
+        coachReply: fb.coachReply,
+        respondedAt: fb.respondedAt ? fb.respondedAt.toISOString() : fb.updatedAt.toISOString()
+      }));
+
+      for (const fb of recentFeedback) {
+        recentActivity.push({
+          id: `coach-feedback-${fb.id}`,
+          type: 'COACH_FEEDBACK',
+          description: `Coach Feedback: ${fb.coachReply || 'Feedback provided'}`,
+          timestamp: fb.respondedAt ? fb.respondedAt.toISOString() : fb.updatedAt.toISOString()
+        });
+      }
+
+      const existingReplies = new Set(
+        recentFeedback.map((fb) => (fb.coachReply || '').trim()).filter(Boolean)
+      );
+
+      for (const n of recentNotifications) {
+        if (!n.payload || typeof n.payload !== 'object') continue;
+        const payload = n.payload as Record<string, unknown>;
+        if (payload.type !== 'COACH_FEEDBACK') continue;
+
+        const messageText =
+          typeof payload.message === 'string' && payload.message.trim()
+            ? payload.message.trim()
+            : n.reason || 'Feedback provided';
+
+        if (existingReplies.has(messageText)) {
+          continue;
+        }
+
+        const ts = (n.dispatchedAtUtc || n.createdAt).toISOString();
+        coachFeedbackItems.push({
+          id: `notif-${n.id}`,
+          topic: typeof payload.category === 'string' ? payload.category : 'Coach Feedback',
+          coachReply: messageText,
+          respondedAt: ts
+        });
+
+        recentActivity.push({
+          id: `coach-notif-${n.id}`,
+          type: 'COACH_FEEDBACK',
+          description: `Coach Feedback: ${messageText}`,
+          timestamp: ts
+        });
+      }
+
+      coachFeedbackItems.sort(
+        (a, b) => new Date(b.respondedAt).getTime() - new Date(a.respondedAt).getTime()
+      );
       recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
       return reply.send({
@@ -197,6 +309,7 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
         },
         dailyTasks,
         recentActivity: recentActivity.slice(0, 6),
+        coachFeedback: coachFeedbackItems.slice(0, 5),
         workouts: {
           sessions: workouts.length,
           totalMinutes: totalWorkoutMinutes,
@@ -207,13 +320,101 @@ export async function memberRoutes(fastify: FastifyInstance): Promise<void> {
           targetCalories,
           proteinG: totalProteinG,
           targetProteinG,
-          waterMl: 0,
-          targetWaterMl
+          carbsG: totalCarbsG,
+          targetCarbsG,
+          fatG: totalFatG,
+          targetFatG,
+          waterMl: currentWaterMl,
+          targetWaterMl,
+          entries: todayNutrition.length
         },
         checkInStatus: {
           todayStatus: todayCheckIn ? todayCheckIn.participationStatus : null,
           latestCheckInDate: latestCheckIn ? latestCheckIn.checkInDate.toISOString() : null
         }
+      });
+    }
+  );
+
+  // POST /member/water (Log water intake directly to WaterIntakeLog table)
+  fastify.post(
+    '/member/water',
+    {
+      preHandler: [authenticateRequest]
+    },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const userId = request.userId;
+      if (!userId) {
+        return reply.status(401).send({ error: 'Unauthorized', message: 'Authentication required' });
+      }
+
+      const body = request.body as any;
+      const amountMl = typeof body?.amountMl === 'number' && body.amountMl > 0 ? body.amountMl : 250;
+
+      const prisma = getPrismaClient();
+
+      const created = await prisma.waterIntakeLog.create({
+        data: {
+          userId,
+          amountMl,
+          loggedAt: new Date()
+        }
+      });
+
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+
+      const todayLogs = await prisma.waterIntakeLog.findMany({
+        where: {
+          userId,
+          loggedAt: { gte: todayStart }
+        }
+      });
+
+      const totalWaterMl = todayLogs.reduce((sum, w) => sum + w.amountMl, 0);
+
+      return reply.status(201).send({
+        success: true,
+        logged: created,
+        amountAddedMl: amountMl,
+        totalTodayWaterMl: totalWaterMl
+      });
+    }
+  );
+
+  // GET /member/coach-feedback (Explicit member list of feedback from coach)
+  fastify.get(
+    '/member/coach-feedback',
+    {
+      preHandler: [authenticateRequest]
+    },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const userId = request.userId;
+      if (!userId) {
+        return reply.status(401).send({ error: 'Unauthorized', message: 'Authentication required' });
+      }
+
+      const prisma = getPrismaClient();
+
+      const feedbackList = await prisma.coachFeedbackRequest.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' }
+      });
+
+      const notifications = await prisma.notificationDispatchLog.findMany({
+        where: { userId },
+        orderBy: { dispatchedAtUtc: 'desc' },
+        take: 20
+      });
+
+      const coachNotifications = notifications.filter(
+        (n) => n.payload && typeof n.payload === 'object' && (n.payload as any).type === 'COACH_FEEDBACK'
+      );
+
+      return reply.send({
+        total: feedbackList.length,
+        feedback: feedbackList,
+        notifications: coachNotifications
       });
     }
   );

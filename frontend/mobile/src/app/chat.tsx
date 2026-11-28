@@ -160,6 +160,8 @@ export default function ChatScreen() {
   const [input, setInput]   = useState('');
   const [sending, setSending] = useState(false);
   const [convId, setConvId]   = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
@@ -236,6 +238,69 @@ export default function ChatScreen() {
     }
   }, [token, convId, sending]);
 
+  // ── Voice Intake Handler ──
+  const toggleVoiceIntake = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const SpeechRecognition =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+      if (SpeechRecognition) {
+        if (isListening) {
+          setIsListening(false);
+          setVoiceNotice(null);
+          return;
+        }
+
+        try {
+          const recognition = new SpeechRecognition();
+          recognition.continuous = false;
+          recognition.interimResults = true;
+          recognition.lang = 'en-US';
+
+          recognition.onstart = () => {
+            setIsListening(true);
+            setVoiceNotice('Listening to your voice intake…');
+          };
+
+          recognition.onresult = (event: any) => {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript;
+            }
+            if (transcript) {
+              setInput(transcript);
+            }
+          };
+
+          recognition.onerror = () => {
+            setIsListening(false);
+            setVoiceNotice(null);
+          };
+
+          recognition.onend = () => {
+            setIsListening(false);
+            setVoiceNotice(null);
+          };
+
+          recognition.start();
+          return;
+        } catch {
+          // Fall through to alert prompt
+        }
+      }
+    }
+
+    Alert.alert(
+      'Voice Intake',
+      'Use your keyboard microphone dictation key, or choose a voice intake quick-prompt:',
+      [
+        { text: 'Meal: "2 eggs & toast"', onPress: () => void sendMessage('Log meal: 2 boiled eggs with 1 slice whole wheat toast') },
+        { text: 'Workout Question', onPress: () => void sendMessage('How can I modify Romanian deadlifts for lower back fatigue?') },
+        { text: 'Cancel', style: 'cancel' }
+      ]
+    );
+  }, [isListening, sendMessage]);
+
   // ── Handle A2UI action dispatches ──
   const handleAction = useCallback((payload: A2UIActionPayload) => {
     const { action } = payload;
@@ -280,6 +345,13 @@ export default function ChatScreen() {
           <View style={{ height: 20 }} />
         </ScrollView>
 
+        {/* Voice Notice if listening */}
+        {voiceNotice && (
+          <View style={s.voiceBanner}>
+            <Text style={s.voiceBannerText}>🎙 {voiceNotice}</Text>
+          </View>
+        )}
+
         {/* Quick prompts */}
         <ScrollView
           horizontal
@@ -301,11 +373,19 @@ export default function ChatScreen() {
 
         {/* Input row */}
         <View style={s.inputRow}>
+          <TouchableOpacity
+            style={[s.micBtn, isListening && s.micBtnActive]}
+            onPress={toggleVoiceIntake}
+            activeOpacity={0.75}
+            accessibilityLabel="Voice intake"
+          >
+            <Text style={s.micIcon}>{isListening ? '⏹' : '🎤'}</Text>
+          </TouchableOpacity>
           <TextInput
             style={s.input}
             value={input}
             onChangeText={setInput}
-            placeholder="Ask your AI Coach…"
+            placeholder={isListening ? "Listening..." : "Ask your AI Coach…"}
             placeholderTextColor={C.muted}
             multiline
             maxLength={1200}
@@ -348,6 +428,10 @@ const s = StyleSheet.create({
   scrollArea:    { flex: 1 },
   scrollContent: { paddingTop: 14, paddingBottom: 8 },
 
+  // Voice banner
+  voiceBanner:   { backgroundColor: C.accentMut, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border, alignItems: 'center' },
+  voiceBannerText: { color: C.accent, fontSize: 12, fontWeight: '600' },
+
   // Quick prompts
   promptsScroll:   { maxHeight: 44, borderTopWidth: 1, borderTopColor: C.border },
   promptsContent:  { paddingHorizontal: 12, paddingVertical: 8, gap: 7, alignItems: 'center' },
@@ -356,6 +440,9 @@ const s = StyleSheet.create({
 
   // Input
   inputRow:  { flexDirection: 'row', alignItems: 'flex-end', gap: 9, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.bg },
+  micBtn:    { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.border },
+  micBtnActive: { backgroundColor: C.accentMut, borderColor: C.accent },
+  micIcon:   { fontSize: 18 },
   input:     { flex: 1, backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 15, paddingVertical: 10, color: C.text, fontSize: 14, maxHeight: 110, borderWidth: 1, borderColor: C.border },
   sendBtn:   { width: 42, height: 42, borderRadius: 21, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   sendBtnOff:{ backgroundColor: C.accentMut },

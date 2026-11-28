@@ -1,11 +1,20 @@
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+let prismaInstance: PrismaClient | null = null;
 
 export function getPrismaClient(): PrismaClient {
-  return prisma;
+  if (!prismaInstance) {
+    prismaInstance = new PrismaClient();
+  }
+  return prismaInstance;
+}
+
+export function setPrismaClient(client: any): void {
+  prismaInstance = client;
 }
 
 export async function disconnectPrisma(): Promise<void> {
-  await prisma.$disconnect();
+  if (prismaInstance && typeof prismaInstance.$disconnect === 'function') {
+    await prismaInstance.$disconnect();
+  }
 }

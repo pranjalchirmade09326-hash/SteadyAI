@@ -256,7 +256,12 @@ export interface MemberReportResponse {
 
 export const memberApi = {
   getDashboard: (token: string) =>
-    apiRequest<MemberDashboardResponse>('/api/member/dashboard', {}, token)
+    apiRequest<MemberDashboardResponse>('/api/member/dashboard', {}, token),
+  logWater: (amountMl: number, token: string) =>
+    apiRequest<{ success: boolean; totalTodayWaterMl: number }>('/api/member/water', {
+      method: 'POST',
+      body: JSON.stringify({ amountMl })
+    }, token)
 };
 
 export const coachApi = {

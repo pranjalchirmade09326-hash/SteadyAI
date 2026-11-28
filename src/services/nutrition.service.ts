@@ -83,6 +83,34 @@ export async function ingestNutrition(input: NutritionIngestInput) {
     }
   });
 
+  const summaryDate = new Date(
+    Date.UTC(consumedAt.getUTCFullYear(), consumedAt.getUTCMonth(), consumedAt.getUTCDate())
+  );
+  await prisma.nutritionDailySummary.upsert({
+    where: {
+      userId_date: {
+        userId: input.userId,
+        date: summaryDate
+      }
+    },
+    create: {
+      userId: input.userId,
+      date: summaryDate,
+      totalCalories: Math.round(totalCalories),
+      totalProteinG,
+      totalCarbsG,
+      totalFatG,
+      entryCount: 1
+    },
+    update: {
+      totalCalories: { increment: Math.round(totalCalories) },
+      totalProteinG: { increment: totalProteinG },
+      totalCarbsG: { increment: totalCarbsG },
+      totalFatG: { increment: totalFatG },
+      entryCount: { increment: 1 }
+    }
+  });
+
   return createdEntry;
 }
 

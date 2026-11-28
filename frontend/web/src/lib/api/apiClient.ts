@@ -87,6 +87,10 @@ export class ApiClient {
       if (devUserId) {
         headers.set('x-test-user-id', devUserId);
       }
+      const devRole = getDevUserRole();
+      if (devRole) {
+        headers.set('x-test-user-role', devRole);
+      }
     }
 
     const hasBody = 'body' in options && options.body !== undefined;
@@ -167,6 +171,7 @@ export class ApiClient {
 }
 
 const DEV_USER_ID_STORAGE_KEY = 'steadyai.dev-user-id';
+const DEMO_ROLE_STORAGE_KEY = 'steadyai.demo-role';
 
 function normalizeToken(token: string | undefined | null): string | undefined {
   return token?.trim() || undefined;
@@ -182,5 +187,14 @@ function getDevUserId(): string | undefined {
   }
 
   const value = window.localStorage.getItem(DEV_USER_ID_STORAGE_KEY);
+  return value?.trim() || undefined;
+}
+
+function getDevUserRole(): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+
+  const value = window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY);
   return value?.trim() || undefined;
 }
