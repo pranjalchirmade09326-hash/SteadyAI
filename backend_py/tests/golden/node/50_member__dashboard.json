@@ -1,0 +1,196 @@
+{
+  "order": 50,
+  "group": "member",
+  "name": "dashboard",
+  "method": "GET",
+  "route": "/api/member/dashboard",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "progressSummary": {
+      "currentStreakDays": 5,
+      "completionRate": 1,
+      "totalCheckIns": 5
+    },
+    "dailyTasks": [
+      {
+        "id": "task-checkin",
+        "title": "Daily Challenge Check-in",
+        "completed": true
+      },
+      {
+        "id": "task-workout",
+        "title": "Daily Workout Session",
+        "completed": true
+      },
+      {
+        "id": "task-nutrition",
+        "title": "Log Nutrition & Meals",
+        "completed": true
+      }
+    ],
+    "recentActivity": [
+      {
+        "id": "workout-72000000-0000-4000-8000-000000000002",
+        "type": "WORKOUT",
+        "description": "Workout Session (20 minute)",
+        "timestamp": "2026-12-07T16:00:00.000Z"
+      },
+      {
+        "id": "nutrition-61000000-0000-4000-8000-000000000002",
+        "type": "NUTRITION",
+        "description": "Grilled chicken rice bowl",
+        "timestamp": "2026-12-07T13:00:00.000Z"
+      },
+      {
+        "id": "coach-notif-93000000-0000-4000-8000-000000000001",
+        "type": "COACH_FEEDBACK",
+        "description": "Coach Feedback: Strong progress this week!",
+        "timestamp": "2026-12-07T12:00:00.000Z"
+      },
+      {
+        "id": "nutrition-61000000-0000-4000-8000-000000000001",
+        "type": "NUTRITION",
+        "description": "2 eggs and oatmeal",
+        "timestamp": "2026-12-07T08:30:00.000Z"
+      },
+      {
+        "id": "checkin-52000000-0000-4000-8000-000000000001",
+        "type": "CHECK_IN",
+        "description": "Daily check-in: COMPLETED",
+        "timestamp": "2026-12-07T08:00:00.000Z"
+      },
+      {
+        "id": "workout-72000000-0000-4000-8000-000000000001",
+        "type": "WORKOUT",
+        "description": "Workout Session (35 minute)",
+        "timestamp": "2026-12-07T07:00:00.000Z"
+      }
+    ],
+    "coachFeedback": [
+      {
+        "id": "notif-93000000-0000-4000-8000-000000000001",
+        "topic": "WEEKLY_CHECKIN",
+        "coachReply": "Strong progress this week!",
+        "respondedAt": "2026-12-07T12:00:00.000Z"
+      },
+      {
+        "id": "92000000-0000-4000-8000-000000000001",
+        "topic": "Squat depth check",
+        "coachReply": "Great depth! Keep knees tracking over toes.",
+        "respondedAt": "2026-12-06T15:00:00.000Z"
+      }
+    ],
+    "workouts": {
+      "sessions": 3,
+      "totalMinutes": 95,
+      "history": [
+        {
+          "id": "72000000-0000-4000-8000-000000000002",
+          "userId": "30000000-0000-4000-8000-000000000001",
+          "connectionId": "70000000-0000-4000-8000-000000000001",
+          "syncBatchId": "71000000-0000-4000-8000-000000000001",
+          "externalRecordId": "workout-session:seed-w2",
+          "type": "WORKOUT",
+          "startTime": "2026-12-07T16:00:00.000Z",
+          "endTime": "2026-12-07T16:20:00.000Z",
+          "value": "20",
+          "unit": "minute",
+          "sourceApp": "steadyai-workout-widget",
+          "metadata": {
+            "metric": "workout_session",
+            "feedback": "TOO_EASY",
+            "summaryOnly": true,
+            "workoutPlan": {
+              "title": "Core Mobility"
+            },
+            "totalExercises": 4,
+            "completedExercises": 3,
+            "totalDurationMinutes": 20
+          },
+          "sourceUpdatedAt": "2026-12-07T16:20:00.000Z",
+          "createdAt": "2026-12-07T16:20:00.000Z",
+          "updatedAt": "2026-12-07T16:20:00.000Z"
+        },
+        {
+          "id": "72000000-0000-4000-8000-000000000001",
+          "userId": "30000000-0000-4000-8000-000000000001",
+          "connectionId": "70000000-0000-4000-8000-000000000001",
+          "syncBatchId": "71000000-0000-4000-8000-000000000001",
+          "externalRecordId": "workout-session:seed-w1",
+          "type": "WORKOUT",
+          "startTime": "2026-12-07T07:00:00.000Z",
+          "endTime": "2026-12-07T07:35:00.000Z",
+          "value": "35",
+          "unit": "minute",
+          "sourceApp": "steadyai-workout-widget",
+          "metadata": {
+            "metric": "workout_session",
+            "feedback": "JUST_RIGHT",
+            "rpeRating": 7,
+            "summaryOnly": true,
+            "workoutPlan": {
+              "title": "Upper Strength"
+            },
+            "totalExercises": 5,
+            "completedExercises": 5,
+            "totalDurationMinutes": 35
+          },
+          "sourceUpdatedAt": "2026-12-07T07:35:00.000Z",
+          "createdAt": "2026-12-07T07:35:00.000Z",
+          "updatedAt": "2026-12-07T07:35:00.000Z"
+        },
+        {
+          "id": "72000000-0000-4000-8000-000000000003",
+          "userId": "30000000-0000-4000-8000-000000000001",
+          "connectionId": "70000000-0000-4000-8000-000000000001",
+          "syncBatchId": "71000000-0000-4000-8000-000000000001",
+          "externalRecordId": "workout-session:seed-w3",
+          "type": "WORKOUT",
+          "startTime": "2026-12-06T07:00:00.000Z",
+          "endTime": "2026-12-06T07:40:00.000Z",
+          "value": "40",
+          "unit": "minute",
+          "sourceApp": "steadyai-workout-widget",
+          "metadata": {
+            "metric": "workout_session",
+            "feedback": "JUST_RIGHT",
+            "summaryOnly": true,
+            "workoutPlan": {
+              "title": "Lower Strength"
+            },
+            "totalExercises": 6,
+            "completedExercises": 6,
+            "totalDurationMinutes": 40
+          },
+          "sourceUpdatedAt": "2026-12-06T07:40:00.000Z",
+          "createdAt": "2026-12-06T07:40:00.000Z",
+          "updatedAt": "2026-12-06T07:40:00.000Z"
+        }
+      ]
+    },
+    "nutrition": {
+      "calories": 1070,
+      "targetCalories": 2100,
+      "proteinG": 74,
+      "targetProteinG": 165,
+      "carbsG": 116,
+      "targetCarbsG": 220,
+      "fatG": 32,
+      "targetFatG": 70,
+      "waterMl": 500,
+      "targetWaterMl": 2500,
+      "entries": 2
+    },
+    "checkInStatus": {
+      "todayStatus": "COMPLETED",
+      "latestCheckInDate": "2026-12-07T00:00:00.000Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

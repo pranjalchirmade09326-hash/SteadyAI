@@ -1,0 +1,94 @@
+{
+  "order": 47,
+  "group": "health",
+  "name": "record_types",
+  "method": "GET",
+  "route": "/api/health/connect/record-types",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "recordTypes": [
+      {
+        "type": "STEPS",
+        "description": "Daily step count",
+        "unit": "steps"
+      },
+      {
+        "type": "HEART_RATE",
+        "description": "Heart rate readings",
+        "unit": "bpm"
+      },
+      {
+        "type": "RESTING_HEART_RATE",
+        "description": "Resting heart rate (PHIA)",
+        "unit": "bpm"
+      },
+      {
+        "type": "HRV_RESTING",
+        "description": "Heart rate variability at rest (PHIA)",
+        "unit": "ms"
+      },
+      {
+        "type": "ACTIVE_ZONE_MINUTES",
+        "description": "Minutes in active heart rate zones (PHIA)",
+        "unit": "minutes"
+      },
+      {
+        "type": "VO2_MAX",
+        "description": "Estimated VO2 max (PHIA)",
+        "unit": "mL/kg/min"
+      },
+      {
+        "type": "BLOOD_PRESSURE",
+        "description": "Blood pressure readings (PHIA)",
+        "unit": "mmHg"
+      },
+      {
+        "type": "OXYGEN_SATURATION",
+        "description": "Blood oxygen saturation (PHIA)",
+        "unit": "%"
+      },
+      {
+        "type": "RESPIRATORY_RATE",
+        "description": "Breaths per minute (PHIA)",
+        "unit": "breaths/min"
+      },
+      {
+        "type": "BODY_TEMPERATURE",
+        "description": "Body temperature (PHIA)",
+        "unit": "\u00b0C"
+      },
+      {
+        "type": "SLEEP_SESSION",
+        "description": "Sleep tracking sessions",
+        "unit": "minutes"
+      },
+      {
+        "type": "WORKOUT",
+        "description": "Workout sessions",
+        "unit": "minutes"
+      },
+      {
+        "type": "WEIGHT",
+        "description": "Body weight",
+        "unit": "kg"
+      },
+      {
+        "type": "HEIGHT",
+        "description": "Height",
+        "unit": "cm"
+      },
+      {
+        "type": "BLOOD_GLUCOSE",
+        "description": "Blood glucose levels",
+        "unit": "mg/dL"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

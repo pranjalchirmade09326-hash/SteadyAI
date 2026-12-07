@@ -1,0 +1,71 @@
+{
+  "order": 14,
+  "group": "admin",
+  "name": "agentops_runs",
+  "method": "GET",
+  "route": "/api/admin/agentops/runs",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "admin_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": [
+    {
+      "id": "agent-run-2",
+      "agentDefinitionId": "agent-def-1",
+      "userId": "30000000-0000-4000-8000-000000000002",
+      "status": "FAILURE",
+      "input": "Sensitive input masked",
+      "output": "Summary available",
+      "error": "Error summary available",
+      "startedAt": "2026-12-07T10:00:00.000Z",
+      "endedAt": "2026-12-07T10:00:05.000Z",
+      "createdAt": "2026-12-07T10:00:00.000Z",
+      "updatedAt": "2026-12-07T10:00:05.000Z",
+      "agentDefinition": {
+        "id": "agent-def-1",
+        "agentId": "habit_coach",
+        "description": "Habit coaching agent",
+        "version": "1.0.0",
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "updatedAt": "2026-12-01T00:00:00.000Z"
+      },
+      "events": []
+    },
+    {
+      "id": "agent-run-1",
+      "agentDefinitionId": "agent-def-1",
+      "userId": "30000000-0000-4000-8000-000000000001",
+      "status": "SUCCESS",
+      "input": "Sensitive input masked",
+      "output": "Summary available",
+      "error": null,
+      "startedAt": "2026-12-07T09:00:00.000Z",
+      "endedAt": "2026-12-07T09:00:02.000Z",
+      "createdAt": "2026-12-07T09:00:00.000Z",
+      "updatedAt": "2026-12-07T09:00:02.000Z",
+      "agentDefinition": {
+        "id": "agent-def-1",
+        "agentId": "habit_coach",
+        "description": "Habit coaching agent",
+        "version": "1.0.0",
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "updatedAt": "2026-12-01T00:00:00.000Z"
+      },
+      "events": [
+        {
+          "id": "agent-evt-1",
+          "runId": "agent-run-1",
+          "type": "INFO",
+          "payload": {
+            "step": "complete"
+          },
+          "createdAt": "2026-12-07T09:00:02.000Z"
+        }
+      ]
+    }
+  ],
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

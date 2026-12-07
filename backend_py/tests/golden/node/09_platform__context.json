@@ -1,0 +1,38 @@
+{
+  "order": 9,
+  "group": "platform",
+  "name": "context",
+  "method": "GET",
+  "route": "/api/platform/context",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "userIdentity": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "email": "member1@seed.steadyai.test",
+      "displayName": "Seed Member One",
+      "onboardingCompleted": true
+    },
+    "workspace": {
+      "id": "ws-member-1",
+      "name": "Seed Member One's Personal Space",
+      "role": "MEMBER"
+    },
+    "enabledModules": [
+      "HOME",
+      "COACHING",
+      "WORKOUTS",
+      "NUTRITION",
+      "REPORTS",
+      "COMMUNITY",
+      "STORE",
+      "SETTINGS"
+    ]
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

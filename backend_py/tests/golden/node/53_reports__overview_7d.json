@@ -1,0 +1,217 @@
+{
+  "order": 53,
+  "group": "reports",
+  "name": "overview_7d",
+  "method": "GET",
+  "route": "/api/reports/overview",
+  "query": {
+    "days": "7"
+  },
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "period": {
+      "days": 7,
+      "from": "2026-11-30T23:29:23.710Z",
+      "to": "2026-12-07T23:29:23.710Z"
+    },
+    "challenge": {
+      "activeParticipation": true,
+      "totalCheckIns": 5,
+      "completed": 5,
+      "partial": 0,
+      "skipped": 0,
+      "completionRate": 1,
+      "currentStreakDays": 5
+    },
+    "nutrition": {
+      "entries": 5,
+      "calories": 2500,
+      "proteinG": 172,
+      "carbsG": 237,
+      "fatG": 81,
+      "avgCaloriesPerEntry": 500
+    },
+    "workout": {
+      "sessions": 4,
+      "totalMinutes": 125,
+      "avgMinutesPerSession": 31,
+      "avgCompletionRate": 0.917,
+      "feedback": {
+        "TOO_EASY": 1,
+        "JUST_RIGHT": 2,
+        "TOO_HARD": 0
+      }
+    },
+    "community": {
+      "posts": 1,
+      "postTypes": {
+        "WIN": 1,
+        "QUESTION": 0,
+        "CHECK_IN": 0
+      },
+      "reactionsGiven": 1,
+      "reactionsReceived": 1,
+      "repliesReceived": 2
+    },
+    "trends": {
+      "days": 7,
+      "checkInsCompleted": [
+        {
+          "date": "2026-12-01",
+          "label": "12-01",
+          "value": 0
+        },
+        {
+          "date": "2026-12-02",
+          "label": "12-02",
+          "value": 0
+        },
+        {
+          "date": "2026-12-03",
+          "label": "12-03",
+          "value": 1
+        },
+        {
+          "date": "2026-12-04",
+          "label": "12-04",
+          "value": 1
+        },
+        {
+          "date": "2026-12-05",
+          "label": "12-05",
+          "value": 1
+        },
+        {
+          "date": "2026-12-06",
+          "label": "12-06",
+          "value": 1
+        },
+        {
+          "date": "2026-12-07",
+          "label": "12-07",
+          "value": 1
+        }
+      ],
+      "calories": [
+        {
+          "date": "2026-12-01",
+          "label": "12-01",
+          "value": 0
+        },
+        {
+          "date": "2026-12-02",
+          "label": "12-02",
+          "value": 0
+        },
+        {
+          "date": "2026-12-03",
+          "label": "12-03",
+          "value": 0
+        },
+        {
+          "date": "2026-12-04",
+          "label": "12-04",
+          "value": 0
+        },
+        {
+          "date": "2026-12-05",
+          "label": "12-05",
+          "value": 490
+        },
+        {
+          "date": "2026-12-06",
+          "label": "12-06",
+          "value": 940
+        },
+        {
+          "date": "2026-12-07",
+          "label": "12-07",
+          "value": 1070
+        }
+      ],
+      "workoutMinutes": [
+        {
+          "date": "2026-12-01",
+          "label": "12-01",
+          "value": 0
+        },
+        {
+          "date": "2026-12-02",
+          "label": "12-02",
+          "value": 0
+        },
+        {
+          "date": "2026-12-03",
+          "label": "12-03",
+          "value": 0
+        },
+        {
+          "date": "2026-12-04",
+          "label": "12-04",
+          "value": 0
+        },
+        {
+          "date": "2026-12-05",
+          "label": "12-05",
+          "value": 30
+        },
+        {
+          "date": "2026-12-06",
+          "label": "12-06",
+          "value": 40
+        },
+        {
+          "date": "2026-12-07",
+          "label": "12-07",
+          "value": 55
+        }
+      ],
+      "communityPosts": [
+        {
+          "date": "2026-12-01",
+          "label": "12-01",
+          "value": 0
+        },
+        {
+          "date": "2026-12-02",
+          "label": "12-02",
+          "value": 0
+        },
+        {
+          "date": "2026-12-03",
+          "label": "12-03",
+          "value": 0
+        },
+        {
+          "date": "2026-12-04",
+          "label": "12-04",
+          "value": 0
+        },
+        {
+          "date": "2026-12-05",
+          "label": "12-05",
+          "value": 0
+        },
+        {
+          "date": "2026-12-06",
+          "label": "12-06",
+          "value": 0
+        },
+        {
+          "date": "2026-12-07",
+          "label": "12-07",
+          "value": 1
+        }
+      ]
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "trends",
+    "period"
+  ]
+}

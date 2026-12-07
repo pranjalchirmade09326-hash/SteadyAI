@@ -1,0 +1,88 @@
+{
+  "order": 26,
+  "group": "community",
+  "name": "feed_cursor_page2",
+  "method": "GET",
+  "route": "/api/community/feed",
+  "query": {
+    "limit": "2",
+    "cursorCreatedAt": "2026-12-07T13:00:00.000Z",
+    "cursorId": "80000000-0000-4000-8000-000000000004"
+  },
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "groupId": "40000000-0000-4000-8000-000000000001",
+    "activeChallengeId": "50000000-0000-4000-8000-000000000001",
+    "items": [
+      {
+        "id": "80000000-0000-4000-8000-000000000003",
+        "authorId": "30000000-0000-4000-8000-000000000003",
+        "groupId": "40000000-0000-4000-8000-000000000001",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "parentPostId": null,
+        "type": "CHECK_IN",
+        "content": "Completed morning mobility.",
+        "createdAt": "2026-12-07T12:00:00.000Z",
+        "updatedAt": "2026-12-07T12:00:00.000Z",
+        "author": {
+          "id": "30000000-0000-4000-8000-000000000003",
+          "username": "seed_member3",
+          "displayName": "Seed Member Three"
+        },
+        "group": {
+          "id": "40000000-0000-4000-8000-000000000001",
+          "name": "General Challenges"
+        },
+        "challenge": {
+          "id": "50000000-0000-4000-8000-000000000001",
+          "title": "Starter 30-Day Challenge"
+        },
+        "reactions": []
+      },
+      {
+        "id": "80000000-0000-4000-8000-000000000002",
+        "authorId": "30000000-0000-4000-8000-000000000002",
+        "groupId": "40000000-0000-4000-8000-000000000001",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "parentPostId": null,
+        "type": "QUESTION",
+        "content": "Best pre-workout snack under 200 kcal?",
+        "createdAt": "2026-12-07T11:00:00.000Z",
+        "updatedAt": "2026-12-07T11:00:00.000Z",
+        "author": {
+          "id": "30000000-0000-4000-8000-000000000002",
+          "username": "seed_member2",
+          "displayName": "Seed Member Two"
+        },
+        "group": {
+          "id": "40000000-0000-4000-8000-000000000001",
+          "name": "General Challenges"
+        },
+        "challenge": {
+          "id": "50000000-0000-4000-8000-000000000001",
+          "title": "Starter 30-Day Challenge"
+        },
+        "reactions": [
+          {
+            "id": "81000000-0000-4000-8000-000000000002",
+            "type": "CELEBRATE",
+            "userId": "30000000-0000-4000-8000-000000000001",
+            "createdAt": "2026-12-07T11:15:00.000Z"
+          }
+        ]
+      }
+    ],
+    "nextCursor": {
+      "createdAt": "2026-12-07T11:00:00.000Z",
+      "id": "80000000-0000-4000-8000-000000000002"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "cursorCreatedAt"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "order": 44,
+  "group": "workouts",
+  "name": "post_forbidden_other_user",
+  "method": "POST",
+  "route": "/api/workouts",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userId": "30000000-0000-4000-8000-000000000002",
+    "totalDurationMinutes": 20
+  },
+  "status": 403,
+  "responseBody": {
+    "error": "Forbidden",
+    "message": "Cannot log workout for another user"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

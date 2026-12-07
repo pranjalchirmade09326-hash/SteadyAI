@@ -1,0 +1,166 @@
+{
+  "order": 31,
+  "group": "community",
+  "name": "daily_summary",
+  "method": "POST",
+  "route": "/api/community/daily-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "sinceHours": 24,
+    "save": true,
+    "saveDir": "/etc"
+  },
+  "status": 200,
+  "responseBody": {
+    "summary": {
+      "generatedAt": "2026-12-07T23:29:06.199Z",
+      "window": {
+        "from": "2026-12-06T23:29:06.199Z",
+        "to": "2026-12-07T23:29:06.199Z",
+        "hours": 24
+      },
+      "scope": {
+        "groupId": "40000000-0000-4000-8000-000000000001",
+        "activeChallengeId": "50000000-0000-4000-8000-000000000001"
+      },
+      "totals": {
+        "posts": 6,
+        "reactions": 3,
+        "uniqueAuthors": 3
+      },
+      "wins": {
+        "count": 4,
+        "highlights": [
+          {
+            "id": "80000000-0000-4000-8000-000000000001",
+            "author": "Seed Member One",
+            "createdAt": "2026-12-07T10:00:00.000Z",
+            "reactions": 2,
+            "content": "Hit 5 days in a row!"
+          },
+          {
+            "id": "098b2f7d-c434-4311-9de7-de79442d5748",
+            "author": "Seed Member One",
+            "createdAt": "2026-12-07T23:29:03.460Z",
+            "reactions": 0,
+            "content": "Golden contract post!"
+          },
+          {
+            "id": "80000000-0000-4000-8000-000000000005",
+            "author": "Seed Member Three",
+            "createdAt": "2026-12-07T14:00:00.000Z",
+            "reactions": 0,
+            "content": "Keep going!"
+          },
+          {
+            "id": "80000000-0000-4000-8000-000000000004",
+            "author": "Seed Member Two",
+            "createdAt": "2026-12-07T13:00:00.000Z",
+            "reactions": 0,
+            "content": "Awesome streak!"
+          }
+        ]
+      },
+      "questions": {
+        "count": 1,
+        "unansweredCount": 0,
+        "openQuestions": [
+          {
+            "id": "80000000-0000-4000-8000-000000000002",
+            "author": "Seed Member Two",
+            "createdAt": "2026-12-07T11:00:00.000Z",
+            "reactions": 1,
+            "content": "Best pre-workout snack under 200 kcal?"
+          }
+        ]
+      },
+      "trends": {
+        "topKeywords": [
+          {
+            "keyword": "200",
+            "count": 1
+          },
+          {
+            "keyword": "awesome",
+            "count": 1
+          },
+          {
+            "keyword": "best",
+            "count": 1
+          },
+          {
+            "keyword": "completed",
+            "count": 1
+          },
+          {
+            "keyword": "contract",
+            "count": 1
+          },
+          {
+            "keyword": "days",
+            "count": 1
+          },
+          {
+            "keyword": "going",
+            "count": 1
+          },
+          {
+            "keyword": "golden",
+            "count": 1
+          },
+          {
+            "keyword": "hit",
+            "count": 1
+          },
+          {
+            "keyword": "kcal",
+            "count": 1
+          }
+        ],
+        "postTypes": [
+          {
+            "type": "WIN",
+            "count": 4
+          },
+          {
+            "type": "CHECK_IN",
+            "count": 1
+          },
+          {
+            "type": "QUESTION",
+            "count": 1
+          }
+        ]
+      },
+      "engagement": {
+        "averageReactionsPerPost": 0.5,
+        "mostActiveAuthors": [
+          {
+            "authorId": "30000000-0000-4000-8000-000000000001",
+            "author": "Seed Member One",
+            "posts": 2,
+            "reactionsReceived": 2
+          },
+          {
+            "authorId": "30000000-0000-4000-8000-000000000002",
+            "author": "Seed Member Two",
+            "posts": 2,
+            "reactionsReceived": 1
+          },
+          {
+            "authorId": "30000000-0000-4000-8000-000000000003",
+            "author": "Seed Member Three",
+            "posts": 2,
+            "reactionsReceived": 0
+          }
+        ]
+      }
+    },
+    "savedPath": null
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

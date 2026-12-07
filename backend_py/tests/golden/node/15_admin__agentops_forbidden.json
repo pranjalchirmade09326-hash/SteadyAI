@@ -1,0 +1,18 @@
+{
+  "order": 15,
+  "group": "admin",
+  "name": "agentops_forbidden",
+  "method": "GET",
+  "route": "/api/admin/agentops/runs",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 403,
+  "responseBody": {
+    "error": "Forbidden"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

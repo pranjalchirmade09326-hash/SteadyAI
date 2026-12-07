@@ -1,0 +1,22 @@
+{
+  "order": 39,
+  "group": "workouts",
+  "name": "preferences_get",
+  "method": "GET",
+  "route": "/api/workouts/preferences",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "preferredDurationMinutes": 30,
+    "preferredImpact": "MEDIUM",
+    "equipment": "HOME",
+    "autoPostCheckIn": true,
+    "updatedAt": "2026-12-05T10:00:00.000Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

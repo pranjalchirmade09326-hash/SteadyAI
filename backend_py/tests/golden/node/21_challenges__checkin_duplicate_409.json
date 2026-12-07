@@ -1,0 +1,20 @@
+{
+  "order": 21,
+  "group": "challenges",
+  "name": "checkin_duplicate_409",
+  "method": "POST",
+  "route": "/api/challenges/check-in",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "status": "COMPLETED"
+  },
+  "status": 409,
+  "responseBody": {
+    "error": "Check-in already submitted for today"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

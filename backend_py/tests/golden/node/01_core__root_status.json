@@ -1,0 +1,19 @@
+{
+  "order": 1,
+  "group": "core",
+  "name": "root_status",
+  "method": "GET",
+  "route": "/",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "status": "ok",
+    "message": "SteadyAI Backend is running"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

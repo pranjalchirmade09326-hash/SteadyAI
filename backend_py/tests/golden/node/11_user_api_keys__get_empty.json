@@ -1,0 +1,22 @@
+{
+  "order": 11,
+  "group": "user_api_keys",
+  "name": "get_empty",
+  "method": "GET",
+  "route": "/api/user/api-keys",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "hasGeminiKey": false,
+    "hasGroqKey": false,
+    "geminiApiKeyMasked": null,
+    "groqApiKeyMasked": null,
+    "updatedAt": null
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,31 @@
+{
+  "GET /api/user/api-keys": [
+    {
+      "path": "geminiApiKeyMasked",
+      "divergences_item": 18,
+      "reason": "Python masks everything except the trailing 4 characters, whereas Node shows first 4 and last 4",
+      "match": "masked_suffix"
+    },
+    {
+      "path": "groqApiKeyMasked",
+      "divergences_item": 18,
+      "reason": "Python masks everything except the trailing 4 characters, whereas Node shows first 4 and last 4",
+      "match": "masked_suffix"
+    }
+  ],
+  "GET /api/admin/agentops/runs": [
+    {
+      "path": "[*].output",
+      "divergences_item": 19,
+      "reason": "Python returns null when AgentRun.output is null, whereas Node typeof null === 'object' returned 'Summary available'",
+      "expected_python": null
+    },
+    {
+      "path": "message",
+      "status": 403,
+      "divergences_item": 10,
+      "reason": "Python enforces ADMIN via require_role('ADMIN'), adding message: 'Insufficient role permissions'",
+      "expected_python": "Insufficient role permissions"
+    }
+  ]
+}
