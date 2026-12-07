@@ -5,7 +5,7 @@
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, SafeAreaView,
+  Alert, View, Text, TextInput, TouchableOpacity, SafeAreaView,
   ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
   StyleSheet, StatusBar, Dimensions,
 } from 'react-native';
