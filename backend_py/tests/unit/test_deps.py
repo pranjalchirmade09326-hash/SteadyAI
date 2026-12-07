@@ -110,3 +110,15 @@ def test_require_role_workspace_fallback_when_jwt_omits_role(monkeypatch: pytest
     resp = client.get("/coach-only", headers={"Authorization": f"Bearer {tok_no_role}"})
     assert resp.status_code == 200
     assert resp.json() == {"userId": "c-2", "role": "COACH"}
+
+
+@pytest.mark.asyncio
+async def test_resolve_user_workspace_rejects_invalid_uuid() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.core.deps import resolve_user_workspace
+
+    session = AsyncMock()
+    with pytest.raises(ValueError, match="badly formed hexadecimal UUID string"):
+        await resolve_user_workspace(session, "not-a-uuid")
+    session.scalar.assert_not_called()

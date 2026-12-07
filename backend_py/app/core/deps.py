@@ -5,17 +5,18 @@ import os
 import uuid
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
 from jwt import PyJWTError
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.security import verify_jwt
+from app.models.enums import UserRole
+from app.models.user import User, Workspace, WorkspaceMember
 
 logger = logging.getLogger(__name__)
 
@@ -115,57 +116,32 @@ async def optional_auth(request: Request) -> CurrentUser | None:
 
 async def resolve_user_workspace(session: AsyncSession, user_id: str) -> tuple[str, str]:
     """Resolve user's first workspace membership role, creating a personal workspace if absent."""
-    member_row = (
-        await session.execute(
-            text('SELECT "workspaceId", "role"::text FROM "WorkspaceMember" WHERE "userId" = CAST(:user_id AS uuid) LIMIT 1'),
-            {"user_id": user_id},
-        )
-    ).first()
-    if member_row is not None:
-        return str(member_row[0]), str(member_row[1])
+    uid = uuid.UUID(user_id)
+    member = await session.scalar(
+        select(WorkspaceMember).where(WorkspaceMember.user_id == uid).limit(1),
+    )
+    if member is not None:
+        return member.workspace_id, member.role.value
 
-    user_row = (
-        await session.execute(
-            text('SELECT "id", "displayName" FROM "User" WHERE "id" = CAST(:user_id AS uuid) LIMIT 1'),
-            {"user_id": user_id},
-        )
-    ).first()
-    if user_row is None:
+    user = await session.scalar(select(User).where(User.id == uid).limit(1))
+    if user is None:
         raise ValueError("User not found for workspace resolution")
 
-    display_name = str(user_row[1]) if user_row[1] else "User"
-    workspace_id = str(uuid.uuid4())
-    membership_id = str(uuid.uuid4())
-    now = datetime.now(UTC).replace(tzinfo=None)
-
-    await session.execute(
-        text(
-            'INSERT INTO "Workspace" ("id", "name", "ownerId", "createdAt", "updatedAt") '
-            'VALUES (:id, :name, CAST(:owner_id AS uuid), :created_at, :updated_at)'
-        ),
-        {
-            "id": workspace_id,
-            "name": f"{display_name}'s Personal Space",
-            "owner_id": user_id,
-            "created_at": now,
-            "updated_at": now,
-        },
+    display_name = user.display_name or "User"
+    workspace = Workspace(
+        id=str(uuid.uuid4()),
+        name=f"{display_name}'s Personal Space",
+        owner_id=uid,
     )
-    await session.execute(
-        text(
-            'INSERT INTO "WorkspaceMember" ("id", "workspaceId", "userId", "role", "createdAt") '
-            'VALUES (:id, :workspace_id, CAST(:user_id AS uuid), CAST(:role AS "UserRole"), :created_at)'
-        ),
-        {
-            "id": membership_id,
-            "workspace_id": workspace_id,
-            "user_id": user_id,
-            "role": "MEMBER",
-            "created_at": now,
-        },
+    membership = WorkspaceMember(
+        id=str(uuid.uuid4()),
+        workspace_id=workspace.id,
+        user_id=uid,
+        role=UserRole.MEMBER,
     )
+    session.add_all([workspace, membership])
     await session.commit()
-    return workspace_id, "MEMBER"
+    return workspace.id, UserRole.MEMBER.value
 
 
 def require_role(*roles: str) -> Callable[[CurrentUser], Coroutine[Any, Any, CurrentUser]]:
