@@ -309,7 +309,7 @@ export async function coachRoutes(fastify: FastifyInstance): Promise<void> {
           await prisma.notificationDispatchLog.create({
             data: {
               userId: targetMemberId,
-              type: NotificationType.DAILY_CHECK_IN_REMINDER,
+              type: NotificationType.COACH_FEEDBACK,
               status: NotificationDeliveryStatus.SENT,
               channel: 'IN_APP',
               scheduledAtUtc: new Date(),
