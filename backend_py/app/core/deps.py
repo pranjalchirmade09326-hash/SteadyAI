@@ -12,11 +12,21 @@ from jwt import PyJWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.security import verify_jwt
 from app.models.enums import UserRole
 from app.models.user import User, Workspace, WorkspaceMember
+
+
+def get_app_settings(request: Request) -> Settings:
+    """Return app-bound Settings if attached via create_app, else cached global Settings."""
+    app_obj = request.scope.get("app")
+    app_state = getattr(app_obj, "state", None)
+    state_settings = getattr(app_state, "settings", None)
+    if isinstance(state_settings, Settings):
+        return state_settings
+    return get_settings()
 
 logger = logging.getLogger(__name__)
 
@@ -43,8 +53,7 @@ def _extract_bearer_token(request: Request) -> str | None:
     return token.strip()
 
 
-def _apply_dev_header_auth(request: Request) -> CurrentUser | None:
-    settings = get_settings()
+def _apply_dev_header_auth(request: Request, settings: Settings) -> CurrentUser | None:
     if (
         settings.app_env == "production"
         or os.environ.get("APP_ENV") == "production"
@@ -68,7 +77,8 @@ def _apply_dev_header_auth(request: Request) -> CurrentUser | None:
 
 async def authenticate(request: Request) -> CurrentUser:
     """Require a valid Bearer JWT or gated dev-header identity."""
-    dev_user = _apply_dev_header_auth(request)
+    settings = get_app_settings(request)
+    dev_user = _apply_dev_header_auth(request, settings)
     if dev_user is not None:
         return dev_user
 
@@ -77,7 +87,7 @@ async def authenticate(request: Request) -> CurrentUser:
         raise HTTPException(status_code=401, detail={"error": "Missing Bearer token"})
 
     try:
-        claims = verify_jwt(token)
+        claims = verify_jwt(token, secret=settings.jwt_secret)
     except (PyJWTError, ValueError) as exc:
         logger.warning("Auth failed: %s", exc)
         raise HTTPException(status_code=401, detail={"error": "Unauthorized"}) from exc
@@ -92,7 +102,8 @@ async def authenticate(request: Request) -> CurrentUser:
 
 async def optional_auth(request: Request) -> CurrentUser | None:
     """Resolve authenticated identity when provided; continue as None otherwise."""
-    dev_user = _apply_dev_header_auth(request)
+    settings = get_app_settings(request)
+    dev_user = _apply_dev_header_auth(request, settings)
     if dev_user is not None:
         return dev_user
 
@@ -101,7 +112,7 @@ async def optional_auth(request: Request) -> CurrentUser | None:
         return None
 
     try:
-        claims = verify_jwt(token)
+        claims = verify_jwt(token, secret=settings.jwt_secret)
     except (PyJWTError, ValueError) as exc:
         logger.warning("Optional auth failed, continuing as unauthenticated: %s", exc)
         return None

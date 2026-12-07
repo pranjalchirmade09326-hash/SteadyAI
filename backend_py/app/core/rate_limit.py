@@ -39,6 +39,11 @@ def rate_limit_key(request: Request) -> str:
     return f"ip:{get_remote_address(request)}"
 
 
+def ip_rate_limit_key(request: Request) -> str:
+    """Rate-limit strictly by client IP for unauthenticated auth endpoints."""
+    return f"ip:{get_remote_address(request)}"
+
+
 def create_limiter(settings: Settings | None = None) -> Limiter:
     """Construct a slowapi Limiter bound to the resolved storage URI."""
     active_settings = settings if settings is not None else get_settings()
@@ -55,6 +60,8 @@ async def rate_limit_exceeded_handler(_request: Request, _exc: Exception) -> JSO
 
 def configure_rate_limiter(app: FastAPI, settings: Settings) -> Limiter:
     """Attach limiter and 429 exception handler to a FastAPI app."""
+    if settings.app_env == "test":
+        limiter.reset()
     app_limiter = create_limiter(settings)
     app.state.limiter = app_limiter
     app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
