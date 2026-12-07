@@ -14,3 +14,9 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   - Added `POST /api/admin/users/{id}/role` (`ADMIN`-only) to support admin-only role promotion (`Q17`).
 - **17. Admin coach-assignment lifecycle endpoints (`POST /api/admin/coach-assignments`, `DELETE /api/admin/coach-assignments`):**
   New `ADMIN`-only endpoints closing finding `F13` (missing in Node `src/`): `POST /api/admin/coach-assignments` validates user existence (`404`) and strict `COACH` / `MEMBER` roles (`400`) before upserting `CoachAssignment` as `ACTIVE`, and `DELETE /api/admin/coach-assignments` transitions an existing assignment to `INACTIVE`.
+- **18. Masked API key suffix format (`GET /api/user/api-keys`):**
+  Node's `maskKey` exposes both the first 4 and last 4 characters (`AIza••••••••••••1234`), whereas Python masks everything except the trailing 4 characters (`••••••••••••1234`, or `••••••••` when length `<= 8`). Verified `frontend/web/src/features/settings/components/ApiKeysCard.tsx` renders `geminiApiKeyMasked`/`groqApiKeyMasked` as opaque display text with no prefix parsing, so no client adjustment is needed.
+- **19. Admin AgentOps `null` output handling (`GET /api/admin/agentops/runs`):**
+  Node checks `typeof run.output === 'object'`, which evaluates to `'Summary available'` even when `run.output` is `null`; Python checks `isinstance(run.output, (dict, list))` and preserves `null` when `run.output` is `None`.
+- **20. Registration single transaction and Google email lowercasing (`POST /api/auth/register`, `POST /api/auth/google/callback`):**
+  Python wraps `User`, `Workspace`, and `WorkspaceMember` creation inside a single database transaction (rolling back atomically on error/conflict) rather than separate sequential writes, and normalizes Google account emails to lowercase (`email.strip().lower()`) before user lookup and creation.
