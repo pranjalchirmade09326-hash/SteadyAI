@@ -17,6 +17,8 @@ from app.core.rate_limit import configure_rate_limiter
 from app.routers.apps_mcp import router as apps_mcp_router
 from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
+from app.routers.onboarding import router as onboarding_router
+from app.routers.platform import router as platform_router
 from app.schemas.common import RootStatusResponse
 
 
@@ -85,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(apps_mcp_router, prefix="/api")
     application.include_router(health_router, prefix="/api")
     application.include_router(auth_router, prefix="/api")
+    application.include_router(platform_router, prefix="/api")
+    application.include_router(onboarding_router, prefix="/api")
 
     return application
 

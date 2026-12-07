@@ -106,6 +106,7 @@ class Settings(BaseSettings):
 
     jwt_secret: str = Field(default="", alias="JWT_SECRET")
     allow_dev_auth: bool = Field(default=False, alias="ALLOW_DEV_AUTH")
+    allow_anon_onboarding: bool = Field(default=False, alias="ALLOW_ANON_ONBOARDING")
 
     supabase_url: str = Field(default="", alias="SUPABASE_URL")
     supabase_publishable_key: str = Field(default="", alias="SUPABASE_PUBLISHABLE_KEY")
