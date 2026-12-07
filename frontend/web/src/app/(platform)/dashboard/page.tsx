@@ -70,7 +70,6 @@ export default function PlatformHomePage() {
   const [mealFeedback, setMealFeedback] = useState<string | null>(null);
 
   const { metrics, workoutToday, weeklyTrends, recentCoachNote, todayFocus } = memberData;
-  const displayCoachNote = liveCoachNote || recentCoachNote;
 
   // Hydration logger (+250mL) - saves live to WaterIntakeLog table
   const handleLogWater = async (deltaMl = 250) => {
