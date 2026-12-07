@@ -44,7 +44,7 @@ class UserHealthConnection(Base):
         default=HealthConnectionStatus.ACTIVE,
         server_default=text("'ACTIVE'::\"HealthConnectionStatus\""),
     )
-    granted_scopes: Mapped[list[str]] = mapped_column("grantedScopes", ARRAY(Text), nullable=False)
+    granted_scopes: Mapped[list[str] | None] = mapped_column("grantedScopes", ARRAY(Text), nullable=True)
     device_install_id: Mapped[str] = mapped_column("deviceInstallId", Text, nullable=False)
     last_synced_at: Mapped[datetime | None] = mapped_column("lastSyncedAt", UtcNaive(), nullable=True)
     last_cursor: Mapped[str | None] = mapped_column("lastCursor", Text, nullable=True)

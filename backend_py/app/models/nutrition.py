@@ -214,17 +214,17 @@ class MealTemplate(Base):
         default=1,
         server_default=text("1"),
     )
-    goal_tags: Mapped[list[str]] = mapped_column("goalTags", ARRAY(Text), nullable=False)
-    diet_tags: Mapped[list[str]] = mapped_column("dietTags", ARRAY(Text), nullable=False)
-    cuisine_tags: Mapped[list[str]] = mapped_column("cuisineTags", ARRAY(Text), nullable=False)
+    goal_tags: Mapped[list[str] | None] = mapped_column("goalTags", ARRAY(Text), nullable=True)
+    diet_tags: Mapped[list[str] | None] = mapped_column("dietTags", ARRAY(Text), nullable=True)
+    cuisine_tags: Mapped[list[str] | None] = mapped_column("cuisineTags", ARRAY(Text), nullable=True)
     ingredients: Mapped[dict[str, Any] | list[Any]] = mapped_column("ingredients", JSONB, nullable=False)
     steps: Mapped[dict[str, Any] | list[Any]] = mapped_column("steps", JSONB, nullable=False)
     image_url: Mapped[str | None] = mapped_column("imageUrl", Text, nullable=True)
     youtube_search_query: Mapped[str | None] = mapped_column("youtubeSearchQuery", Text, nullable=True)
-    video_urls: Mapped[list[str]] = mapped_column(
+    video_urls: Mapped[list[str] | None] = mapped_column(
         "videoUrls",
         ARRAY(Text),
-        nullable=False,
+        nullable=True,
         default=list,
         server_default=text("ARRAY[]::TEXT[]"),
     )

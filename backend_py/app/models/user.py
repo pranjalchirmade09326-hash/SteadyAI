@@ -25,10 +25,10 @@ class User(Base):
     display_name: Mapped[str | None] = mapped_column("displayName", Text, nullable=True)
     primary_goal: Mapped[str | None] = mapped_column("primaryGoal", Text, nullable=True)
     experience_level: Mapped[str | None] = mapped_column("experienceLevel", Text, nullable=True)
-    dietary_preferences: Mapped[list[str]] = mapped_column(
+    dietary_preferences: Mapped[list[str] | None] = mapped_column(
         "dietaryPreferences",
         ARRAY(Text),
-        nullable=False,
+        nullable=True,
         default=list,
         server_default=text("ARRAY[]::TEXT[]"),
     )
