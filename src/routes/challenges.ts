@@ -146,22 +146,16 @@ export async function challengeRoutes(fastify: FastifyInstance): Promise<void> {
 
   fastify.post<{ Body: ChallengeEnrollBody }>(
     '/challenges/enroll',
-    { preHandler: optionalAuthenticateRequest },
+    { preHandler: authenticateRequest },
     async (request, reply) => {
-      const requestedUserId = request.body?.userId;
-      const authenticatedUserId = request.userId;
-      const finalUserId = requestedUserId ?? authenticatedUserId;
+      const userId = request.userId;
 
-      if (!finalUserId) {
-        return reply.status(400).send({ error: 'userId is required' });
-      }
-
-      if (requestedUserId && authenticatedUserId && requestedUserId !== authenticatedUserId) {
-        return reply.status(403).send({ error: 'userId does not match authenticated user' });
+      if (!userId) {
+        return reply.status(401).send({ error: 'Unauthorized' });
       }
 
       try {
-        const result = await enrollUserInChallenge({ userId: finalUserId });
+        const result = await enrollUserInChallenge({ userId });
         return reply.status(201).send(result);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to enroll user';

@@ -20,6 +20,7 @@ export async function storeRoutes(fastify: FastifyInstance): Promise<void> {
 
   fastify.post<{ Body: McpUserSummary }>(
     '/store/recommendations',
+    { preHandler: authenticateRequest },
     async (request, reply) => {
       const summary = request.body;
 
