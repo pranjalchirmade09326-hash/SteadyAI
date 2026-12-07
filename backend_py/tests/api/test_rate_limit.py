@@ -26,6 +26,7 @@ def test_storage_uri_resolution() -> None:
         JWT_SECRET="p" * 32,
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         REDIS_URL="redis://redis:6379/0",
+        API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     )
     assert resolve_rate_limit_storage_uri(prod_cfg) == "redis://redis:6379/0"
 

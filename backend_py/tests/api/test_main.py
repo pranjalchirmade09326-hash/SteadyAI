@@ -60,6 +60,7 @@ async def test_cors_allowlist_and_production_empty_default() -> None:
             JWT_SECRET="p" * 32,
             DATABASE_URL="postgresql://u:p@localhost:5432/db",
             REDIS_URL="redis://localhost:6379/0",
+            API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         )
     )
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=prod_app), base_url="http://testserver") as client:

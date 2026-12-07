@@ -5,6 +5,7 @@ from functools import lru_cache
 from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from cryptography.fernet import Fernet
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -205,6 +206,13 @@ class Settings(BaseSettings):
         self.jwt_secret = self.jwt_secret.strip()
         self.database_url = self.database_url.strip()
         self.redis_url = self.redis_url.strip()
+        self.api_key_encryption_key = self.api_key_encryption_key.strip()
+
+        if self.api_key_encryption_key:
+            try:
+                Fernet(self.api_key_encryption_key.encode("utf-8"))
+            except (ValueError, TypeError) as exc:
+                raise ValueError("API_KEY_ENCRYPTION_KEY must be a valid Fernet key") from exc
 
         if self.app_env == "production":
             if len(self.jwt_secret) < 32:
@@ -213,6 +221,8 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be non-empty in production")
             if not self.redis_url:
                 raise ValueError("REDIS_URL must be non-empty in production")
+            if not self.api_key_encryption_key:
+                raise ValueError("API_KEY_ENCRYPTION_KEY must be non-empty in production")
         elif not self.jwt_secret:
             self.jwt_secret = _PROCESS_DEV_JWT_SECRET
 

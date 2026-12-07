@@ -80,6 +80,23 @@ def test_production_fail_fast_validation() -> None:
             REDIS_URL="",
         )
 
+    with pytest.raises(ValidationError, match="API_KEY_ENCRYPTION_KEY"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET="b" * 32,
+            DATABASE_URL="postgresql://u:p@localhost:5432/db",
+            REDIS_URL="redis://localhost:6379/0",
+            API_KEY_ENCRYPTION_KEY="",
+        )
+
+    with pytest.raises(ValidationError, match="API_KEY_ENCRYPTION_KEY"):
+        Settings(
+            _env_file=None,
+            APP_ENV="development",
+            API_KEY_ENCRYPTION_KEY="not-a-valid-fernet-key",
+        )
+
 
 def test_unknown_app_env_raises() -> None:
     with pytest.raises(ValidationError, match="Invalid APP_ENV"):
@@ -98,6 +115,7 @@ def test_development_defaults_and_cors_allowlist() -> None:
         JWT_SECRET="x" * 32,
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         REDIS_URL="redis://localhost:6379/0",
+        API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         CORS_ORIGINS="*, https://app.steadyai.io/ , http://localhost:3001",
     )
     assert prod.cors_origins_list == ["https://app.steadyai.io", "http://localhost:3001"]
@@ -108,6 +126,7 @@ def test_development_defaults_and_cors_allowlist() -> None:
         JWT_SECRET="x" * 32,
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         REDIS_URL="redis://localhost:6379/0",
+        API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     )
     assert prod_default_cors.cors_origins_list == []
 
