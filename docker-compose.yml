@@ -21,6 +21,9 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOST: 0.0.0.0
+      JWT_SECRET: ${JWT_SECRET}
+      ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_URL: ${DIRECT_URL}

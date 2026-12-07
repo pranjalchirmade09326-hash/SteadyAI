@@ -18,13 +18,16 @@ venv/
 __pycache__/
 *.py[cod]
 
+# Frontend build/dev caches and local env
+.next/
+.env.local
+.expo/
+*.wav
+
 # OS files
 .DS_Store
 Thumbs.db
 
 #folder
 .github/
-deploy/
-docs/
-test/
 
