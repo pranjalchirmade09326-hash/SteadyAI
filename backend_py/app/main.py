@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine
 from app.core.errors import register_exception_handlers
+from app.core.rate_limit import configure_rate_limiter
 from app.routers.apps_mcp import router as apps_mcp_router
 from app.routers.health import router as health_router
 from app.schemas.common import RootStatusResponse
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     register_exception_handlers(application)
+    configure_rate_limiter(application, active_settings)
 
     @application.get("/", response_model=RootStatusResponse, response_model_by_alias=True)
     async def root_status() -> RootStatusResponse:
