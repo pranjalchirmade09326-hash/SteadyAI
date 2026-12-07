@@ -16,6 +16,12 @@ NODE_FIXTURE_HASH = (
     "393f6c29126edd2bf5f4708935577193dd5c6859634ea48b7737b391e0faba86"
     "a296c6ffe5c0c0c041a867128c4b3e3d7c3acb2091e8c24f4bda3564cbcd9140"
 )
+# Generated once with Python hash_password("SteadyPass123!") and verified with Node crypto.scryptSync
+PY_NODE_VERIFIED_HASH = (
+    "1cc7d7e14080ed46716f7414b57c0a36:"
+    "d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42"
+    "cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1"
+)
 NODE_FIXTURE_JWT = (
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
     "eyJzdWIiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCJlbWFpbCI6ImZpeHR1cmVAc3RlYWR5YWkudGVzdCIs"
@@ -30,6 +36,7 @@ def _b64url(data: bytes) -> str:
 
 def test_python_verifies_node_scrypt_hash_and_roundtrip() -> None:
     assert verify_password(NODE_FIXTURE_PASSWORD, NODE_FIXTURE_HASH) is True
+    assert verify_password(NODE_FIXTURE_PASSWORD, PY_NODE_VERIFIED_HASH) is True
     assert verify_password("WrongPass!", NODE_FIXTURE_HASH) is False
     assert verify_password(NODE_FIXTURE_PASSWORD, DUMMY_PASSWORD_HASH) is False
     assert verify_password(NODE_FIXTURE_PASSWORD, "malformed") is False
@@ -41,6 +48,9 @@ def test_python_verifies_node_scrypt_hash_and_roundtrip() -> None:
     assert len(key_hex) == 128
     assert verify_password("AnotherStrongPass!9", py_hash) is True
     assert verify_password("wrong", py_hash) is False
+
+    utf8_hash = hash_password("Pässwörd!9")
+    assert verify_password("Pässwörd!9", utf8_hash) is True
 
 
 def test_python_verifies_node_jwt_fixture() -> None:
@@ -91,3 +101,17 @@ def test_jwt_sign_and_negative_cases() -> None:
     alg_none_token = f"{alg_none_header}.{alg_none_body}."
     with pytest.raises(jwt.InvalidAlgorithmError):
         verify_jwt(alg_none_token, secret=NODE_FIXTURE_SECRET)
+
+    hs384_token = jwt.encode({"sub": "user-123"}, NODE_FIXTURE_SECRET, algorithm="HS384")
+    with pytest.raises(jwt.InvalidAlgorithmError):
+        verify_jwt(hs384_token, secret=NODE_FIXTURE_SECRET)
+
+    missing_sub = jwt.encode({"email": "x@y.test"}, NODE_FIXTURE_SECRET, algorithm="HS256")
+    with pytest.raises(jwt.MissingRequiredClaimError):
+        verify_jwt(missing_sub, secret=NODE_FIXTURE_SECRET)
+
+    with pytest.raises(ValueError, match="JWT signing secret"):
+        sign_jwt("user-123", secret="")
+
+    with pytest.raises(ValueError, match="JWT signing secret"):
+        verify_jwt(token, secret="")

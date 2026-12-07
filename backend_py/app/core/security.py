@@ -94,6 +94,8 @@ def sign_jwt(
         payload["workspaceId"] = workspace_id
 
     signing_secret = secret if secret is not None else get_settings().jwt_secret
+    if not signing_secret:
+        raise ValueError("JWT signing secret is not configured")
     return jwt.encode(payload, signing_secret, algorithm="HS256")
 
 
@@ -104,6 +106,8 @@ def verify_jwt(token: str, *, secret: str | None = None) -> JwtClaims:
         raise jwt.InvalidAlgorithmError("Unsupported JWT algorithm")
 
     signing_secret = secret if secret is not None else get_settings().jwt_secret
+    if not signing_secret:
+        raise ValueError("JWT signing secret is not configured")
     decoded = jwt.decode(
         token,
         signing_secret,
