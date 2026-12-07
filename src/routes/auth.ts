@@ -112,7 +112,7 @@ async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayloa
 export function signJwt(payload: Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const secret = env.JWT_SECRET || 'steadyai-dev-super-secret-jwt-key-2026-secure';
+  const secret = env.JWT_SECRET;
   const signature = createHmac('sha256', secret)
     .update(`${header}.${body}`)
     .digest('base64url');
@@ -127,7 +127,7 @@ export function verifyAppJwt(token: string): AppJwtPayload {
   }
 
   const [header, body, signature] = parts;
-  const secret = env.JWT_SECRET || 'steadyai-dev-super-secret-jwt-key-2026-secure';
+  const secret = env.JWT_SECRET;
   const expectedSig = createHmac('sha256', secret)
     .update(`${header}.${body}`)
     .digest('base64url');
