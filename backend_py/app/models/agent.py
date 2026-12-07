@@ -2,15 +2,18 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Text, Uuid, text
+from sqlalchemy import ForeignKey, Index, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import AgentEventType, AgentRunStatus, pg_enum
 from app.models.types import UtcNaive
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 def _uuid_str() -> str:
@@ -19,6 +22,7 @@ def _uuid_str() -> str:
 
 class AgentDefinition(Base):
     __tablename__ = "AgentDefinition"
+    __table_args__ = (Index("AgentDefinition_agentId_key", "agentId", unique=True),)
 
     id: Mapped[str] = mapped_column("id", Text, primary_key=True, default=_uuid_str)
     agent_id: Mapped[str] = mapped_column("agentId", Text, nullable=False)
@@ -45,9 +49,15 @@ class AgentDefinition(Base):
         onupdate=utcnow,
     )
 
+    runs: Mapped[list[AgentRun]] = relationship(back_populates="agent_definition")
+
 
 class AgentRun(Base):
     __tablename__ = "AgentRun"
+    __table_args__ = (
+        Index("AgentRun_userId_startedAt_idx", "userId", "startedAt"),
+        Index("AgentRun_agentDefinitionId_startedAt_idx", "agentDefinitionId", "startedAt"),
+    )
 
     id: Mapped[str] = mapped_column("id", Text, primary_key=True, default=_uuid_str)
     agent_definition_id: Mapped[str] = mapped_column(
@@ -95,9 +105,14 @@ class AgentRun(Base):
         onupdate=utcnow,
     )
 
+    agent_definition: Mapped[AgentDefinition] = relationship(back_populates="runs")
+    user: Mapped[User] = relationship(back_populates="agent_runs")
+    events: Mapped[list[AgentEvent]] = relationship(back_populates="run", passive_deletes=True)
+
 
 class AgentEvent(Base):
     __tablename__ = "AgentEvent"
+    __table_args__ = (Index("AgentEvent_runId_createdAt_idx", "runId", "createdAt"),)
 
     id: Mapped[str] = mapped_column("id", Text, primary_key=True, default=_uuid_str)
     run_id: Mapped[str] = mapped_column(
@@ -115,3 +130,5 @@ class AgentEvent(Base):
         default=utcnow,
         server_default=text("CURRENT_TIMESTAMP"),
     )
+
+    run: Mapped[AgentRun] = relationship(back_populates="events")

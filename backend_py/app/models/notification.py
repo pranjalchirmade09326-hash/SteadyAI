@@ -2,19 +2,26 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, Text, Uuid, text
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import NotificationDeliveryStatus, NotificationType, pg_enum
 from app.models.types import UtcNaive
 
+if TYPE_CHECKING:
+    from app.models.user import User
+
 
 class UserNotificationSettings(Base):
     __tablename__ = "UserNotificationSettings"
+    __table_args__ = (
+        Index("UserNotificationSettings_userId_key", "userId", unique=True),
+        Index("UserNotificationSettings_timezone_idx", "timezone"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -94,9 +101,15 @@ class UserNotificationSettings(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="notification_settings")
+
 
 class NotificationDispatchLog(Base):
     __tablename__ = "NotificationDispatchLog"
+    __table_args__ = (
+        Index("NotificationDispatchLog_userId_type_dispatchedAtUtc_idx", "userId", "type", "dispatchedAtUtc"),
+        Index("NotificationDispatchLog_dedupeKey_key", "dedupeKey", unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -145,3 +158,5 @@ class NotificationDispatchLog(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    user: Mapped[User] = relationship(back_populates="notification_dispatch_logs")

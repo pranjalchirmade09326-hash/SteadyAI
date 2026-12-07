@@ -2,13 +2,18 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Text, Uuid, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import ForeignKey, Index, Text, Uuid, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import ChallengeStatus, DailyParticipationStatus, ParticipationStatus, pg_enum
 from app.models.types import UtcNaive
+
+if TYPE_CHECKING:
+    from app.models.community import Post
+    from app.models.user import User
 
 
 class CommunityGroup(Base):
@@ -37,6 +42,10 @@ class CommunityGroup(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    owner: Mapped[User] = relationship(back_populates="owned_groups")
+    challenges: Mapped[list[Challenge]] = relationship(back_populates="group", passive_deletes=True)
+    posts: Mapped[list[Post]] = relationship(back_populates="group", passive_deletes=True)
 
 
 class Challenge(Base):
@@ -82,9 +91,22 @@ class Challenge(Base):
         onupdate=utcnow,
     )
 
+    group: Mapped[CommunityGroup] = relationship(back_populates="challenges")
+    creator: Mapped[User] = relationship(back_populates="challenges")
+    participations: Mapped[list[ChallengeParticipation]] = relationship(
+        back_populates="challenge",
+        passive_deletes=True,
+    )
+    check_ins: Mapped[list[ChallengeCheckIn]] = relationship(back_populates="challenge", passive_deletes=True)
+    posts: Mapped[list[Post]] = relationship(back_populates="challenge", passive_deletes=True)
+
 
 class ChallengeParticipation(Base):
     __tablename__ = "ChallengeParticipation"
+    __table_args__ = (
+        Index("ChallengeParticipation_userId_idx", "userId"),
+        Index("ChallengeParticipation_challengeId_userId_key", "challengeId", "userId", unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     challenge_id: Mapped[uuid.UUID] = mapped_column(
@@ -121,9 +143,17 @@ class ChallengeParticipation(Base):
         onupdate=utcnow,
     )
 
+    challenge: Mapped[Challenge] = relationship(back_populates="participations")
+    user: Mapped[User] = relationship(back_populates="participations")
+    check_ins: Mapped[list[ChallengeCheckIn]] = relationship(back_populates="participation", passive_deletes=True)
+
 
 class ChallengeCheckIn(Base):
     __tablename__ = "ChallengeCheckIn"
+    __table_args__ = (
+        Index("ChallengeCheckIn_challengeId_checkInDate_idx", "challengeId", "checkInDate"),
+        Index("ChallengeCheckIn_participationId_checkInDate_key", "participationId", "checkInDate", unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     challenge_id: Mapped[uuid.UUID] = mapped_column(
@@ -158,3 +188,6 @@ class ChallengeCheckIn(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    challenge: Mapped[Challenge] = relationship(back_populates="check_ins")
+    participation: Mapped[ChallengeParticipation] = relationship(back_populates="check_ins")

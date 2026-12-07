@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Text, Uuid, text
+from sqlalchemy import Index, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, utcnow
@@ -13,6 +13,7 @@ from app.models.types import UtcNaive
 
 class ExerciseMedia(Base):
     __tablename__ = "ExerciseMedia"
+    __table_args__ = (Index("ExerciseMedia_normalizedName_key", "normalizedName", unique=True),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     normalized_name: Mapped[str] = mapped_column("normalizedName", Text, nullable=False)

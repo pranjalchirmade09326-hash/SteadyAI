@@ -3,11 +3,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Integer, Numeric, Text, Uuid, text
+from sqlalchemy import ForeignKey, Index, Integer, Numeric, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import (
@@ -19,9 +19,22 @@ from app.models.enums import (
 )
 from app.models.types import UtcNaive
 
+if TYPE_CHECKING:
+    from app.models.user import User
+
 
 class UserHealthConnection(Base):
     __tablename__ = "UserHealthConnection"
+    __table_args__ = (
+        Index("UserHealthConnection_userId_provider_idx", "userId", "provider"),
+        Index(
+            "UserHealthConnection_userId_provider_deviceInstallId_key",
+            "userId",
+            "provider",
+            "deviceInstallId",
+            unique=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -64,9 +77,14 @@ class UserHealthConnection(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="health_connections")
+    sync_batches: Mapped[list[HealthSyncBatch]] = relationship(back_populates="connection", passive_deletes=True)
+    records: Mapped[list[HealthRecord]] = relationship(back_populates="connection", passive_deletes=True)
+
 
 class HealthSyncBatch(Base):
     __tablename__ = "HealthSyncBatch"
+    __table_args__ = (Index("HealthSyncBatch_connectionId_startedAt_idx", "connectionId", "startedAt"),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     connection_id: Mapped[uuid.UUID] = mapped_column(
@@ -113,9 +131,22 @@ class HealthSyncBatch(Base):
         onupdate=utcnow,
     )
 
+    connection: Mapped[UserHealthConnection] = relationship(back_populates="sync_batches")
+    records: Mapped[list[HealthRecord]] = relationship(back_populates="sync_batch", passive_deletes=True)
+
 
 class HealthRecord(Base):
     __tablename__ = "HealthRecord"
+    __table_args__ = (
+        Index("HealthRecord_userId_type_startTime_idx", "userId", "type", "startTime"),
+        Index(
+            "HealthRecord_connectionId_externalRecordId_type_key",
+            "connectionId",
+            "externalRecordId",
+            "type",
+            unique=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -159,3 +190,7 @@ class HealthRecord(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    user: Mapped[User] = relationship(back_populates="health_records")
+    connection: Mapped[UserHealthConnection] = relationship(back_populates="records")
+    sync_batch: Mapped[HealthSyncBatch | None] = relationship(back_populates="records")

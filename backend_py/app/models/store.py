@@ -2,13 +2,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, ForeignKey, Integer, Text, Uuid, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, Text, Uuid, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import CoachFeedbackStatus, PurchaseStatus, pg_enum
 from app.models.types import UtcNaive
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Product(Base):
@@ -51,6 +55,13 @@ class Product(Base):
         nullable=False,
         default=utcnow,
         onupdate=utcnow,
+    )
+
+    creator: Mapped[User] = relationship(back_populates="products")
+    purchases: Mapped[list[Purchase]] = relationship(back_populates="product", passive_deletes=True)
+    coach_feedback_requests: Mapped[list[CoachFeedbackRequest]] = relationship(
+        back_populates="product",
+        passive_deletes=True,
     )
 
 
@@ -107,9 +118,20 @@ class Purchase(Base):
         onupdate=utcnow,
     )
 
+    buyer: Mapped[User] = relationship(back_populates="purchases")
+    product: Mapped[Product] = relationship(back_populates="purchases")
+    coach_feedback_requests: Mapped[list[CoachFeedbackRequest]] = relationship(
+        back_populates="purchase",
+        passive_deletes=True,
+    )
+
 
 class CoachFeedbackRequest(Base):
     __tablename__ = "CoachFeedbackRequest"
+    __table_args__ = (
+        Index("CoachFeedbackRequest_userId_createdAt_idx", "userId", "createdAt"),
+        Index("CoachFeedbackRequest_status_createdAt_idx", "status", "createdAt"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -156,3 +178,7 @@ class CoachFeedbackRequest(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    user: Mapped[User] = relationship(back_populates="coach_feedback_requests")
+    product: Mapped[Product] = relationship(back_populates="coach_feedback_requests")
+    purchase: Mapped[Purchase | None] = relationship(back_populates="coach_feedback_requests")

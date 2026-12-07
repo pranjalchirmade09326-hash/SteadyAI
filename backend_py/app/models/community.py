@@ -2,17 +2,23 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Text, Uuid, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import ForeignKey, Index, Text, Uuid, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import PostType, ReactionType, pg_enum
 from app.models.types import UtcNaive
 
+if TYPE_CHECKING:
+    from app.models.challenge import Challenge, CommunityGroup
+    from app.models.user import User
+
 
 class Post(Base):
     __tablename__ = "Post"
+    __table_args__ = (Index("Post_parentPostId_idx", "parentPostId"),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     author_id: Mapped[uuid.UUID] = mapped_column(
@@ -56,9 +62,17 @@ class Post(Base):
         onupdate=utcnow,
     )
 
+    author: Mapped[User] = relationship(back_populates="posts")
+    group: Mapped[CommunityGroup] = relationship(back_populates="posts")
+    challenge: Mapped[Challenge | None] = relationship(back_populates="posts")
+    parent_post: Mapped[Post | None] = relationship(remote_side="Post.id", back_populates="replies")
+    replies: Mapped[list[Post]] = relationship(back_populates="parent_post", passive_deletes=True)
+    reactions: Mapped[list[Reaction]] = relationship(back_populates="post", passive_deletes=True)
+
 
 class Reaction(Base):
     __tablename__ = "Reaction"
+    __table_args__ = (Index("Reaction_postId_userId_key", "postId", "userId", unique=True),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     post_id: Mapped[uuid.UUID] = mapped_column(
@@ -94,3 +108,6 @@ class Reaction(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    post: Mapped[Post] = relationship(back_populates="reactions")
+    user: Mapped[User] = relationship(back_populates="reactions")

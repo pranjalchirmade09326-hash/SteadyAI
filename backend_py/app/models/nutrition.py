@@ -3,11 +3,11 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, Text, Uuid, text
+from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, Numeric, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
 from app.models.enums import (
@@ -21,9 +21,17 @@ from app.models.enums import (
 )
 from app.models.types import UtcNaive
 
+if TYPE_CHECKING:
+    from app.models.user import User
+
 
 class NutritionEntry(Base):
     __tablename__ = "NutritionEntry"
+    __table_args__ = (
+        Index("NutritionEntry_userId_consumedAt_idx", "userId", "consumedAt"),
+        Index("NutritionEntry_status_idx", "status"),
+        Index("NutritionEntry_userId_mealType_idx", "userId", "mealType"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -79,6 +87,11 @@ class NutritionEntry(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="nutrition_entries")
+    images: Mapped[list[NutritionImage]] = relationship(back_populates="entry", passive_deletes=True)
+    items: Mapped[list[NutritionItem]] = relationship(back_populates="entry", passive_deletes=True)
+    analyses: Mapped[list[NutritionAiAnalysis]] = relationship(back_populates="entry", passive_deletes=True)
+
 
 class NutritionImage(Base):
     __tablename__ = "NutritionImage"
@@ -109,9 +122,12 @@ class NutritionImage(Base):
         onupdate=utcnow,
     )
 
+    entry: Mapped[NutritionEntry] = relationship(back_populates="images")
+
 
 class NutritionItem(Base):
     __tablename__ = "NutritionItem"
+    __table_args__ = (Index("NutritionItem_entryId_idx", "entryId"),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     entry_id: Mapped[uuid.UUID] = mapped_column(
@@ -153,9 +169,12 @@ class NutritionItem(Base):
         onupdate=utcnow,
     )
 
+    entry: Mapped[NutritionEntry] = relationship(back_populates="items")
+
 
 class NutritionAiAnalysis(Base):
     __tablename__ = "NutritionAiAnalysis"
+    __table_args__ = (Index("NutritionAiAnalysis_entryId_createdAt_idx", "entryId", "createdAt"),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     entry_id: Mapped[uuid.UUID] = mapped_column(
@@ -192,9 +211,18 @@ class NutritionAiAnalysis(Base):
         onupdate=utcnow,
     )
 
+    entry: Mapped[NutritionEntry] = relationship(back_populates="analyses")
+
 
 class MealTemplate(Base):
     __tablename__ = "MealTemplate"
+    __table_args__ = (
+        Index("MealTemplate_slug_key", "slug", unique=True),
+        Index("MealTemplate_mealType_isActive_idx", "mealType", "isActive"),
+        Index("MealTemplate_calories_idx", "calories"),
+        Index("MealTemplate_proteinG_idx", "proteinG"),
+        Index("MealTemplate_isActive_source_idx", "isActive", "source"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column("slug", Text, nullable=False)
@@ -260,6 +288,7 @@ class MealTemplate(Base):
 
 class UserNutritionGoal(Base):
     __tablename__ = "UserNutritionGoal"
+    __table_args__ = (Index("UserNutritionGoal_userId_key", "userId", unique=True),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -311,9 +340,15 @@ class UserNutritionGoal(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="nutrition_goal")
+
 
 class NutritionDailySummary(Base):
     __tablename__ = "NutritionDailySummary"
+    __table_args__ = (
+        Index("NutritionDailySummary_userId_date_idx", "userId", "date"),
+        Index("NutritionDailySummary_userId_date_key", "userId", "date", unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -386,9 +421,14 @@ class NutritionDailySummary(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="nutrition_daily_summaries")
+
 
 class NutritionHealthCorrelation(Base):
     __tablename__ = "NutritionHealthCorrelation"
+    __table_args__ = (
+        Index("NutritionHealthCorrelation_userId_nutritionDate_idx", "userId", "nutritionDate"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -420,9 +460,12 @@ class NutritionHealthCorrelation(Base):
         onupdate=utcnow,
     )
 
+    user: Mapped[User] = relationship(back_populates="nutrition_health_correlations")
+
 
 class WaterIntakeLog(Base):
     __tablename__ = "WaterIntakeLog"
+    __table_args__ = (Index("WaterIntakeLog_userId_loggedAt_idx", "userId", "loggedAt"),)
 
     id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -453,3 +496,5 @@ class WaterIntakeLog(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+    user: Mapped[User] = relationship(back_populates="water_intake_logs")
