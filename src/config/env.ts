@@ -31,6 +31,7 @@ interface AppEnv {
   APPS_MCP_API_KEY: string;
   PUBLIC_BASE_URL: string;
   OPENAI_APPS_CHALLENGE_TOKEN: string;
+  CORS_ORIGINS: string[];
 }
 
 function getNodeEnv(value: string | undefined): NodeEnv {
@@ -54,6 +55,16 @@ function getPositiveNumber(value: string | undefined, fallback: number): number 
     return fallback;
   }
   return parsed;
+}
+
+function parseCorsOrigins(value: string | undefined, nodeEnv: NodeEnv): string[] {
+  if (value !== undefined) {
+    return value
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter((origin) => origin.length > 0 && origin !== '*');
+  }
+  return nodeEnv === 'production' ? [] : ['http://localhost:3001', 'http://127.0.0.1:3001'];
 }
 
 const nodeEnv = getNodeEnv(process.env.NODE_ENV);
@@ -97,5 +108,6 @@ export const env: AppEnv = {
   GROQ_MODEL: process.env.GROQ_MODEL ?? 'llama-3.3-70b-versatile',
   APPS_MCP_API_KEY: process.env.APPS_MCP_API_KEY ?? '',
   PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL ?? '',
-  OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN ?? ''
+  OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN ?? '',
+  CORS_ORIGINS: parseCorsOrigins(process.env.CORS_ORIGINS, nodeEnv)
 };

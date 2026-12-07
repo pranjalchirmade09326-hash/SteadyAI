@@ -14,8 +14,12 @@ export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: env.NODE_ENV !== 'test' });
 
   // Register CORS
+  const allowedCorsOrigins = new Set(env.CORS_ORIGINS);
   await app.register(cors, {
-    origin: true, // Allow all origins in development
+    origin: (origin, callback) => {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      callback(null, Boolean(normalized && allowedCorsOrigins.has(normalized)));
+    },
     credentials: true
   });
 
