@@ -41,7 +41,7 @@ interface ApiService {
         @Body request: OnboardingRequest
     ): Response<OnboardingResponse>
 
-    @POST("api/auth/google/signup")
+    @POST("api/auth/google/callback")
     suspend fun signupWithGoogle(
         @Body request: GoogleSignupRequest
     ): Response<GoogleSignupResponse>

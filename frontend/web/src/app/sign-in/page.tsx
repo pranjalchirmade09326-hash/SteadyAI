@@ -103,7 +103,11 @@ function SignInPageContent() {
           });
         }
       } catch {
-        // Backend service is offline/unreachable: seamlessly log in directly!
+        if (process.env.NODE_ENV === 'production') {
+          setError('Unable to reach authentication service. Please try again.');
+          return;
+        }
+        // Backend service is offline/unreachable in non-production: log in directly as demo.
         // Default to MEMBER role unless explicitly logging in as doctor/coach
         const isExplicitDoctorCoach =
           emailInput.toLowerCase().includes('coach') ||

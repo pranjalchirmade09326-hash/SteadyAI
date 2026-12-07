@@ -41,7 +41,7 @@ function StatTile({ label, value }: { label: string; value: string }) {
   }
 
 export function WorkoutStatusCard() {
-  const { token, userId } = useAuth();
+  const { token, isDemo } = useAuth();
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
   const [workoutPlan] = useState<WorkoutPlan>(DEFAULT_WORKOUT_PLAN);
   const [workoutFeedback, setWorkoutFeedback] = useState<WorkoutFeedback | null>(null);
@@ -50,8 +50,15 @@ export function WorkoutStatusCard() {
   const [workoutSaveError, setWorkoutSaveError] = useState<string | null>(null);
 
   async function saveWorkoutSession(feedback: WorkoutFeedback): Promise<void> {
-    if (!userId) {
-      setWorkoutSaveError('A user profile is required to save workouts.');
+    if (isDemo) {
+      setWorkoutSaveError(null);
+      setWorkoutFeedback(feedback);
+      setWorkoutSaveMessage('Demo mode: workout session saved locally.');
+      return;
+    }
+
+    if (!token || token.startsWith('demo-jwt-token-')) {
+      setWorkoutSaveError('Please sign in to save workouts.');
       return;
     }
 
@@ -61,9 +68,8 @@ export function WorkoutStatusCard() {
     setWorkoutFeedback(feedback);
 
     try {
-      await api.post('/api/workouts/session-summary', {
+      await api.post('/api/workouts', {
         body: {
-          userId,
           sessionId: `coach-plan-${new Date().toISOString().slice(0, 10)}`,
           totalDurationMinutes: workoutPlan.exercises.reduce((sum, exercise) => sum + exercise.durationMin, 0),
           completedExercises: workoutPlan.exercises.length,

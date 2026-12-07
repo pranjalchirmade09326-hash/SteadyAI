@@ -535,7 +535,7 @@ export default function MarketingLandingPage() {
               >
                 Go to {roleName} Dashboard →
               </Link>
-              {activeRole !== UserRole.MEMBER && (
+              {process.env.NODE_ENV !== 'production' && activeRole !== UserRole.MEMBER && (
                 <button
                   type="button"
                   onClick={() => {
@@ -608,7 +608,9 @@ export default function MarketingLandingPage() {
               <button
                 type="button"
                 onClick={() => {
-                  loginAsDemo(UserRole.MEMBER);
+                  if (process.env.NODE_ENV !== 'production') {
+                    loginAsDemo(UserRole.MEMBER);
+                  }
                   window.location.href = '/dashboard';
                 }}
                 className="min-h-11 inline-flex items-center justify-center rounded-full bg-[#f3c99f] px-8 py-4 text-sm font-bold text-[#1d140d] shadow-xl hover:bg-[#ffe2c4] transition active:scale-[0.98]"
@@ -859,7 +861,9 @@ export default function MarketingLandingPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        loginAsDemo(UserRole.MEMBER);
+                        if (process.env.NODE_ENV !== 'production') {
+                          loginAsDemo(UserRole.MEMBER);
+                        }
                         window.location.href = '/dashboard';
                       }}
                       className="rounded-full bg-[#1d140d] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md hover:bg-[#38271e] transition active:scale-[0.98] dark:bg-[#f3c99f] dark:text-[#1d140d]"

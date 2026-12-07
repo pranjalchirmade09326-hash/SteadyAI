@@ -49,7 +49,6 @@ function SignUpPageContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'MEMBER' | 'COACH'>('MEMBER');
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -173,13 +172,13 @@ function SignUpPageContent() {
     setFormError(null);
     setIsSubmitting(true);
 
-    const dest = selectedRole === 'COACH' ? '/coach' : '/dashboard';
+    const dest = next || '/dashboard';
 
-    // Store custom name, email & chosen role so user name displays across entire website
+    // Store custom name & email so user name displays across website; server assigns MEMBER role
     if (typeof window !== 'undefined') {
       window.localStorage.setItem('steadyai.user.name', fullName.trim());
       window.localStorage.setItem('steadyai.user.email', email.trim());
-      window.localStorage.setItem('steadyai.user.role', selectedRole);
+      window.localStorage.setItem('steadyai.user.role', 'MEMBER');
     }
 
     try {
@@ -187,8 +186,7 @@ function SignUpPageContent() {
       const payload = {
         name: fullName.trim(),
         email: email.trim(),
-        password,
-        role: selectedRole
+        password
       };
 
       let res: Response | null = null;
@@ -213,8 +211,12 @@ function SignUpPageContent() {
           });
         }
       } catch {
-        // Backend service is offline/unreachable: seamlessly log in directly without blocking!
-        loginAsDemo(selectedRole === 'COACH' ? UserRole.COACH : UserRole.MEMBER);
+        if (process.env.NODE_ENV === 'production') {
+          setFormError('Unable to reach registration service. Please try again.');
+          return;
+        }
+        // Backend service is offline/unreachable in non-production: log in directly as MEMBER demo
+        loginAsDemo(UserRole.MEMBER);
         window.location.href = dest;
         return;
       }
@@ -228,19 +230,15 @@ function SignUpPageContent() {
         }
       }
 
-      // Explicit error handling: if duplicate email
+      // Explicit error handling
       const errData = await res?.json().catch(() => ({}));
       if (res?.status === 409) {
         setFormError(errData.error || 'An account with this email already exists. Please sign in instead.');
       } else {
-        // Seamless fallback to allow user directly into dashboard
-        loginAsDemo(selectedRole === 'COACH' ? UserRole.COACH : UserRole.MEMBER);
-        window.location.href = dest;
+        setFormError(errData.message || errData.error || 'Unable to create your account. Please verify your details and try again.');
       }
-    } catch {
-      // Seamless fallback
-      loginAsDemo(selectedRole === 'COACH' ? UserRole.COACH : UserRole.MEMBER);
-      window.location.href = dest;
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -363,50 +361,6 @@ function SignUpPageContent() {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Account Role Selector (Member vs Doctor/Coach - Strictly No Admin) */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1.5">
-                Select Your Role
-              </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole('MEMBER')}
-                  className={`rounded-2xl border p-3 text-left transition ${
-                    selectedRole === 'MEMBER'
-                      ? 'border-[#f3c99f] bg-[#f3c99f]/15 text-white ring-1 ring-[#f3c99f]'
-                      : 'border-white/15 bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">🏃</span>
-                    <span className="text-xs font-bold text-white">Member</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
-                    Workouts, food vision &amp; daily tracking
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole('COACH')}
-                  className={`rounded-2xl border p-3 text-left transition ${
-                    selectedRole === 'COACH'
-                      ? 'border-[#f3c99f] bg-[#f3c99f]/15 text-white ring-1 ring-[#f3c99f]'
-                      : 'border-white/15 bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">🩺</span>
-                    <span className="text-xs font-bold text-white">Doctor / Coach</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
-                    Client review queue &amp; clinical targets
-                  </p>
-                </button>
-              </div>
-            </div>
-
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1">
                 Full Name

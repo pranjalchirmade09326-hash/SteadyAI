@@ -11,15 +11,15 @@ import { useEffect, useMemo, useState } from 'react';
 
 export default function PlatformHomePage() {
   const { userIdentity, workspace, isLoading } = usePlatformContext();
-  const { token, userId, loginAsDemo } = useAuth();
+  const { token, isDemo, loginAsDemo } = useAuth();
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
 
-  // Ensure member role is active on member dashboard
+  // Ensure member role is active on member dashboard (dev/demo only)
   useEffect(() => {
-    if (!isLoading && workspace.role !== UserRole.MEMBER) {
+    if (process.env.NODE_ENV !== 'production' && !isLoading && !token && workspace.role !== UserRole.MEMBER) {
       loginAsDemo(UserRole.MEMBER);
     }
-  }, [isLoading, loginAsDemo, workspace.role]);
+  }, [isLoading, loginAsDemo, token, workspace.role]);
 
   const [memberData] = useState<MemberData>(mockMemberData);
   const [liveCoachNote, setLiveCoachNote] = useState<string | null>(null);
@@ -104,10 +104,9 @@ export default function PlatformHomePage() {
     setRpeSavedMessage(msg);
 
     try {
-      if (userId) {
-        await api.post('/api/workouts/session-summary', {
+      if (token && !isDemo && !token.startsWith('demo-jwt-token-')) {
+        await api.post('/api/workouts', {
           body: {
-            userId,
             sessionId: `session-${new Date().toISOString().slice(0, 10)}`,
             totalDurationMinutes: workoutToday.durationMinutes,
             completedExercises: exercises.filter((e) => e.completed).length,

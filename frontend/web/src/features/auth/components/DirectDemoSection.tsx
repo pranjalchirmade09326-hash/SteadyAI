@@ -68,6 +68,10 @@ export function DirectDemoSection({ className = '', variant = 'dark' }: DirectDe
   const { loginAsDemo } = useAuth();
   const [launchingRole, setLaunchingRole] = useState<UserRole | null>(null);
 
+  if (process.env.NODE_ENV === 'production') {
+    return null;
+  }
+
   const handleLaunch = (role: UserRole) => {
     setLaunchingRole(role);
     // Set localStorage keys and update AuthProvider state
