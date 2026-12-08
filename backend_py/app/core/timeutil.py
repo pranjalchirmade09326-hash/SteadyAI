@@ -8,9 +8,14 @@ def _resolve_tz(tz: str) -> tzinfo:
     return UTC if tz.upper() == "UTC" else ZoneInfo(tz)
 
 
+def utc_now() -> datetime:
+    """Return current timezone-aware UTC datetime."""
+    return datetime.now(UTC)
+
+
 def utc_day_start(now: datetime | None = None) -> datetime:
     """Return UTC midnight for the given timestamp (or current UTC time)."""
-    target = datetime.now(UTC) if now is None else now
+    target = utc_now() if now is None else now
     utc_dt = target.replace(tzinfo=UTC) if target.tzinfo is None else target.astimezone(UTC)
     return utc_dt.replace(hour=0, minute=0, second=0, microsecond=0)
 
@@ -28,7 +33,7 @@ def current_streak(day_keys: set[str], now: datetime | None = None, tz: str = "U
     if not day_keys:
         return 0
 
-    target = datetime.now(UTC) if now is None else now
+    target = utc_now() if now is None else now
     utc_dt = target.replace(tzinfo=UTC) if target.tzinfo is None else target.astimezone(UTC)
     anchor_date = utc_dt.astimezone(_resolve_tz(tz)).date()
 

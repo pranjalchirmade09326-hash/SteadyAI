@@ -6,6 +6,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Node's Prisma `where` object placed a second `OR` key for cursor pagination that overwrote the `{ challengeId }, { challengeId: null }` `OR` filter on page 2+. Python combines both conditions with `and_(or_(challengeId == active, challengeId IS NULL), or_(cursor))` so posts from other challenges never leak onto paginated pages.
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
   Creates a personal `Workspace` and `WorkspaceMember(MEMBER)` on first Google login, embeds `role` and `workspaceId` in the issued JWT, accepts both web `{ code, redirectUri }` and Android `{ idToken }`, enforces `aud == GOOGLE_CLIENT_ID`, and requires `email_verified` to be boolean `True` or string `"true"`.
+- **9. Gemini API key sent in header (`app/services/nutrition_ai.py`):**
+  Python sends `x-goog-api-key` in request headers to `generativelanguage.googleapis.com` instead of placing `?key=...` in the URL query string (avoiding key leakage in HTTP/proxy logs).
 - **10. Phase 0/Phase 3 security and RBAC enforcement:**
   - `POST /api/auth/login` rejects omitted or empty passwords with `400` and always runs `scrypt` verification against a dummy hash for unknown users or users without `passwordHash` (F1).
   - `POST /api/auth/register` ignores any client-supplied `role` and always provisions `MEMBER` (F2), enforcing a minimum 8-character password and atomic user + workspace creation.
@@ -14,6 +16,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   - `GET/POST /api/user/api-keys` encrypts per-user Gemini/Groq keys at rest with Fernet (`API_KEY_ENCRYPTION_KEY`) and returns only masked trailing suffixes (`F9`).
   - `GET /api/admin/agentops/runs` enforces `ADMIN` access via shared `require_role("ADMIN")` (returning standard `403 { error, message }`) rather than the legacy ad-hoc `WorkspaceMember` query.
   - Added `POST /api/admin/users/{id}/role` (`ADMIN`-only) to support admin-only role promotion (`Q17`).
+- **14. Meal `imageUrls` SSRF allowlist & DNS pinning (`F27`, `app/services/nutrition_ai.py`):**
+  Accepts only HTTPS URLs without credentials or path traversal matching the configured Supabase public bucket prefix (`{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}/...`) or hosts explicitly listed in `IMAGE_URL_ALLOWED_HOSTS` (with DNS resolution, IPv6-mapped IPv4 unwrapping, strict `is_global` verification, pinned-IP SNI connection, `follow_redirects=False`, 10 MB size cap, and 10 s timeout).
 - **17. Admin coach-assignment lifecycle endpoints (`POST /api/admin/coach-assignments`, `DELETE /api/admin/coach-assignments`):**
   New `ADMIN`-only endpoints closing finding `F13` (missing in Node `src/`): `POST /api/admin/coach-assignments` validates user existence (`404`) and strict `COACH` / `MEMBER` roles (`400`) before upserting `CoachAssignment` as `ACTIVE`, and `DELETE /api/admin/coach-assignments` transitions an existing assignment to `INACTIVE`.
 - **18. Masked API key suffix format (`GET /api/user/api-keys`):**
