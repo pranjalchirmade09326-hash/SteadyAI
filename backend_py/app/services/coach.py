@@ -346,12 +346,16 @@ async def submit_coach_feedback(
         feedback_req.responded_at = now
         feedback_req.updated_at = now
 
-    if payload.calorie_adjustment_kcal is not None and payload.calorie_adjustment_kcal != 0:
+    calorie_adjustment = payload.calorie_adjustment_kcal
+    if calorie_adjustment is not None and not math.isfinite(calorie_adjustment):
+        raise AppError(400, "Bad Request", "calorieAdjustmentKcal must be a finite number")
+
+    if calorie_adjustment is not None and calorie_adjustment != 0:
         goal = await session.scalar(
             select(UserNutritionGoal).where(UserNutritionGoal.user_id == target_member_id).limit(1)
         )
         base_target = goal.daily_calorie_target if goal is not None else 2000
-        adjusted = max(1000, min(6000, base_target + payload.calorie_adjustment_kcal))
+        adjusted = max(1000, min(6000, math.floor(base_target + calorie_adjustment + 0.5)))
         if goal is not None:
             goal.daily_calorie_target = adjusted
             goal.updated_at = now
@@ -365,14 +369,19 @@ async def submit_coach_feedback(
             )
 
     dedupe_ms = int(now.timestamp() * 1000)
+    resolved_category = (
+        payload.category.strip()
+        if isinstance(payload.category, str) and payload.category.strip()
+        else (derive_review_category(feedback_req.topic) if feedback_req is not None else "MISSED_LOGS")
+    )
     notification_payload: dict[str, object] = {
         "type": "COACH_FEEDBACK",
-        "category": derive_review_category(feedback_req.topic) if feedback_req is not None else "MISSED_LOGS",
+        "category": resolved_category,
         "message": final_reply or "Coach updated your daily nutrition targets.",
         "coachId": str(coach_id),
         "feedbackRequestId": str(feedback_req.id) if feedback_req is not None else (req_id_raw or None),
         "replyPreview": final_reply[:160] if final_reply is not None else None,
-        "calorieAdjustmentKcal": payload.calorie_adjustment_kcal or 0,
+        "calorieAdjustmentKcal": _num_or_int(calorie_adjustment) if calorie_adjustment else 0,
     }
     session.add(
         NotificationDispatchLog(
@@ -616,6 +625,8 @@ async def get_coach_member_reports(
             start_time=row.start_time,
             end_time=row.end_time,
             metadata=row.metadata_json,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
         )
         for row in health_rows
     ]
@@ -667,6 +678,8 @@ async def get_coach_member_reports(
             participation_id=str(ci.participation_id),
             check_in_date=ci.check_in_date,
             participation_status=ci.participation_status.value,
+            created_at=ci.created_at,
+            updated_at=ci.updated_at,
         )
         for ci in bounded_check_ins
     ]

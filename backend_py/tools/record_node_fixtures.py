@@ -830,6 +830,22 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
             )
             await step("workouts_rpe", "today_rpe_types", "GET", "/api/workouts/today", user_key="member_1")
 
+            # Group: audit_coach (audit.1 - float calorieAdjustmentKcal parity)
+            recorded_date = await reset_db("audit_coach")
+            await step(
+                "audit_coach",
+                "feedback_float_calories",
+                "POST",
+                "/api/coach/feedback",
+                user_key="coach_1",
+                body={
+                    "memberId": "30000000-0000-4000-8000-000000000001",
+                    "feedbackText": "Smooth calorie adjustment check.",
+                    "category": "Weekly Check-in",
+                    "calorieAdjustmentKcal": 125.5,
+                },
+            )
+
         return counts
     finally:
         proc.terminate()

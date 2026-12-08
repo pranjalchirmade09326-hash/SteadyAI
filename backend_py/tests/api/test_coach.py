@@ -398,13 +398,26 @@ async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env:
             assert ok_inactivity.status_code == 200
             assert "updatedRequest" not in ok_inactivity.json()
 
+            ok_float_cal = await client.post(
+                "/api/coach/feedback",
+                json={
+                    "memberId": str(member_id),
+                    "feedbackText": "Adjusting calories smoothly.",
+                    "category": "Weekly Check-in",
+                    "calorieAdjustmentKcal": -250.5,
+                },
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert ok_float_cal.status_code == 200
+            assert "updatedRequest" not in ok_float_cal.json()
+
         async with factory() as verify_session:
             goal = await verify_session.scalar(
                 select(UserNutritionGoal).where(UserNutritionGoal.user_id == member_id)
             )
             assert goal is not None
-            # Clamped to min 1000 after -500 from 1200, then clamped to max 6000 after +9000
-            assert goal.daily_calorie_target == 6000
+            # 1200 - 500 = 1000 (clamped) -> +9000 = 6000 (clamped) -> round(6000 - 250.5) = 5750
+            assert goal.daily_calorie_target == 5750
 
             logs = (
                 await verify_session.scalars(
@@ -414,7 +427,11 @@ async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env:
                     )
                 )
             ).all()
-            assert len(logs) == 2
+            assert len(logs) == 3
+            assert any(
+                isinstance(log.payload, dict) and log.payload.get("category") == "Weekly Check-in"
+                for log in logs
+            )
     finally:
         await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id], [], [product_id])
 
@@ -550,6 +567,8 @@ async def test_coach_metrics_and_member_reports_guards_and_bounds(coach_db_env: 
             drep = default_rep.json()
             # Default 90-day cutoff excludes the 120-day old record
             assert len(drep["healthRecords"]) == 2
+            assert "createdAt" in drep["healthRecords"][0]
+            assert "updatedAt" in drep["healthRecords"][0]
             assert drep["workoutHistory"][0]["durationMinutes"] == 42
 
             bounded_rep = await client.get(
