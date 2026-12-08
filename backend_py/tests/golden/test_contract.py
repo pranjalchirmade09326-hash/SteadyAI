@@ -246,6 +246,7 @@ def _collect_diffs(
     date_sensitive_fields: set[str],
     allow_rules: list[dict[str, Any]],
     diffs: list[str],
+    already_shifted: bool = False,
 ) -> None:
     leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
     if leaf in GLOBAL_IGNORED_KEYS:
@@ -293,9 +294,10 @@ def _collect_diffs(
     if leaf in _DYNAMIC_UUID_KEYS and isinstance(expected, str) and isinstance(actual, str):
         return
 
-    if leaf in date_sensitive_fields:
+    if not already_shifted and leaf in date_sensitive_fields:
         expected = _normalize_date_sensitive_value(expected, delta_days, date_only_cmp=True)
         actual = _normalize_date_sensitive_value(actual, 0, date_only_cmp=True)
+        already_shifted = True
         if leaf == "trends" and isinstance(expected, dict) and isinstance(actual, dict) and delta_days != 0:
             for arr in expected.values():
                 if isinstance(arr, list):
@@ -329,6 +331,7 @@ def _collect_diffs(
                 date_sensitive_fields=date_sensitive_fields,
                 allow_rules=allow_rules,
                 diffs=diffs,
+                already_shifted=already_shifted,
             )
         return
 
@@ -347,6 +350,7 @@ def _collect_diffs(
                 date_sensitive_fields=date_sensitive_fields,
                 allow_rules=allow_rules,
                 diffs=diffs,
+                already_shifted=already_shifted,
             )
         return
 
@@ -363,7 +367,7 @@ def _collect_diffs(
         diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
         return
 
-    norm_expected = _shift_iso_or_date_str(expected, delta_days) if isinstance(expected, str) else expected
+    norm_expected = expected if (already_shifted or not isinstance(expected, str)) else _shift_iso_or_date_str(expected, delta_days)
     if norm_expected != actual:
         if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
             return
