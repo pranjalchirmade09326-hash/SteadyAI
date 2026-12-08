@@ -2,6 +2,8 @@
 
 Tracked allowlist of intentional differences between the hardened Python/FastAPI backend and the legacy Node/Fastify implementation (`src/`), corresponding to Section 4.4 of the implementation plan.
 
+- **1. Community feed cursor filter (`GET /api/community/feed`):**
+  Node's Prisma `where` object placed a second `OR` key for cursor pagination that overwrote the `{ challengeId }, { challengeId: null }` `OR` filter on page 2+. Python combines both conditions with `and_(or_(challengeId == active, challengeId IS NULL), or_(cursor))` so posts from other challenges never leak onto paginated pages.
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
   Creates a personal `Workspace` and `WorkspaceMember(MEMBER)` on first Google login, embeds `role` and `workspaceId` in the issued JWT, accepts both web `{ code, redirectUri }` and Android `{ idToken }`, enforces `aud == GOOGLE_CLIENT_ID`, and requires `email_verified` to be boolean `True` or string `"true"`.
 - **10. Phase 0/Phase 3 security and RBAC enforcement:**
@@ -20,3 +22,5 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Node checks `typeof run.output === 'object'`, which evaluates to `'Summary available'` even when `run.output` is `null`; Python checks `isinstance(run.output, (dict, list))` and preserves `null` when `run.output` is `None`.
 - **20. Registration single transaction and Google email lowercasing (`POST /api/auth/register`, `POST /api/auth/google/callback`):**
   Python wraps `User`, `Workspace`, and `WorkspaceMember` creation inside a single database transaction (rolling back atomically on error/conflict) rather than separate sequential writes, and normalizes Google account emails to lowercase (`email.strip().lower()`) before user lookup and creation.
+- **21. Community reaction deletion endpoint (`DELETE /api/community/posts/{postId}/reactions`, Q14):**
+  Implemented `DELETE /api/community/posts/{postId}/reactions` (`204 No Content`) expected by the Android client (`ApiService.kt`) and deferred to Python in Step 0A/Q14 (not present in legacy Node `src/routes/community.ts`). Enforces active community membership (`403`), post existence (`404`), same community group membership (`403`), and deletes only the caller's reaction.

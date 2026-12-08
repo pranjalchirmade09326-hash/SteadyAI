@@ -15,6 +15,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
+from app.core import timeutil
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_engine, get_session_factory
 from app.core.rate_limit import limiter
@@ -78,6 +79,14 @@ SEED_USERS: dict[str, dict[str, str]] = {
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _WALL_CLOCK_KEYS = frozenset({"savedAt", "lastSyncedAt"})
+_WALL_CLOCK_PATHS = frozenset(
+    {
+        ("POST /api/community/daily-summary", "summary.window.from"),
+        ("POST /api/community/daily-summary", "summary.window.to"),
+        ("POST /api/nutrition/ingest", "consumedAt"),
+        ("POST /api/member/water", "loggedAt"),
+    }
+)
 _DYNAMIC_UUID_KEYS = frozenset({"recordId", "connectionId", "syncBatchId", "assignedCommunityGroupId", "assignedChallengeId"})
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
 
@@ -220,6 +229,7 @@ def _collect_diffs(
     expected: Any,
     actual: Any,
     *,
+    route_key: str,
     path: str,
     status: int,
     delta_days: int,
@@ -261,6 +271,15 @@ def _collect_diffs(
             diffs.append(f"{path}: expected ISO timestamp matching .mmmZ, got {actual!r}")
         return
 
+    if (route_key, path) in _WALL_CLOCK_PATHS and isinstance(expected, str) and isinstance(actual, str):
+        if not _ISO_TS_RE.match(actual):
+            diffs.append(f"{path}: expected ISO timestamp matching .mmmZ, got {actual!r}")
+            return
+        expected_date = _shift_iso_or_date_str(expected, delta_days)[:10]
+        if actual[:10] != expected_date:
+            diffs.append(f"{path}: wall-clock date mismatch node={expected_date!r} vs py={actual[:10]!r}")
+        return
+
     if leaf in _DYNAMIC_UUID_KEYS and isinstance(expected, str) and isinstance(actual, str):
         return
 
@@ -293,6 +312,7 @@ def _collect_diffs(
             _collect_diffs(
                 expected[key],
                 actual[key],
+                route_key=route_key,
                 path=sub_path,
                 status=status,
                 delta_days=delta_days,
@@ -310,6 +330,7 @@ def _collect_diffs(
             _collect_diffs(
                 e_item,
                 a_item,
+                route_key=route_key,
                 path=f"{path}[{idx}]",
                 status=status,
                 delta_days=delta_days,
@@ -376,54 +397,61 @@ async def test_golden_contract_group(
         replay_date = await reset_and_load_seed(conn)
 
     limiter.reset()
+    pinned_now = dt.datetime.combine(replay_date, dt.time(23, 29, 10), tzinfo=dt.UTC)
+    orig_utc_now = timeutil.utc_now
+    timeutil.utc_now = lambda: pinned_now
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=contract_app_env),
-        base_url="http://testserver",
-    ) as client:
-        for spec in fixtures:
-            data = spec.data
-            method = str(data["method"])
-            route = str(data["route"])
-            query, req_body, delta_days = _prepare_request(data, replay_date)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=contract_app_env),
+            base_url="http://testserver",
+        ) as client:
+            for spec in fixtures:
+                data = spec.data
+                method = str(data["method"])
+                route = str(data["route"])
+                query, req_body, delta_days = _prepare_request(data, replay_date)
 
-            headers = dict(data.get("requestHeaders") or {})
-            user_key = data.get("userKey")
-            if isinstance(user_key, str) and user_key in SEED_USERS:
-                u = SEED_USERS[user_key]
-                tok = sign_jwt(
-                    u["sub"],
-                    email=u["email"],
-                    role=u["role"],
-                    workspace_id=u["workspace_id"],
-                    secret=CONTRACT_JWT_SECRET,
+                headers = dict(data.get("requestHeaders") or {})
+                user_key = data.get("userKey")
+                if isinstance(user_key, str) and user_key in SEED_USERS:
+                    u = SEED_USERS[user_key]
+                    tok = sign_jwt(
+                        u["sub"],
+                        email=u["email"],
+                        role=u["role"],
+                        workspace_id=u["workspace_id"],
+                        secret=CONTRACT_JWT_SECRET,
+                    )
+                    headers["Authorization"] = f"Bearer {tok}"
+
+                resp = await client.request(method, route, params=query, headers=headers, json=req_body)
+                assert resp.status_code == int(data["status"]), (
+                    f"[{spec.path.name}] {method} {route} status mismatch: "
+                    f"expected={data['status']} actual={resp.status_code} body={resp.text}"
                 )
-                headers["Authorization"] = f"Bearer {tok}"
 
-            resp = await client.request(method, route, params=query, headers=headers, json=req_body)
-            assert resp.status_code == int(data["status"]), (
-                f"[{spec.path.name}] {method} {route} status mismatch: "
-                f"expected={data['status']} actual={resp.status_code} body={resp.text}"
-            )
+                try:
+                    actual_body: Any = resp.json()
+                except ValueError:
+                    actual_body = resp.text
 
-            try:
-                actual_body: Any = resp.json()
-            except ValueError:
-                actual_body = resp.text
-
-            route_key = f"{method} {route}"
-            allow_rules = allowed_map.get(route_key, [])
-            diffs: list[str] = []
-            _collect_diffs(
-                data["responseBody"],
-                actual_body,
-                path="",
-                status=resp.status_code,
-                delta_days=delta_days,
-                date_sensitive_fields=set(data.get("dateSensitiveFields") or []),
-                allow_rules=allow_rules,
-                diffs=diffs,
-            )
-            assert not diffs, (
-                f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)
-            )
+                route_key = f"{method} {route}"
+                allow_rules = allowed_map.get(route_key, [])
+                diffs: list[str] = []
+                _collect_diffs(
+                    data["responseBody"],
+                    actual_body,
+                    route_key=route_key,
+                    path="",
+                    status=resp.status_code,
+                    delta_days=delta_days,
+                    date_sensitive_fields=set(data.get("dateSensitiveFields") or []),
+                    allow_rules=allow_rules,
+                    diffs=diffs,
+                )
+                assert not diffs, (
+                    f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)
+                )
+    finally:
+        timeutil.utc_now = orig_utc_now

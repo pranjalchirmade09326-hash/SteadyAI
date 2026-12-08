@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
 
+from app.core import timeutil
+
 
 def utcnow() -> datetime:
     """Return current timezone-aware UTC datetime for Python-side column defaults."""
-    return datetime.now(UTC)
+    return timeutil.utc_now()
 
 
 class Base(DeclarativeBase):
