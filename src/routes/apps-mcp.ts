@@ -2391,24 +2391,8 @@ function sendOAuthChallenge(reply: FastifyReply): void {
 }
 
 function ensureMcpRequestAuthorized(request: FastifyRequest, reply: FastifyReply): boolean {
-  const auth = request.headers.authorization;
-  const serviceKey = env.APPS_MCP_API_KEY.trim();
-
-  if (!auth) {
-    if (hasSupabaseOAuthSupport()) {
-      sendOAuthChallenge(reply);
-      return false;
-    }
-
-    if (!serviceKey) {
-      return true;
-    }
-
-    void reply.status(401).send({ error: 'Missing bearer token' });
-    return false;
-  }
-
-  if (!auth.startsWith('Bearer ')) {
+  const token = getBearerToken(request);
+  if (!token) {
     if (hasSupabaseOAuthSupport()) {
       sendOAuthChallenge(reply);
       return false;
@@ -2853,28 +2837,25 @@ async function resolveMcpAuthContext(request: FastifyRequest): Promise<McpAuthCo
   }
 
   const serviceKey = env.APPS_MCP_API_KEY.trim();
-  if (serviceKey && token === serviceKey) {
-    const userHint = request.headers['x-steadyai-user-id'];
-    return {
-      mode: 'service-key',
-      userId: typeof userHint === 'string' && userHint.trim() ? userHint.trim() : null,
-      userEmail: null
-    };
+  if (serviceKey) {
+    const tokenBuf = Buffer.from(token);
+    const keyBuf = Buffer.from(serviceKey);
+    if (tokenBuf.length === keyBuf.length && timingSafeEqual(tokenBuf, keyBuf)) {
+      const userHint = request.headers['x-steadyai-user-id'];
+      return {
+        mode: 'service-key',
+        userId: typeof userHint === 'string' && userHint.trim() ? userHint.trim() : null,
+        userEmail: null
+      };
+    }
   }
 
-  try {
-    const user = await resolveUserFromSupabaseAccessToken(token);
-    return {
-      mode: 'user-token',
-      userId: user.id,
-      userEmail: user.email ?? null
-    };
-  } catch (error) {
-    if (!serviceKey) {
-      return { mode: 'none', userId: null, userEmail: null };
-    }
-    throw error;
-  }
+  const user = await resolveUserFromSupabaseAccessToken(token);
+  return {
+    mode: 'user-token',
+    userId: user.id,
+    userEmail: user.email ?? null
+  };
 }
 
 function sendJsonRpcResult(reply: FastifyReply, id: JsonRpcId, result: unknown): void {
@@ -2897,34 +2878,48 @@ function sendJsonRpcError(reply: FastifyReply, id: JsonRpcId, code: number, mess
 }
 
 async function resolveUserContext(
-  candidateUserId?: string,
-  authenticatedUserId?: string | null
+  candidateUserId: string | undefined,
+  authContext: McpAuthContext
 ): Promise<{
   userId: string | null;
   source: 'provided' | 'authenticated-token' | 'none';
 }> {
   const prisma = getPrismaClient();
-  const requested = candidateUserId?.trim();
 
-  if (requested) {
-    const existing = await prisma.user.findUnique({
-      where: { id: requested },
-      select: { id: true }
-    });
-    if (existing) {
-      return { userId: existing.id, source: 'provided' };
+  if (authContext.mode === 'user-token') {
+    if (authContext.userId) {
+      const authUser = await prisma.user.findUnique({
+        where: { id: authContext.userId },
+        select: { id: true }
+      });
+      if (authUser) {
+        return { userId: authUser.id, source: 'authenticated-token' };
+      }
     }
-
     return { userId: null, source: 'none' };
   }
 
-  if (authenticatedUserId) {
-    const authUser = await prisma.user.findUnique({
-      where: { id: authenticatedUserId },
-      select: { id: true }
-    });
-    if (authUser) {
-      return { userId: authUser.id, source: 'authenticated-token' };
+  if (authContext.mode === 'service-key') {
+    const requested = candidateUserId?.trim();
+    if (requested) {
+      const existing = await prisma.user.findUnique({
+        where: { id: requested },
+        select: { id: true }
+      });
+      if (existing) {
+        return { userId: existing.id, source: 'provided' };
+      }
+      return { userId: null, source: 'none' };
+    }
+
+    if (authContext.userId) {
+      const authUser = await prisma.user.findUnique({
+        where: { id: authContext.userId },
+        select: { id: true }
+      });
+      if (authUser) {
+        return { userId: authUser.id, source: 'authenticated-token' };
+      }
     }
   }
 
@@ -3058,7 +3053,7 @@ async function handleToolCall(
       throw new Error('prompt is required');
     }
     const userId = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedContext = await resolveUserContext(userId || undefined, authContext.userId);
+    const resolvedContext = await resolveUserContext(userId || undefined, authContext);
     const latestInsight = resolvedContext.userId ? await getLatestWorkoutSessionInsight(resolvedContext.userId) : null;
     const history7d = resolvedContext.userId ? await getWorkoutHistorySummary(resolvedContext.userId, 7) : null;
     const preferences = resolvedContext.userId ? await getWorkoutPreferences(resolvedContext.userId) : null;
@@ -3106,7 +3101,7 @@ async function handleToolCall(
 
   if (name === 'steadyai.log_workout_session') {
     const userIdArg = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext.userId);
+    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext);
     const userId = resolvedUser.userId ?? '';
     const sessionId = typeof args.sessionId === 'string' ? args.sessionId.trim() : '';
     const totalDurationMinutes = typeof args.totalDurationMinutes === 'number' ? args.totalDurationMinutes : NaN;
@@ -3141,7 +3136,7 @@ async function handleToolCall(
 
   if (name === 'steadyai.get_current_user_context') {
     const requestedUserId = typeof args.userId === 'string' ? args.userId : undefined;
-    const resolved = await resolveUserContext(requestedUserId, authContext.userId);
+    const resolved = await resolveUserContext(requestedUserId, authContext);
     return {
       text: resolved.userId ? `Resolved user context (${resolved.source}).` : 'No user found.',
       data: resolved
@@ -3190,7 +3185,7 @@ async function handleToolCall(
     }
 
     const userIdArg = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext.userId);
+    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext);
     if (!resolvedUser.userId) {
       throw new Error('No user context found. Authenticate or provide userId.');
     }
@@ -3214,7 +3209,7 @@ async function handleToolCall(
 
   if (name === 'steadyai.update_workout_preferences') {
     const userIdArg = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext.userId);
+    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext);
     if (!resolvedUser.userId) {
       throw new Error('No user context found. Authenticate or provide userId.');
     }
@@ -3245,7 +3240,7 @@ async function handleToolCall(
     }
     const action = toNutritionAction(args.action);
     const userIdArg = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext.userId);
+    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext);
 
     const estimation = await estimateNutrition(mealText);
     const totals = estimation.items.reduce(
@@ -3307,7 +3302,7 @@ async function handleToolCall(
     }
 
     const userIdArg = typeof args.userId === 'string' ? args.userId.trim() : '';
-    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext.userId);
+    const resolvedUser = await resolveUserContext(userIdArg || undefined, authContext);
     if (!resolvedUser.userId) {
       throw new Error('No user context found. Authenticate or provide userId.');
     }

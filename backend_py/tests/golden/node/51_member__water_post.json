@@ -1,0 +1,30 @@
+{
+  "order": 51,
+  "group": "member",
+  "name": "water_post",
+  "method": "POST",
+  "route": "/api/member/water",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "amountMl": 350
+  },
+  "status": 201,
+  "responseBody": {
+    "success": true,
+    "logged": {
+      "id": "aacd462e-b11d-45f4-af07-2e67becf166e",
+      "userId": "30000000-0000-4000-8000-000000000001",
+      "amountMl": 350,
+      "loggedAt": "2026-12-07T23:29:23.286Z",
+      "createdAt": "2026-12-07T23:29:23.297Z",
+      "updatedAt": "2026-12-07T23:29:23.297Z"
+    },
+    "amountAddedMl": 350,
+    "totalTodayWaterMl": 850
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

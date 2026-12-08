@@ -1,0 +1,23 @@
+{
+  "order": 35,
+  "group": "nutrition",
+  "name": "goals_default",
+  "method": "GET",
+  "route": "/api/nutrition/goals",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "dailyCalorieTarget": 2000,
+    "dailyProteinG": null,
+    "dailyCarbsG": null,
+    "dailyFatG": null,
+    "dailyFiberG": null,
+    "dailyWaterMl": 2000
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,19 @@
+{
+  "order": 63,
+  "group": "coach",
+  "name": "member_reports_unassigned_403",
+  "method": "GET",
+  "route": "/api/coach/members/30000000-0000-4000-8000-000000000003/reports",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": null,
+  "status": 403,
+  "responseBody": {
+    "error": "Forbidden",
+    "message": "Member not assigned to this coach"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

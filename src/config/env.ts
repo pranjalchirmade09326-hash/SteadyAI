@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -30,6 +31,7 @@ interface AppEnv {
   APPS_MCP_API_KEY: string;
   PUBLIC_BASE_URL: string;
   OPENAI_APPS_CHALLENGE_TOKEN: string;
+  CORS_ORIGINS: string[];
 }
 
 function getNodeEnv(value: string | undefined): NodeEnv {
@@ -55,15 +57,40 @@ function getPositiveNumber(value: string | undefined, fallback: number): number 
   return parsed;
 }
 
+function parseCorsOrigins(value: string | undefined, nodeEnv: NodeEnv): string[] {
+  if (value !== undefined) {
+    return value
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter((origin) => origin.length > 0 && origin !== '*');
+  }
+  return nodeEnv === 'production' ? [] : ['http://localhost:3001', 'http://127.0.0.1:3001'];
+}
+
+const nodeEnv = getNodeEnv(process.env.NODE_ENV);
+const databaseUrl = (process.env.DATABASE_URL ?? '').trim();
+const rawJwtSecret = (process.env.JWT_SECRET ?? '').trim();
+
+if (nodeEnv === 'production') {
+  if (rawJwtSecret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters in production');
+  }
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL must be non-empty in production');
+  }
+}
+
+const jwtSecret = rawJwtSecret || randomBytes(32).toString('hex');
+
 export const env: AppEnv = {
-  NODE_ENV: getNodeEnv(process.env.NODE_ENV),
+  NODE_ENV: nodeEnv,
   PORT: getPort(process.env.PORT),
   HOST: process.env.HOST ?? '0.0.0.0',
-  DATABASE_URL: process.env.DATABASE_URL ?? '',
+  DATABASE_URL: databaseUrl,
   DIRECT_URL: process.env.DIRECT_URL ?? '',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? '',
-  JWT_SECRET: process.env.JWT_SECRET ?? '',
+  JWT_SECRET: jwtSecret,
   // apps-mcp MCP OAuth flow (not user auth)
   SUPABASE_URL: process.env.SUPABASE_URL ?? '',
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
@@ -81,5 +108,6 @@ export const env: AppEnv = {
   GROQ_MODEL: process.env.GROQ_MODEL ?? 'llama-3.3-70b-versatile',
   APPS_MCP_API_KEY: process.env.APPS_MCP_API_KEY ?? '',
   PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL ?? '',
-  OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN ?? ''
+  OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN ?? '',
+  CORS_ORIGINS: parseCorsOrigins(process.env.CORS_ORIGINS, nodeEnv)
 };

@@ -1,0 +1,28 @@
+{
+  "order": 43,
+  "group": "workouts",
+  "name": "post_ok",
+  "method": "POST",
+  "route": "/api/workouts",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "sessionId": "golden-workout-1",
+    "totalDurationMinutes": 25,
+    "completedExercises": 4,
+    "totalExercises": 5,
+    "feedback": "JUST_RIGHT"
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true,
+    "recordId": "0b2ff995-956c-4f1b-adfb-ba2fb33ec544",
+    "connectionId": "70000000-0000-4000-8000-000000000001",
+    "syncBatchId": "2d975542-531b-44e0-8458-8be82208ed68",
+    "savedAt": "2026-12-07T23:29:16.598Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

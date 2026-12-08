@@ -1,0 +1,249 @@
+from __future__ import annotations
+
+import re
+from collections.abc import AsyncIterator, Iterator
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import APIRoute
+
+from app.core.config import Settings
+from app.core.db import get_db
+from app.main import create_app
+
+RouteKey = tuple[str, str]
+
+# Reviewed against hardened Node src/routes/*.ts preHandlers.
+PUBLIC_ROUTES: frozenset[RouteKey] = frozenset(
+    {
+        ("GET", "/"),
+        ("GET", "/.well-known/openai-apps-challenge"),
+        ("GET", "/media/exercises/{asset}"),
+        ("GET", "/api/health"),
+        ("GET", "/api/health/connect/record-types"),
+        ("GET", "/api/store/products"),
+        ("POST", "/api/auth/register"),
+        ("POST", "/api/auth/login"),
+        ("POST", "/api/auth/google/callback"),
+    }
+)
+
+# Publicly readable without Bearer token; enriches response when token is provided (Node optionalAuthenticateRequest).
+OPTIONAL_AUTH_ROUTES: frozenset[RouteKey] = frozenset(
+    {
+        ("GET", "/api/challenges"),
+        ("GET", "/api/challenges/{challenge_id}"),
+    }
+)
+
+# JSON-RPC MCP stubs (OAuth discovery and MCP auth classification occur in Phase 8).
+PHASE8_DEFERRED_ROUTES: frozenset[RouteKey] = frozenset(
+    {
+        ("POST", "/mcp"),
+        ("POST", "/apps/mcp"),
+        ("POST", "/api/mcp"),
+        ("POST", "/api/apps/mcp"),
+    }
+)
+
+AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
+    {
+        # auth
+        ("GET", "/api/auth/me"),
+        # platform & onboarding (Divergence #10: onboarding requires Bearer auth when ALLOW_ANON_ONBOARDING=false)
+        ("GET", "/api/platform/context"),
+        ("POST", "/api/onboarding"),
+        # user API keys
+        ("GET", "/api/user/api-keys"),
+        ("POST", "/api/user/api-keys"),
+        # admin / agentops
+        ("GET", "/api/admin/agentops/runs"),
+        ("POST", "/api/admin/users/{user_id}/role"),
+        ("POST", "/api/admin/coach-assignments"),
+        ("DELETE", "/api/admin/coach-assignments"),
+        # challenges (write / authenticated actions)
+        ("POST", "/api/challenges/check-in"),
+        ("POST", "/api/challenges/enroll"),
+        ("POST", "/api/challenges/weekly-reflection"),
+        # community
+        ("GET", "/api/community/feed"),
+        ("POST", "/api/community/posts"),
+        ("POST", "/api/community/posts/{post_id}/reactions"),
+        ("DELETE", "/api/community/posts/{post_id}/reactions"),
+        ("POST", "/api/community/daily-summary"),
+        # nutrition
+        ("POST", "/api/nutrition/ingest"),
+        ("POST", "/api/nutrition/{entry_id}/images"),
+        ("GET", "/api/nutrition/today"),
+        ("GET", "/api/nutrition/entries"),
+        ("GET", "/api/nutrition/goals"),
+        ("POST", "/api/nutrition/goals"),
+        # workouts
+        ("GET", "/api/workouts/preferences"),
+        ("POST", "/api/workouts/preferences"),
+        ("GET", "/api/workouts/today"),
+        ("GET", "/api/workouts/history"),
+        ("GET", "/api/workouts/exercise-media"),
+        ("POST", "/api/workouts"),
+        ("POST", "/api/workouts/session-summary"),
+        # health
+        ("POST", "/api/health/connect/summary"),
+        ("GET", "/api/health/vitals-summary"),
+        # member & reports
+        ("GET", "/api/member/dashboard"),
+        ("POST", "/api/member/water"),
+        ("GET", "/api/member/coach-feedback"),
+        ("GET", "/api/reports/overview"),
+        # coach
+        ("GET", "/api/coach/roster"),
+        ("GET", "/api/coach/review-queue"),
+        ("GET", "/api/coach/feedback-queue"),
+        ("POST", "/api/coach/feedback"),
+        ("GET", "/api/coach/metrics"),
+        ("GET", "/api/coach/members/{id}/reports"),
+        # store
+        ("POST", "/api/store/recommendations"),
+        ("GET", "/api/store/coach-feedback/my"),
+        ("POST", "/api/store/coach-feedback"),
+    }
+)
+
+
+class _EmptyResult:
+    def all(self) -> list[Any]:
+        return []
+
+    def first(self) -> None:
+        return None
+
+
+class _FakeSession:
+    async def scalars(self, *_args: object, **_kwargs: object) -> _EmptyResult:
+        return _EmptyResult()
+
+    async def scalar(self, *_args: object, **_kwargs: object) -> None:
+        return None
+
+    async def execute(self, *_args: object, **_kwargs: object) -> _EmptyResult:
+        return _EmptyResult()
+
+
+def _make_matrix_app() -> Any:
+    app = create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="test",
+            DATABASE_URL="postgresql://u:p@localhost:5432/unused",
+            JWT_SECRET="auth-matrix-secret-0123456789abcdef",
+            ALLOW_DEV_AUTH=False,
+            ALLOW_ANON_ONBOARDING=False,
+        )
+    )
+
+    async def _fake_db() -> AsyncIterator[_FakeSession]:
+        yield _FakeSession()
+
+    app.dependency_overrides[get_db] = _fake_db
+    return app
+
+
+def _iter_api_routes(routes: list[Any], prefix: str = "") -> Iterator[tuple[str, str, APIRoute]]:
+    for route in routes:
+        if isinstance(route, APIRoute):
+            for method in route.methods:
+                if method != "HEAD":
+                    yield method, prefix + route.path, route
+        elif hasattr(route, "original_router") and hasattr(route, "include_context"):
+            yield from _iter_api_routes(
+                route.original_router.routes,
+                prefix + str(route.include_context.prefix),
+            )
+
+
+def _collect_dep_names(dependant: Dependant) -> set[str]:
+    names: set[str] = set()
+    for dep in dependant.dependencies:
+        fn = dep.call
+        if fn is not None:
+            names.add(getattr(fn, "__qualname__", getattr(fn, "__name__", repr(fn))))
+        names |= _collect_dep_names(dep)
+    return names
+
+
+def test_every_route_is_classified_in_auth_matrix() -> None:
+    app = _make_matrix_app()
+    discovered: dict[RouteKey, set[str]] = {}
+    for method, path, route in _iter_api_routes(list(app.routes)):
+        discovered[(method, path)] = _collect_dep_names(route.dependant)
+
+    classified_groups = (PUBLIC_ROUTES, OPTIONAL_AUTH_ROUTES, AUTHENTICATED_ROUTES, PHASE8_DEFERRED_ROUTES)
+    # Ensure disjoint classification sets
+    all_classified: set[RouteKey] = set()
+    for group in classified_groups:
+        overlap = all_classified & group
+        assert not overlap, f"Routes classified in multiple auth matrix sets: {sorted(overlap)}"
+        all_classified |= group
+
+    unclassified = sorted(set(discovered) - all_classified)
+    assert not unclassified, (
+        "New FastAPI route(s) added without auth classification in tests/api/test_auth_matrix.py: "
+        f"{unclassified}. Add each to PUBLIC_ROUTES, OPTIONAL_AUTH_ROUTES, AUTHENTICATED_ROUTES, or PHASE8_DEFERRED_ROUTES."
+    )
+
+    stale = sorted(all_classified - set(discovered))
+    assert not stale, (
+        "Auth matrix in tests/api/test_auth_matrix.py lists route(s) no longer mounted on the app: "
+        f"{stale}. Remove stale entries or restore the missing route."
+    )
+
+    for key in PUBLIC_ROUTES:
+        deps = discovered[key]
+        assert "authenticate" not in deps and "optional_auth" not in deps, (
+            f"Public route {key} unexpectedly declares auth dependency: {sorted(deps)}"
+        )
+
+    for key in OPTIONAL_AUTH_ROUTES:
+        deps = discovered[key]
+        assert "optional_auth" in deps and "authenticate" not in deps, (
+            f"Optional-auth route {key} must depend on optional_auth (not authenticate), got: {sorted(deps)}"
+        )
+
+    for key in AUTHENTICATED_ROUTES:
+        deps = discovered[key]
+        if key == ("POST", "/api/onboarding"):
+            assert "optional_auth" in deps and "get_app_settings" in deps
+        else:
+            assert "authenticate" in deps, (
+                f"Authenticated route {key} is missing Depends(authenticate) (via direct or role/coach guard): "
+                f"{sorted(deps)}"
+            )
+
+
+@pytest.mark.asyncio
+async def test_auth_matrix_runtime_401_enforcement() -> None:
+    app = _make_matrix_app()
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+    ) as client:
+        for method, path in sorted(AUTHENTICATED_ROUTES):
+            concrete_path = re.sub(r"\{[^}]+\}", "00000000-0000-4000-8000-000000000001", path)
+            kw: dict[str, Any] = {"json": {}} if method in {"POST", "PUT", "PATCH", "DELETE"} else {}
+            resp = await client.request(method, concrete_path, **kw)
+            assert resp.status_code == 401, (
+                f"Authenticated route {method} {path} returned {resp.status_code} instead of 401 without Bearer token: "
+                f"{resp.text}"
+            )
+            assert resp.json() == {"error": "Missing Bearer token"}, (
+                f"Authenticated route {method} {path} returned non-Node 401 payload: {resp.json()}"
+            )
+
+        for method, path in sorted(PUBLIC_ROUTES | OPTIONAL_AUTH_ROUTES):
+            concrete_path = re.sub(r"\{[^}]+\}", "00000000-0000-4000-8000-000000000001", path)
+            kw = {"json": {}} if method in {"POST", "PUT", "PATCH", "DELETE"} else {}
+            resp = await client.request(method, concrete_path, **kw)
+            assert resp.status_code != 401, (
+                f"Public/optional route {method} {path} unexpectedly returned 401 without Bearer token: {resp.text}"
+            )

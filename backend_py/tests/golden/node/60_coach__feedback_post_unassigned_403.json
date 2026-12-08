@@ -1,0 +1,22 @@
+{
+  "order": 60,
+  "group": "coach",
+  "name": "feedback_post_unassigned_403",
+  "method": "POST",
+  "route": "/api/coach/feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": {
+    "memberId": "30000000-0000-4000-8000-000000000003",
+    "reply": "Not my member"
+  },
+  "status": 403,
+  "responseBody": {
+    "error": "Forbidden",
+    "message": "Member not assigned to this coach"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

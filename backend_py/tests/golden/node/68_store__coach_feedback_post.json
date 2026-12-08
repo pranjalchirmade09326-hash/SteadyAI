@@ -1,0 +1,46 @@
+{
+  "order": 68,
+  "group": "store",
+  "name": "coach_feedback_post",
+  "method": "POST",
+  "route": "/api/store/coach-feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000002",
+    "topic": "Deadlift macro recovery plan",
+    "context": "High fatigue after heavy lower days",
+    "preferredOutcome": "Protein and calorie guidance"
+  },
+  "status": 201,
+  "responseBody": {
+    "message": "Coach feedback request submitted.",
+    "request": {
+      "id": "eabbcb01-d56a-43a5-b54b-9a4cf9e99e71",
+      "userId": "30000000-0000-4000-8000-000000000001",
+      "productId": "90000000-0000-4000-8000-000000000002",
+      "purchaseId": "4cd9e37a-95da-443d-8458-7901bfecd0a5",
+      "topic": "Deadlift macro recovery plan",
+      "context": "High fatigue after heavy lower days",
+      "preferredOutcome": "Protein and calorie guidance",
+      "status": "REQUESTED",
+      "coachReply": null,
+      "respondedAt": null,
+      "createdAt": "2026-12-08T05:34:09.449Z",
+      "updatedAt": "2026-12-08T05:34:09.449Z",
+      "product": {
+        "id": "90000000-0000-4000-8000-000000000002",
+        "name": "Nutrition Macro Review"
+      }
+    },
+    "purchase": {
+      "id": "4cd9e37a-95da-443d-8458-7901bfecd0a5",
+      "totalCents": 3900,
+      "purchasedAt": "2026-12-08T05:34:09.320Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

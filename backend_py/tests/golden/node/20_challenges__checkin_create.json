@@ -1,0 +1,34 @@
+{
+  "order": 20,
+  "group": "challenges",
+  "name": "checkin_create",
+  "method": "POST",
+  "route": "/api/challenges/check-in",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": {
+    "status": "COMPLETED"
+  },
+  "status": 201,
+  "responseBody": {
+    "participationId": "51000000-0000-4000-8000-000000000002",
+    "challengeId": "50000000-0000-4000-8000-000000000001",
+    "participationStatus": "JOINED",
+    "latestCheckIn": {
+      "date": "2026-12-07T00:00:00.000Z",
+      "status": "COMPLETED"
+    },
+    "counts": {
+      "total": 4,
+      "completed": 4,
+      "partial": 0,
+      "skipped": 0
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "checkInDate"
+  ]
+}

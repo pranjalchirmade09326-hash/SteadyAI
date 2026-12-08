@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { getPrismaClient } from '../db/prisma';
 import { authenticateRequest } from '../middleware/auth';
+import { validateAllowedImageUrls } from '../services/nutrition-ai.service';
 import { addNutritionImageToEntry, ingestNutrition, getRecentNutritionEntries } from '../services/nutrition.service';
 
 interface NutritionIngestBody {
@@ -27,7 +28,7 @@ export async function nutritionRoutes(fastify: FastifyInstance): Promise<void> {
     '/nutrition/ingest',
     { preHandler: authenticateRequest },
     async (request, reply) => {
-      const { inputType, rawText, consumedAt, imageUrls, items } = request.body;
+      const { inputType, rawText, consumedAt, imageUrls, items } = request.body ?? {};
       const userId = request.userId!;
 
       if (!Object.values(NutritionInputType).includes(inputType)) {
@@ -35,12 +36,13 @@ export async function nutritionRoutes(fastify: FastifyInstance): Promise<void> {
       }
 
       try {
+        const validatedImageUrls = validateAllowedImageUrls(imageUrls);
         const entry = await ingestNutrition({
           userId,
           inputType,
           rawText,
           consumedAt,
-          imageUrls,
+          imageUrls: validatedImageUrls,
           items
         });
 

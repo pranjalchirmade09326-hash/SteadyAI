@@ -62,6 +62,7 @@ enum NotificationType {
   DAILY_CHECK_IN_REMINDER
   WEEKLY_REFLECTION
   COMMUNITY_REPLIES
+  COACH_FEEDBACK
 }
 
 enum NotificationDeliveryStatus {

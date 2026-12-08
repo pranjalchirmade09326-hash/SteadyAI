@@ -33,6 +33,10 @@ function SignInPageContent() {
   const [passwordInput, setPasswordInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const next = useMemo(() => sanitizeAuthRedirect(searchParams.get('next') || '/dashboard'), [searchParams]);
+  const explicitNext = useMemo(
+    () => (searchParams.has('next') ? sanitizeAuthRedirect(searchParams.get('next')) : null),
+    [searchParams]
+  );
 
   useEffect(() => {
     let active = true;
@@ -103,7 +107,11 @@ function SignInPageContent() {
           });
         }
       } catch {
-        // Backend service is offline/unreachable: seamlessly log in directly!
+        if (process.env.NODE_ENV === 'production') {
+          setError('Unable to reach authentication service. Please try again.');
+          return;
+        }
+        // Backend service is offline/unreachable in non-production: log in directly as demo.
         // Default to MEMBER role unless explicitly logging in as doctor/coach
         const isExplicitDoctorCoach =
           emailInput.toLowerCase().includes('coach') ||
@@ -124,7 +132,7 @@ function SignInPageContent() {
           window.localStorage.setItem('steadyai.user.role', targetRole);
         }
 
-        const dest = targetRole === UserRole.COACH ? '/coach' : '/dashboard';
+        const dest = explicitNext ?? (targetRole === UserRole.COACH ? '/coach' : '/dashboard');
         window.location.href = dest;
         return;
       }
@@ -138,7 +146,11 @@ function SignInPageContent() {
             window.localStorage.setItem('steadyai.user.email', data.user.email);
             window.localStorage.setItem('steadyai.user.role', data.user.role || UserRole.MEMBER);
           }
-          const dest = data.user?.role === 'COACH' ? '/coach' : '/dashboard';
+          const fallbackRoleDest =
+            data.user?.role === 'ADMIN' ? '/admin' : data.user?.role === 'COACH' ? '/coach' : '/dashboard';
+          const dest = explicitNext
+            ? await resolvePostAuthRedirect(data.token, explicitNext)
+            : fallbackRoleDest;
           window.location.href = dest;
           return;
         }

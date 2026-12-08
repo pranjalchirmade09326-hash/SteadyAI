@@ -1,0 +1,18 @@
+{
+  "order": 19,
+  "group": "challenges",
+  "name": "get_not_found",
+  "method": "GET",
+  "route": "/api/challenges/99999999-0000-4000-8000-000000000099",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 404,
+  "responseBody": {
+    "error": "Challenge not found"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,28 @@
+{
+  "order": 3,
+  "group": "auth",
+  "name": "login_valid",
+  "method": "POST",
+  "route": "/api/auth/login",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "email": "member1@seed.steadyai.test",
+    "password": "SteadyPass123!"
+  },
+  "status": 200,
+  "responseBody": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJlbWFpbCI6Im1lbWJlcjFAc2VlZC5zdGVhZHlhaS50ZXN0Iiwicm9sZSI6Ik1FTUJFUiIsIndvcmtzcGFjZUlkIjoid3MtbWVtYmVyLTEiLCJleHAiOjE3OTkyNzgxMjUsImlhdCI6MTc5NjY4NjEyNX0._3E7leRf4-gqdq-x5QUE4vC7-rCKZtHYctjwxE6X8Lo",
+    "user": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "email": "member1@seed.steadyai.test",
+      "name": "Seed Member One",
+      "displayName": "Seed Member One",
+      "role": "MEMBER"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -13,7 +13,7 @@ const feedbackOptions: Array<{ value: WorkoutFeedback; label: string }> = [
 ];
 
 export function WorkoutLogger({ onLogged }: { onLogged?: () => void }) {
-  const { token, userId } = useAuth();
+  const { token, isDemo } = useAuth();
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
   const [duration, setDuration] = useState('20');
   const [completedExercises, setCompletedExercises] = useState('4');
@@ -44,11 +44,6 @@ export function WorkoutLogger({ onLogged }: { onLogged?: () => void }) {
     const parsedCompleted = Number(completedExercises);
     const parsedTotal = Number(totalExercises);
 
-    if (!userId) {
-      setError('A user profile is required to save workouts.');
-      return;
-    }
-
     if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
       setError('Enter workout duration in minutes.');
       return;
@@ -59,14 +54,24 @@ export function WorkoutLogger({ onLogged }: { onLogged?: () => void }) {
       return;
     }
 
+    if (isDemo) {
+      setMessage('Demo mode: workout saved locally.');
+      onLogged?.();
+      return;
+    }
+
+    if (!token || token.startsWith('demo-jwt-token-')) {
+      setError('Please sign in to save workouts.');
+      return;
+    }
+
     setIsSaving(true);
     setError(null);
     setMessage(null);
 
     try {
-      await api.post('/api/workouts/session-summary', {
+      await api.post('/api/workouts', {
         body: {
-          userId,
           sessionId: `manual-workout-${Date.now()}`,
           totalDurationMinutes: parsedDuration,
           completedExercises: parsedCompleted,

@@ -172,9 +172,14 @@ export class ApiClient {
 
 const DEV_USER_ID_STORAGE_KEY = 'steadyai.dev-user-id';
 const DEMO_ROLE_STORAGE_KEY = 'steadyai.demo-role';
+const ALLOW_DEV_AUTH = process.env.NEXT_PUBLIC_ALLOW_DEV_AUTH === 'true';
 
 function normalizeToken(token: string | undefined | null): string | undefined {
-  return token?.trim() || undefined;
+  const trimmed = token?.trim();
+  if (!trimmed || trimmed.startsWith('demo-jwt-token-')) {
+    return undefined;
+  }
+  return trimmed;
 }
 
 function stripTrailingSlash(url: string): string {
@@ -182,7 +187,7 @@ function stripTrailingSlash(url: string): string {
 }
 
 function getDevUserId(): string | undefined {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !ALLOW_DEV_AUTH) {
     return undefined;
   }
 
@@ -191,7 +196,7 @@ function getDevUserId(): string | undefined {
 }
 
 function getDevUserRole(): string | undefined {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !ALLOW_DEV_AUTH) {
     return undefined;
   }
 

@@ -1,0 +1,46 @@
+{
+  "order": 37,
+  "group": "nutrition",
+  "name": "ingest_items",
+  "method": "POST",
+  "route": "/api/nutrition/ingest",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "inputType": "TEXT",
+    "rawText": "Greek yogurt and banana",
+    "items": [
+      {
+        "name": "Greek Yogurt",
+        "calories": 150,
+        "proteinG": 15,
+        "carbsG": 8,
+        "fatG": 4
+      },
+      {
+        "name": "Banana",
+        "calories": 105,
+        "proteinG": 1.3,
+        "carbsG": 27,
+        "fatG": 0.3
+      }
+    ]
+  },
+  "status": 201,
+  "responseBody": {
+    "id": "3edcc857-be9d-46f9-b3c2-f486a3125f52",
+    "userId": "30000000-0000-4000-8000-000000000001",
+    "totalCalories": 255,
+    "totalProteinG": 16.3,
+    "totalCarbsG": 35,
+    "totalFatG": 4.3,
+    "status": "PROCESSED",
+    "itemCount": 2,
+    "consumedAt": "2026-12-07T23:29:10.106Z",
+    "createdAt": "2026-12-07T23:29:10.108Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

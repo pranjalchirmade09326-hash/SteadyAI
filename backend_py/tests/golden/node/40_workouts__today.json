@@ -1,0 +1,44 @@
+{
+  "order": 40,
+  "group": "workouts",
+  "name": "today",
+  "method": "GET",
+  "route": "/api/workouts/today",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "workouts": [
+      {
+        "id": "72000000-0000-4000-8000-000000000002",
+        "sessionId": "seed-w2",
+        "title": "Core Mobility",
+        "durationMinutes": 20,
+        "completedExercises": 3,
+        "totalExercises": 4,
+        "feedback": "TOO_EASY",
+        "rpeRating": null,
+        "startedAt": "2026-12-07T16:00:00.000Z",
+        "completedAt": "2026-12-07T16:20:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000001",
+        "sessionId": "seed-w1",
+        "title": "Upper Strength",
+        "durationMinutes": 35,
+        "completedExercises": 5,
+        "totalExercises": 5,
+        "feedback": "JUST_RIGHT",
+        "rpeRating": 7,
+        "startedAt": "2026-12-07T07:00:00.000Z",
+        "completedAt": "2026-12-07T07:35:00.000Z"
+      }
+    ],
+    "totalMinutes": 55
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

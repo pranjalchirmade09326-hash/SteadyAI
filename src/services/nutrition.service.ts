@@ -1,7 +1,12 @@
 import { NutritionEntryStatus, NutritionInputType, type Prisma } from '@prisma/client';
 
 import { getPrismaClient } from '../db/prisma';
-import { estimateNutrition, type EstimatedNutritionItem, type NutritionEstimationResult } from './nutrition-ai.service';
+import {
+  estimateNutrition,
+  validateAllowedImageUrls,
+  type EstimatedNutritionItem,
+  type NutritionEstimationResult
+} from './nutrition-ai.service';
 import { uploadNutritionImage } from './supabase-storage.service';
 
 export interface NutritionIngestInput {
@@ -36,7 +41,7 @@ export async function ingestNutrition(input: NutritionIngestInput) {
 
   let items = input.items;
   let estimationMeta: NutritionEstimationResult | null = null;
-  const imageUrls = input.imageUrls ?? [];
+  const imageUrls = validateAllowedImageUrls(input.imageUrls);
 
   if (!items || items.length === 0) {
     if ((!input.rawText || input.rawText.trim().length === 0) && imageUrls.length === 0) {

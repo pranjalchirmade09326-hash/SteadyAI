@@ -12,6 +12,15 @@ services:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    container_name: steadyai-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/openhealthagents/steadyai-backend:main}
     build:
@@ -21,6 +30,9 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOST: 0.0.0.0
+      JWT_SECRET: ${JWT_SECRET}
+      ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${APP_DOMAIN}}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_URL: ${DIRECT_URL}
@@ -80,5 +92,6 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   caddy_data:
   caddy_config:

@@ -104,18 +104,22 @@ export async function logWorkoutPlanSession(options: {
   plan: WorkoutPlan;
   token?: string | null;
   userId?: string | null;
+  isDemo?: boolean;
   feedback: WorkoutFeedback;
 }): Promise<void> {
-  if (!options.userId) {
-    throw new Error('A signed-in user profile is required to log workouts.');
+  if (options.isDemo) {
+    return;
   }
 
-  const api = createApiClient(options.token ?? undefined);
+  if (!options.token || options.token.startsWith('demo-jwt-token-')) {
+    throw new Error('A signed-in session is required to log workouts.');
+  }
+
+  const api = createApiClient(options.token);
   const completedAt = new Date().toISOString();
 
-  await api.post('/api/workouts/session-summary', {
+  await api.post('/api/workouts', {
     body: {
-      userId: options.userId,
       sessionId: `assistant-${options.plan.planId}-${completedAt.slice(0, 10)}`,
       completedAt,
       totalDurationMinutes: options.plan.estimatedTotalMin,

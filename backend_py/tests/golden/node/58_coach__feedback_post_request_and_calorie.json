@@ -1,0 +1,39 @@
+{
+  "order": 58,
+  "group": "coach",
+  "name": "feedback_post_request_and_calorie",
+  "method": "POST",
+  "route": "/api/coach/feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": {
+    "feedbackRequestId": "92000000-0000-4000-8000-000000000002",
+    "reply": "Try pre-logging protein at breakfast.",
+    "calorieAdjustmentKcal": 150,
+    "category": "MISSED_LOGS"
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true,
+    "message": "Feedback dispatched successfully",
+    "updatedRequest": {
+      "id": "92000000-0000-4000-8000-000000000002",
+      "userId": "30000000-0000-4000-8000-000000000002",
+      "productId": "90000000-0000-4000-8000-000000000002",
+      "purchaseId": "91000000-0000-4000-8000-000000000002",
+      "topic": "Missed logs this week",
+      "context": "Busy travel schedule",
+      "preferredOutcome": "Simple protein goal",
+      "status": "RESPONDED",
+      "coachReply": "Try pre-logging protein at breakfast.",
+      "respondedAt": "2026-12-08T05:34:01.374Z",
+      "createdAt": "2026-12-07T16:00:00.000Z",
+      "updatedAt": "2026-12-08T05:34:01.376Z"
+    },
+    "notificationDispatched": true
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

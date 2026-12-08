@@ -1,12 +1,11 @@
 /**
  * SteadyAI — AI Chat Screen
- * Architecture: useA2UIStream drives the chat; every AI reply is rendered
- * via A2UIRenderer so the backend can send rich cards, metrics, workout plans.
- * Falls back to a plain TextBlock if the backend sends a plain text reply.
+ * Architecture: chatApi.sendMessage drives the chat; AI replies are rendered
+ * via A2UIRenderer with fallback to plain text when no A2UI spec is returned.
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, SafeAreaView,
+  Alert, View, Text, TextInput, TouchableOpacity, SafeAreaView,
   ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
   StyleSheet, StatusBar, Dimensions,
 } from 'react-native';
@@ -14,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { chatApi } from '../services/api';
 import { A2UIRenderer } from '../a2ui/renderer';
-import { useA2UIStream, fetchA2UISpec } from '../a2ui/useA2UIStream';
 import type { A2UISpec, A2UIActionPayload } from '../a2ui/types';
 
 const { width: SW } = Dimensions.get('window');

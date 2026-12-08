@@ -1,0 +1,18 @@
+{
+  "order": 2,
+  "group": "core",
+  "name": "health_status",
+  "method": "GET",
+  "route": "/api/health",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "status": "ok"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

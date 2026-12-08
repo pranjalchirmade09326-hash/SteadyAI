@@ -1,0 +1,54 @@
+{
+  "order": 52,
+  "group": "member",
+  "name": "coach_feedback",
+  "method": "GET",
+  "route": "/api/member/coach-feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "total": 1,
+    "feedback": [
+      {
+        "id": "92000000-0000-4000-8000-000000000001",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "productId": "90000000-0000-4000-8000-000000000001",
+        "purchaseId": "91000000-0000-4000-8000-000000000001",
+        "topic": "Squat depth check",
+        "context": "Feeling tight at bottom",
+        "preferredOutcome": "Cues to improve depth",
+        "status": "RESPONDED",
+        "coachReply": "Great depth! Keep knees tracking over toes.",
+        "respondedAt": "2026-12-06T15:00:00.000Z",
+        "createdAt": "2026-12-05T15:00:00.000Z",
+        "updatedAt": "2026-12-06T15:00:00.000Z"
+      }
+    ],
+    "notifications": [
+      {
+        "id": "93000000-0000-4000-8000-000000000001",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "type": "COACH_FEEDBACK",
+        "status": "SENT",
+        "channel": "IN_APP",
+        "scheduledAtUtc": "2026-12-07T12:00:00.000Z",
+        "dispatchedAtUtc": "2026-12-07T12:00:00.000Z",
+        "dedupeKey": "coach-feedback-seed-1",
+        "payload": {
+          "type": "COACH_FEEDBACK",
+          "message": "Strong progress this week!",
+          "category": "WEEKLY_CHECKIN"
+        },
+        "reason": null,
+        "createdAt": "2026-12-07T12:00:00.000Z",
+        "updatedAt": "2026-12-07T12:00:00.000Z"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

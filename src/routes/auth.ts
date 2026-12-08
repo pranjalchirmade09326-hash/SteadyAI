@@ -15,6 +15,9 @@ export interface AppJwtPayload {
   iat?: number;
 }
 
+const DUMMY_PASSWORD_HASH =
+  '00000000000000000000000000000000:' + '0'.repeat(128);
+
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex');
   const derivedKey = scryptSync(password, salt, 64);
@@ -112,7 +115,7 @@ async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayloa
 export function signJwt(payload: Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const secret = env.JWT_SECRET || 'steadyai-dev-super-secret-jwt-key-2026-secure';
+  const secret = env.JWT_SECRET;
   const signature = createHmac('sha256', secret)
     .update(`${header}.${body}`)
     .digest('base64url');
@@ -127,7 +130,7 @@ export function verifyAppJwt(token: string): AppJwtPayload {
   }
 
   const [header, body, signature] = parts;
-  const secret = env.JWT_SECRET || 'steadyai-dev-super-secret-jwt-key-2026-secure';
+  const secret = env.JWT_SECRET;
   const expectedSig = createHmac('sha256', secret)
     .update(`${header}.${body}`)
     .digest('base64url');
@@ -241,9 +244,9 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{
     Body: {
       email: string;
-      password?: string;
+      password: string;
       name?: string;
-      role?: 'MEMBER' | 'COACH';
+      role?: string;
     };
   }>(
     '/auth/register',
@@ -256,19 +259,19 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
             email: { type: 'string' },
             password: { type: 'string' },
             name: { type: 'string' },
-            role: { type: 'string', enum: ['MEMBER', 'COACH'] }
+            role: { type: 'string' }
           }
         }
       }
     },
     async (request, reply) => {
-      const { email, password, name, role } = request.body;
+      const { email, password, name } = request.body;
 
       if (!email || typeof email !== 'string' || !email.trim()) {
         return reply.status(400).send({ error: 'Email is required', message: 'Email is required' });
       }
 
-      if (password !== undefined && password !== null && password.length < 8) {
+      if (typeof password !== 'string' || password.length < 8) {
         return reply.status(400).send({
           error: 'Password must be at least 8 characters long',
           message: 'Password must be at least 8 characters long'
@@ -293,15 +296,15 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
         username = `${baseUsername}_${randomUUID().slice(0, 6)}`;
       }
 
-      const assignedRole = role === 'COACH' ? UserRole.COACH : UserRole.MEMBER;
-      const passwordHash = password ? hashPassword(password) : undefined;
+      const assignedRole = UserRole.MEMBER;
+      const passwordHash = hashPassword(password);
 
       const user = await prisma.user.create({
         data: {
           email: normalizedEmail,
           username,
           displayName: name || baseUsername,
-          ...(passwordHash ? { passwordHash } : {}),
+          passwordHash,
           role: assignedRole,
           onboardingCompleted: true
         }
@@ -352,7 +355,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{
     Body: {
       email: string;
-      password?: string;
+      password: string;
     };
   }>(
     '/auth/login',
@@ -371,22 +374,24 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const { email, password } = request.body;
 
-      if (!email || typeof email !== 'string') {
+      if (!email || typeof email !== 'string' || !email.trim()) {
         return reply.status(400).send({ error: 'Email is required', message: 'Email is required' });
+      }
+
+      if (!password || typeof password !== 'string') {
+        return reply.status(400).send({ error: 'Password is required', message: 'Password is required' });
       }
 
       const normalizedEmail = email.toLowerCase().trim();
       const prisma = getPrismaClient();
 
       const user = await prisma.user.findFirst({ where: { email: normalizedEmail } });
-      if (!user) {
-        return reply.status(401).send({ error: 'Unauthorized', message: 'Invalid email or password' });
-      }
+      const valid = user?.passwordHash
+        ? verifyPassword(password, user.passwordHash)
+        : (verifyPassword(password, DUMMY_PASSWORD_HASH), false);
 
-      if (password) {
-        if (!user.passwordHash || !verifyPassword(password, user.passwordHash)) {
-          return reply.status(401).send({ error: 'Unauthorized', message: 'Invalid email or password' });
-        }
+      if (!user || !user.passwordHash || !valid) {
+        return reply.status(401).send({ error: 'Unauthorized', message: 'Invalid email or password' });
       }
 
       const { workspace, membership } = await resolveUserWorkspace(user.id);

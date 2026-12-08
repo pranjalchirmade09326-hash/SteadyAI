@@ -19,7 +19,11 @@ function getBearerToken(request: FastifyRequest): string | null {
 }
 
 function applyDevHeaderAuth(request: FastifyRequest): boolean {
-  if (env.NODE_ENV === 'production') {
+  if (
+    env.NODE_ENV === 'production' ||
+    process.env.NODE_ENV === 'production' ||
+    process.env.ALLOW_DEV_AUTH !== 'true'
+  ) {
     return false;
   }
 
