@@ -1,0 +1,21 @@
+{
+  "order": 70,
+  "group": "store",
+  "name": "coach_feedback_short_topic_400",
+  "method": "POST",
+  "route": "/api/store/coach-feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000002",
+    "topic": "hi"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "topic must be at least 5 characters"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

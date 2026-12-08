@@ -1,0 +1,45 @@
+{
+  "order": 65,
+  "group": "store",
+  "name": "recommendations",
+  "method": "POST",
+  "route": "/api/store/recommendations",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userId": "30000000-0000-4000-8000-000000000001",
+    "profile": {
+      "primaryGoal": "Improve nutrition and consistency",
+      "experienceLevel": "beginner",
+      "timeAvailability": "20 minutes",
+      "dietaryPreferences": [
+        "high-protein"
+      ]
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "optional": true,
+    "shouldShowSuggestions": true,
+    "presentation": "passive_optional",
+    "suggestions": [
+      {
+        "productId": "90000000-0000-4000-8000-000000000002",
+        "name": "Nutrition Macro Review",
+        "explanation": "Optional suggestion: It supports consistency and routine-building. It aligns with your nutrition-focused goal..",
+        "relevanceScore": 4
+      },
+      {
+        "productId": "90000000-0000-4000-8000-000000000001",
+        "name": "1:1 Form Check Pack",
+        "explanation": "Optional suggestion: It can be used as an optional educational add-on if helpful..",
+        "relevanceScore": 1
+      }
+    ],
+    "rationale": "Suggestions are optional and should be shown in a non-blocking area (for example, below primary actions) so the main flow is never interrupted."
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

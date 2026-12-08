@@ -1,0 +1,23 @@
+{
+  "order": 59,
+  "group": "coach",
+  "name": "feedback_post_inactivity",
+  "method": "POST",
+  "route": "/api/coach/feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_2",
+  "requestBody": {
+    "feedbackRequestId": "inactivity-risk-30000000-0000-4000-8000-000000000003",
+    "feedbackText": "Checking in on you this week!"
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true,
+    "message": "Member feedback saved successfully",
+    "notificationDispatched": true
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

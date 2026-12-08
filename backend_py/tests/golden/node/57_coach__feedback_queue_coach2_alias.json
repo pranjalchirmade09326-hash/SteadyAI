@@ -1,0 +1,35 @@
+{
+  "order": 57,
+  "group": "coach",
+  "name": "feedback_queue_coach2_alias",
+  "method": "GET",
+  "route": "/api/coach/feedback-queue",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_2",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "total": 1,
+    "queue": [
+      {
+        "id": "inactivity-risk-30000000-0000-4000-8000-000000000003",
+        "memberId": "30000000-0000-4000-8000-000000000003",
+        "memberName": "Seed Member Three",
+        "avatarInitials": "ST",
+        "topic": "Missed Recent Check-in",
+        "context": "Adherence rate at 50%. Last recorded status: COMPLETED.",
+        "preferredOutcome": "Re-engage member and adjust difficulty/protocol if needed.",
+        "category": "MISSED_LOGS",
+        "summary": "Inactivity Alert: Seed Member Three (50% adherence)",
+        "workoutSummary": "Last active: 2026-12-03",
+        "status": "PENDING",
+        "submittedAt": "2026-12-03T00:00:00.000Z",
+        "createdAt": "2026-12-03T00:00:00.000Z"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

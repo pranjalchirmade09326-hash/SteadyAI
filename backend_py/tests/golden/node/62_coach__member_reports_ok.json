@@ -1,0 +1,338 @@
+{
+  "order": 62,
+  "group": "coach",
+  "name": "member_reports_ok",
+  "method": "GET",
+  "route": "/api/coach/members/30000000-0000-4000-8000-000000000001/reports",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "member": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "name": "Seed Member One",
+      "email": "member1@seed.steadyai.test",
+      "primaryGoal": "Build strength"
+    },
+    "healthRecords": [
+      {
+        "id": "72000000-0000-4000-8000-000000000002",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "workout-session:seed-w2",
+        "type": "WORKOUT",
+        "startTime": "2026-12-08T16:00:00.000Z",
+        "endTime": "2026-12-08T16:20:00.000Z",
+        "value": "20",
+        "unit": "minute",
+        "sourceApp": "steadyai-workout-widget",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "TOO_EASY",
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Core Mobility"
+          },
+          "totalExercises": 4,
+          "completedExercises": 3,
+          "totalDurationMinutes": 20
+        },
+        "sourceUpdatedAt": "2026-12-08T16:20:00.000Z",
+        "createdAt": "2026-12-08T16:20:00.000Z",
+        "updatedAt": "2026-12-08T16:20:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000005",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "steps-2026-12-07",
+        "type": "STEPS",
+        "startTime": "2026-12-08T10:00:00.000Z",
+        "endTime": "2026-12-08T10:30:00.000Z",
+        "value": "8500",
+        "unit": "steps",
+        "sourceApp": "health-connect-stub",
+        "metadata": {
+          "metric": "steps"
+        },
+        "sourceUpdatedAt": "2026-12-08T10:30:00.000Z",
+        "createdAt": "2026-12-08T10:30:00.000Z",
+        "updatedAt": "2026-12-08T10:30:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000001",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "workout-session:seed-w1",
+        "type": "WORKOUT",
+        "startTime": "2026-12-08T07:00:00.000Z",
+        "endTime": "2026-12-08T07:35:00.000Z",
+        "value": "35",
+        "unit": "minute",
+        "sourceApp": "steadyai-workout-widget",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "JUST_RIGHT",
+          "rpeRating": 7,
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Upper Strength"
+          },
+          "totalExercises": 5,
+          "completedExercises": 5,
+          "totalDurationMinutes": 35
+        },
+        "sourceUpdatedAt": "2026-12-08T07:35:00.000Z",
+        "createdAt": "2026-12-08T07:35:00.000Z",
+        "updatedAt": "2026-12-08T07:35:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000006",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "rhr-2026-12-07",
+        "type": "RESTING_HEART_RATE",
+        "startTime": "2026-12-08T06:30:00.000Z",
+        "endTime": "2026-12-08T06:31:00.000Z",
+        "value": "62",
+        "unit": "bpm",
+        "sourceApp": "health-connect-stub",
+        "metadata": {
+          "metric": "rhr"
+        },
+        "sourceUpdatedAt": "2026-12-08T06:31:00.000Z",
+        "createdAt": "2026-12-08T06:31:00.000Z",
+        "updatedAt": "2026-12-08T06:31:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000003",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "workout-session:seed-w3",
+        "type": "WORKOUT",
+        "startTime": "2026-12-07T07:00:00.000Z",
+        "endTime": "2026-12-07T07:40:00.000Z",
+        "value": "40",
+        "unit": "minute",
+        "sourceApp": "steadyai-workout-widget",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "JUST_RIGHT",
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Lower Strength"
+          },
+          "totalExercises": 6,
+          "completedExercises": 6,
+          "totalDurationMinutes": 40
+        },
+        "sourceUpdatedAt": "2026-12-07T07:40:00.000Z",
+        "createdAt": "2026-12-07T07:40:00.000Z",
+        "updatedAt": "2026-12-07T07:40:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000004",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "connectionId": "70000000-0000-4000-8000-000000000001",
+        "syncBatchId": "71000000-0000-4000-8000-000000000001",
+        "externalRecordId": "workout-preferences",
+        "type": "WORKOUT",
+        "startTime": "2026-12-06T10:00:00.000Z",
+        "endTime": "2026-12-06T10:00:00.000Z",
+        "value": "30",
+        "unit": "minute",
+        "sourceApp": "steadyai-mcp-workout-widget",
+        "metadata": {
+          "metric": "workout_preferences",
+          "equipment": "HOME",
+          "updatedAt": "2026-12-05T10:00:00.000Z",
+          "summaryOnly": true,
+          "autoPostCheckIn": true,
+          "preferredImpact": "MEDIUM",
+          "preferredDurationMinutes": 30
+        },
+        "sourceUpdatedAt": "2026-12-06T10:00:00.000Z",
+        "createdAt": "2026-12-06T10:00:00.000Z",
+        "updatedAt": "2026-12-06T10:00:00.000Z"
+      }
+    ],
+    "workoutHistory": [
+      {
+        "id": "72000000-0000-4000-8000-000000000002",
+        "durationMinutes": 20,
+        "startTime": "2026-12-08T16:00:00.000Z",
+        "endTime": "2026-12-08T16:20:00.000Z",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "TOO_EASY",
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Core Mobility"
+          },
+          "totalExercises": 4,
+          "completedExercises": 3,
+          "totalDurationMinutes": 20
+        }
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000001",
+        "durationMinutes": 35,
+        "startTime": "2026-12-08T07:00:00.000Z",
+        "endTime": "2026-12-08T07:35:00.000Z",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "JUST_RIGHT",
+          "rpeRating": 7,
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Upper Strength"
+          },
+          "totalExercises": 5,
+          "completedExercises": 5,
+          "totalDurationMinutes": 35
+        }
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000003",
+        "durationMinutes": 40,
+        "startTime": "2026-12-07T07:00:00.000Z",
+        "endTime": "2026-12-07T07:40:00.000Z",
+        "metadata": {
+          "metric": "workout_session",
+          "feedback": "JUST_RIGHT",
+          "summaryOnly": true,
+          "workoutPlan": {
+            "title": "Lower Strength"
+          },
+          "totalExercises": 6,
+          "completedExercises": 6,
+          "totalDurationMinutes": 40
+        }
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000004",
+        "durationMinutes": 30,
+        "startTime": "2026-12-06T10:00:00.000Z",
+        "endTime": "2026-12-06T10:00:00.000Z",
+        "metadata": {
+          "metric": "workout_preferences",
+          "equipment": "HOME",
+          "updatedAt": "2026-12-05T10:00:00.000Z",
+          "summaryOnly": true,
+          "autoPostCheckIn": true,
+          "preferredImpact": "MEDIUM",
+          "preferredDurationMinutes": 30
+        }
+      }
+    ],
+    "nutritionOverview": [
+      {
+        "id": "61000000-0000-4000-8000-000000000002",
+        "totalCalories": 650,
+        "totalProteinG": 48,
+        "totalCarbsG": 68,
+        "totalFatG": 18,
+        "consumedAt": "2026-12-08T13:00:00.000Z",
+        "rawText": "Grilled chicken rice bowl"
+      },
+      {
+        "id": "61000000-0000-4000-8000-000000000001",
+        "totalCalories": 420,
+        "totalProteinG": 26,
+        "totalCarbsG": 48,
+        "totalFatG": 14,
+        "consumedAt": "2026-12-08T08:30:00.000Z",
+        "rawText": "2 eggs and oatmeal"
+      },
+      {
+        "id": "61000000-0000-4000-8000-000000000003",
+        "totalCalories": 700,
+        "totalProteinG": 44,
+        "totalCarbsG": 52,
+        "totalFatG": 28,
+        "consumedAt": "2026-12-07T19:00:00.000Z",
+        "rawText": "Salmon and quinoa"
+      },
+      {
+        "id": "61000000-0000-4000-8000-000000000004",
+        "totalCalories": 240,
+        "totalProteinG": 20,
+        "totalCarbsG": 24,
+        "totalFatG": 5,
+        "consumedAt": "2026-12-07T10:00:00.000Z",
+        "rawText": "Greek yogurt berries"
+      },
+      {
+        "id": "61000000-0000-4000-8000-000000000005",
+        "totalCalories": 490,
+        "totalProteinG": 34,
+        "totalCarbsG": 45,
+        "totalFatG": 16,
+        "consumedAt": "2026-12-06T12:30:00.000Z",
+        "rawText": "Turkey wrap"
+      }
+    ],
+    "checkInHistory": [
+      {
+        "id": "52000000-0000-4000-8000-000000000001",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "participationId": "51000000-0000-4000-8000-000000000001",
+        "checkInDate": "2026-12-08T00:00:00.000Z",
+        "participationStatus": "COMPLETED",
+        "createdAt": "2026-12-08T08:00:00.000Z",
+        "updatedAt": "2026-12-08T08:00:00.000Z"
+      },
+      {
+        "id": "52000000-0000-4000-8000-000000000002",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "participationId": "51000000-0000-4000-8000-000000000001",
+        "checkInDate": "2026-12-07T00:00:00.000Z",
+        "participationStatus": "COMPLETED",
+        "createdAt": "2026-12-07T08:00:00.000Z",
+        "updatedAt": "2026-12-07T08:00:00.000Z"
+      },
+      {
+        "id": "52000000-0000-4000-8000-000000000003",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "participationId": "51000000-0000-4000-8000-000000000001",
+        "checkInDate": "2026-12-06T00:00:00.000Z",
+        "participationStatus": "COMPLETED",
+        "createdAt": "2026-12-06T08:00:00.000Z",
+        "updatedAt": "2026-12-06T08:00:00.000Z"
+      },
+      {
+        "id": "52000000-0000-4000-8000-000000000004",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "participationId": "51000000-0000-4000-8000-000000000001",
+        "checkInDate": "2026-12-05T00:00:00.000Z",
+        "participationStatus": "COMPLETED",
+        "createdAt": "2026-12-05T08:00:00.000Z",
+        "updatedAt": "2026-12-05T08:00:00.000Z"
+      },
+      {
+        "id": "52000000-0000-4000-8000-000000000005",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "participationId": "51000000-0000-4000-8000-000000000001",
+        "checkInDate": "2026-12-04T00:00:00.000Z",
+        "participationStatus": "COMPLETED",
+        "createdAt": "2026-12-04T08:00:00.000Z",
+        "updatedAt": "2026-12-04T08:00:00.000Z"
+      }
+    ],
+    "engagementSummary": {
+      "streakDays": 5,
+      "totalCheckIns": 5,
+      "adherenceRate": 1
+    }
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

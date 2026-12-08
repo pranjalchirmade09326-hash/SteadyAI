@@ -1,0 +1,23 @@
+{
+  "order": 66,
+  "group": "store",
+  "name": "recommendations_unauth_401",
+  "method": "POST",
+  "route": "/api/store/recommendations",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "userId": "30000000-0000-4000-8000-000000000001",
+    "profile": {
+      "primaryGoal": "consistency"
+    }
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

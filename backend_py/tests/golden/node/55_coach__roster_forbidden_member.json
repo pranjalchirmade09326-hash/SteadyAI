@@ -1,0 +1,19 @@
+{
+  "order": 55,
+  "group": "coach",
+  "name": "roster_forbidden_member",
+  "method": "GET",
+  "route": "/api/coach/roster",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 403,
+  "responseBody": {
+    "error": "Forbidden",
+    "message": "Insufficient role permissions"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

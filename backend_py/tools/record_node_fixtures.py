@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import datetime as dt
 import json
@@ -152,7 +153,7 @@ async def _wait_for_node(base_url: str, proc: subprocess.Popen[str]) -> None:
     raise RuntimeError("Timed out waiting for Node server startup on /api/health")
 
 
-async def _record_all() -> dict[str, int]:
+async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
     raw_verify = os.environ.get("VERIFY_DATABASE_URL", "").strip()
     if not raw_verify:
         raise RuntimeError("VERIFY_DATABASE_URL must be set to record Node fixtures")
@@ -162,14 +163,22 @@ async def _record_all() -> dict[str, int]:
 
     GOLDEN_NODE_DIR.mkdir(parents=True, exist_ok=True)
     for old_file in GOLDEN_NODE_DIR.glob("*.json"):
-        old_file.unlink()
+        if only_groups is None:
+            old_file.unlink()
+        else:
+            stem = old_file.stem
+            group_part = stem.split("_", 1)[1].split("__", 1)[0] if "_" in stem and "__" in stem else ""
+            if group_part in only_groups:
+                old_file.unlink()
 
     port = _find_free_port()
     base_url = f"http://127.0.0.1:{port}"
     proc = _start_node_server(raw_verify, port)
     counts: dict[str, int] = {}
 
-    async def reset_db() -> dt.date:
+    async def reset_db(group: str | None = None) -> dt.date:
+        if only_groups is not None and (group is None or group not in only_groups):
+            return dt.datetime.now(dt.UTC).date()
         async with engine.begin() as conn:
             return await reset_and_load_seed(conn)
 
@@ -248,6 +257,9 @@ async def _record_all() -> dict[str, int]:
                 date_sensitive_fields: list[str] | None = None,
             ) -> dict[str, Any]:
                 nonlocal seq
+                if only_groups is not None and group not in only_groups:
+                    seq += 1
+                    return {}
                 res = await record_case(
                     client,
                     order=seq,
@@ -414,11 +426,8 @@ async def _record_all() -> dict[str, int]:
                 user_key="member_1",
                 query={"limit": "2"},
             )
-            next_cursor = (
-                feed_page1["responseBody"].get("nextCursor")
-                if isinstance(feed_page1["responseBody"], dict)
-                else None
-            )
+            feed_body = feed_page1.get("responseBody")
+            next_cursor = feed_body.get("nextCursor") if isinstance(feed_body, dict) else None
             if isinstance(next_cursor, dict):
                 await step(
                     "community",
@@ -433,6 +442,8 @@ async def _record_all() -> dict[str, int]:
                     },
                     date_sensitive_fields=["cursorCreatedAt"],
                 )
+            elif only_groups is not None and "community" not in only_groups:
+                seq += 1
             await step(
                 "community",
                 "post_create",
@@ -607,7 +618,7 @@ async def _record_all() -> dict[str, int]:
             )
 
             # Group: member & reports (4.8)
-            recorded_date = await reset_db()
+            recorded_date = await reset_db("member")
             await step("member", "dashboard", "GET", "/api/member/dashboard", user_key="member_1")
             await step(
                 "member",
@@ -628,6 +639,135 @@ async def _record_all() -> dict[str, int]:
                 date_sensitive_fields=["trends", "period"],
             )
 
+            # Group: coach (5.1-5.3)
+            recorded_date = await reset_db("coach")
+            await step("coach", "roster", "GET", "/api/coach/roster", user_key="coach_1")
+            await step("coach", "roster_forbidden_member", "GET", "/api/coach/roster", user_key="member_1")
+            await step("coach", "review_queue_coach1", "GET", "/api/coach/review-queue", user_key="coach_1")
+            await step(
+                "coach",
+                "feedback_queue_coach2_alias",
+                "GET",
+                "/api/coach/feedback-queue",
+                user_key="coach_2",
+            )
+            await step(
+                "coach",
+                "feedback_post_request_and_calorie",
+                "POST",
+                "/api/coach/feedback",
+                user_key="coach_1",
+                body={
+                    "feedbackRequestId": "92000000-0000-4000-8000-000000000002",
+                    "reply": "Try pre-logging protein at breakfast.",
+                    "calorieAdjustmentKcal": 150,
+                    "category": "MISSED_LOGS",
+                },
+            )
+            await step(
+                "coach",
+                "feedback_post_inactivity",
+                "POST",
+                "/api/coach/feedback",
+                user_key="coach_2",
+                body={
+                    "feedbackRequestId": "inactivity-risk-30000000-0000-4000-8000-000000000003",
+                    "feedbackText": "Checking in on you this week!",
+                },
+            )
+            await step(
+                "coach",
+                "feedback_post_unassigned_403",
+                "POST",
+                "/api/coach/feedback",
+                user_key="coach_1",
+                body={
+                    "memberId": SEED_USERS["member_3"]["sub"],
+                    "reply": "Not my member",
+                },
+            )
+            await step("coach", "metrics_coach2", "GET", "/api/coach/metrics", user_key="coach_2")
+            await step(
+                "coach",
+                "member_reports_ok",
+                "GET",
+                f"/api/coach/members/{SEED_USERS['member_1']['sub']}/reports",
+                user_key="coach_1",
+            )
+            await step(
+                "coach",
+                "member_reports_unassigned_403",
+                "GET",
+                f"/api/coach/members/{SEED_USERS['member_3']['sub']}/reports",
+                user_key="coach_1",
+            )
+
+            # Group: store (5.4)
+            recorded_date = await reset_db("store")
+            await step("store", "products_public", "GET", "/api/store/products")
+            await step(
+                "store",
+                "recommendations",
+                "POST",
+                "/api/store/recommendations",
+                user_key="member_1",
+                body={
+                    "userId": SEED_USERS["member_1"]["sub"],
+                    "profile": {
+                        "primaryGoal": "Improve nutrition and consistency",
+                        "experienceLevel": "beginner",
+                        "timeAvailability": "20 minutes",
+                        "dietaryPreferences": ["high-protein"],
+                    },
+                },
+            )
+            await step(
+                "store",
+                "recommendations_unauth_401",
+                "POST",
+                "/api/store/recommendations",
+                body={
+                    "userId": SEED_USERS["member_1"]["sub"],
+                    "profile": {"primaryGoal": "consistency"},
+                },
+            )
+            await step("store", "coach_feedback_my", "GET", "/api/store/coach-feedback/my", user_key="member_1")
+            await step(
+                "store",
+                "coach_feedback_post",
+                "POST",
+                "/api/store/coach-feedback",
+                user_key="member_1",
+                body={
+                    "productId": "90000000-0000-4000-8000-000000000002",
+                    "topic": "Deadlift macro recovery plan",
+                    "context": "High fatigue after heavy lower days",
+                    "preferredOutcome": "Protein and calorie guidance",
+                },
+            )
+            await step(
+                "store",
+                "coach_feedback_non_coach_400",
+                "POST",
+                "/api/store/coach-feedback",
+                user_key="member_1",
+                body={
+                    "productId": "90000000-0000-4000-8000-000000000001",
+                    "topic": "Deadlift hip hinge check",
+                },
+            )
+            await step(
+                "store",
+                "coach_feedback_short_topic_400",
+                "POST",
+                "/api/store/coach-feedback",
+                user_key="member_1",
+                body={
+                    "productId": "90000000-0000-4000-8000-000000000002",
+                    "topic": "hi",
+                },
+            )
+
         return counts
     finally:
         proc.terminate()
@@ -641,7 +781,15 @@ async def _record_all() -> dict[str, int]:
 
 
 def main() -> None:
-    counts = asyncio.run(_record_all())
+    parser = argparse.ArgumentParser(description="Record golden Node HTTP fixtures against VERIFY_DATABASE_URL.")
+    parser.add_argument(
+        "--only",
+        help="Comma-separated fixture group names to re-record while preserving other existing fixtures.",
+        default="",
+    )
+    args = parser.parse_args()
+    only = {part.strip() for part in args.only.split(",") if part.strip()} or None
+    counts = asyncio.run(_record_all(only_groups=only))
     total = sum(counts.values())
     print(f"Recorded {total} fixtures across {len(counts)} route groups:")
     for group, count in counts.items():
