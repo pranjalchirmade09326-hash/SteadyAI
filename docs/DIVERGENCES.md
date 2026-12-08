@@ -10,6 +10,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Python matches both the native `NotificationType.COACH_FEEDBACK` enum column and legacy `payload->>'type' = 'COACH_FEEDBACK'` rows on dispatched coach notifications.
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
   Creates a personal `Workspace` and `WorkspaceMember(MEMBER)` on first Google login, embeds `role` and `workspaceId` in the issued JWT, accepts both web `{ code, redirectUri }` and Android `{ idToken }`, enforces `aud == GOOGLE_CLIENT_ID`, and requires `email_verified` to be boolean `True` or string `"true"`.
+
+  Android Google sign-in sends `{idToken}`; only the FastAPI `/auth/google/callback` accepts it. The legacy Node route accepts only `{code, redirectUri}`; before this change Android called a non-existent endpoint, so the flow was already broken on the legacy backend.
 - **9. Gemini API key sent in header (`app/services/nutrition_ai.py`):**
   Python sends `x-goog-api-key` in request headers to `generativelanguage.googleapis.com` instead of placing `?key=...` in the URL query string (avoiding key leakage in HTTP/proxy logs).
 - **10. Phase 0/Phase 3 security and RBAC enforcement:**
