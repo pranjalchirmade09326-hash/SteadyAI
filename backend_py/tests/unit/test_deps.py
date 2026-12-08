@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_engine
-from app.core.deps import CurrentUser, authenticate, optional_auth, require_role
+from app.core.deps import CurrentUser, authenticate, optional_auth, require_assigned_coach, require_role
 from app.core.security import sign_jwt
 
 
@@ -123,3 +123,48 @@ async def test_resolve_user_workspace_rejects_invalid_uuid() -> None:
     with pytest.raises(ValueError, match="badly formed hexadecimal UUID string"):
         await resolve_user_workspace(session, "not-a-uuid")
     session.scalar.assert_not_called()
+
+
+def test_require_assigned_coach_unit_guards(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.errors import register_exception_handlers
+
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("ALLOW_DEV_AUTH", "false")
+    monkeypatch.setenv("JWT_SECRET", "v" * 32)
+    get_settings.cache_clear()
+
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.get("/no-param")
+    async def no_param(user: Annotated[CurrentUser, Depends(require_assigned_coach("id"))]) -> dict[str, str]:
+        return {"userId": user.user_id}
+
+    @app.get("/members/{id}/reports")
+    async def member_reports(user: Annotated[CurrentUser, Depends(require_assigned_coach("id"))]) -> dict[str, str]:
+        return {"userId": user.user_id}
+
+    client = TestClient(app)
+    coach_tok = sign_jwt("00000000-0000-4000-8000-000000000001", role="COACH")
+    member_tok = sign_jwt("00000000-0000-4000-8000-000000000002", role="MEMBER")
+    admin_tok = sign_jwt("00000000-0000-4000-8000-000000000003", role="ADMIN")
+
+    r_missing = client.get("/no-param", headers={"Authorization": f"Bearer {coach_tok}"})
+    assert r_missing.status_code == 400
+    assert "Missing required route parameter: id" in r_missing.json()["message"]
+
+    r_member = client.get(
+        "/members/00000000-0000-4000-8000-000000000009/reports",
+        headers={"Authorization": f"Bearer {member_tok}"},
+    )
+    assert r_member.status_code == 403
+
+    r_bad_uuid = client.get("/members/not-a-uuid/reports", headers={"Authorization": f"Bearer {coach_tok}"})
+    assert r_bad_uuid.status_code == 403
+    assert r_bad_uuid.json()["message"] == "Member not assigned to this coach"
+
+    r_admin = client.get(
+        "/members/not-a-uuid/reports",
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert r_admin.status_code == 200

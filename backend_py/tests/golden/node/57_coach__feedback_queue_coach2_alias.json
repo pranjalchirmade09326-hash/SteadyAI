@@ -30,6 +30,8 @@
     ]
   },
   "recordedUtcDate": "2026-12-08",
-  "dateSensitive": false,
-  "dateSensitiveFields": []
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "workoutSummary"
+  ]
 }

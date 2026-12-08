@@ -179,9 +179,21 @@ def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
     return value
 
 
+def _shift_embedded_dates(value: str, delta_days: int) -> str:
+    if delta_days == 0:
+        return value
+    return re.sub(
+        r"\b(\d{4}-\d{2}-\d{2})\b",
+        lambda match: (dt.date.fromisoformat(match.group(1)) + dt.timedelta(days=delta_days)).isoformat(),
+        value,
+    )
+
+
 def _normalize_date_sensitive_value(value: Any, delta_days: int, *, date_only_cmp: bool = False) -> Any:
     if isinstance(value, str):
         shifted = _shift_iso_or_date_str(value, delta_days)
+        if shifted == value and delta_days != 0:
+            shifted = _shift_embedded_dates(value, delta_days)
         if date_only_cmp and _ISO_TS_RE.match(shifted):
             return shifted[:10]
         return shifted

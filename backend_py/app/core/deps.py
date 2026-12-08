@@ -187,3 +187,77 @@ def require_role(*roles: str) -> Callable[[CurrentUser], Coroutine[Any, Any, Cur
         return user
 
     return _role_dependency
+
+
+def require_assigned_coach(
+    param_name: str = "id",
+) -> Callable[[Request, CurrentUser], Coroutine[Any, Any, CurrentUser]]:
+    """Dependency verifying that the caller is an ADMIN or COACH with an ACTIVE CoachAssignment for path member."""
+
+    async def _assigned_coach_dependency(
+        request: Request,
+        user: Annotated[CurrentUser, Depends(authenticate)],
+    ) -> CurrentUser:
+        from sqlalchemy import select
+
+        from app.core.db import get_session_factory
+        from app.models.enums import CoachAssignmentStatus
+        from app.models.user import CoachAssignment
+
+        member_id = request.path_params.get(param_name)
+        if not isinstance(member_id, str) or not member_id:
+            raise HTTPException(
+                status_code=400,
+                detail={"error": "Bad Request", "message": f"Missing required route parameter: {param_name}"},
+            )
+
+        role = user.role
+        if not role:
+            try:
+                uuid.UUID(user.user_id)
+            except ValueError as exc:
+                raise HTTPException(status_code=401, detail={"error": "Invalid user identity"}) from exc
+
+            factory = get_session_factory()
+            async with factory() as session:
+                _, resolved_role = await resolve_user_workspace(session, user.user_id)
+            role = resolved_role
+
+        if role == "ADMIN":
+            return user
+
+        if role != "COACH":
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "Forbidden", "message": "Insufficient role permissions"},
+            )
+
+        try:
+            coach_uuid = uuid.UUID(user.user_id)
+            member_uuid = uuid.UUID(member_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "Forbidden", "message": "Member not assigned to this coach"},
+            ) from exc
+
+        factory = get_session_factory()
+        async with factory() as session:
+            assignment = await session.scalar(
+                select(CoachAssignment.id)
+                .where(
+                    CoachAssignment.coach_id == coach_uuid,
+                    CoachAssignment.member_id == member_uuid,
+                    CoachAssignment.status == CoachAssignmentStatus.ACTIVE,
+                )
+                .limit(1)
+            )
+        if assignment is None:
+            raise HTTPException(
+                status_code=403,
+                detail={"error": "Forbidden", "message": "Member not assigned to this coach"},
+            )
+
+        return user
+
+    return _assigned_coach_dependency

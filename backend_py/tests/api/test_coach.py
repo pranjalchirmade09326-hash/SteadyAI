@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+import os
+import uuid
+from collections.abc import AsyncIterator
+from datetime import timedelta
+from typing import Any
+
+import httpx
+import pytest
+import pytest_asyncio
+from sqlalchemy import delete
+
+from app.core.config import Settings, get_settings
+from app.core.db import dispose_engine, get_session_factory
+from app.core.security import sign_jwt
+from app.core.timeutil import utc_day_start, utc_now
+from app.main import create_app
+from app.models.challenge import Challenge, ChallengeCheckIn, ChallengeParticipation, CommunityGroup
+from app.models.enums import (
+    ChallengeStatus,
+    CoachAssignmentStatus,
+    CoachFeedbackStatus,
+    DailyParticipationStatus,
+    ParticipationStatus,
+    UserRole,
+)
+from app.models.store import CoachFeedbackRequest, Product, Purchase
+from app.models.user import CoachAssignment, User
+
+TEST_DB_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+TEST_JWT_SECRET = "phase5-coach-test-secret-0123456789"
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def coach_db_env() -> AsyncIterator[None]:
+    if not TEST_DB_URL:
+        yield
+        return
+
+    old_env = {k: os.environ.get(k) for k in ("APP_ENV", "DATABASE_URL", "JWT_SECRET", "ALLOW_DEV_AUTH")}
+    os.environ["APP_ENV"] = "test"
+    os.environ["DATABASE_URL"] = TEST_DB_URL
+    os.environ["JWT_SECRET"] = TEST_JWT_SECRET
+    os.environ["ALLOW_DEV_AUTH"] = "false"
+    get_settings.cache_clear()
+    await dispose_engine()
+    try:
+        yield
+    finally:
+        await dispose_engine()
+        for key, prev in old_env.items():
+            if prev is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = prev
+        get_settings.cache_clear()
+
+
+def _make_app() -> Any:
+    return create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="test",
+            DATABASE_URL=TEST_DB_URL,
+            JWT_SECRET=TEST_JWT_SECRET,
+            ALLOW_DEV_AUTH=False,
+        )
+    )
+
+
+async def _cleanup_coach_fixture_rows(
+    user_ids: list[uuid.UUID],
+    group_ids: list[uuid.UUID],
+    product_ids: list[uuid.UUID],
+) -> None:
+    factory = get_session_factory()
+    async with factory() as session:
+        if user_ids:
+            await session.execute(delete(CoachFeedbackRequest).where(CoachFeedbackRequest.user_id.in_(user_ids)))
+            await session.execute(delete(Purchase).where(Purchase.buyer_id.in_(user_ids)))
+            await session.execute(
+                delete(CoachAssignment).where(
+                    CoachAssignment.coach_id.in_(user_ids) | CoachAssignment.member_id.in_(user_ids)
+                )
+            )
+            await session.execute(
+                delete(ChallengeParticipation).where(ChallengeParticipation.user_id.in_(user_ids))
+            )
+        if group_ids:
+            await session.execute(delete(Challenge).where(Challenge.group_id.in_(group_ids)))
+            await session.execute(delete(CommunityGroup).where(CommunityGroup.id.in_(group_ids)))
+        if product_ids:
+            await session.execute(delete(Product).where(Product.id.in_(product_ids)))
+        if user_ids:
+            await session.execute(delete(User).where(User.id.in_(user_ids)))
+        await session.commit()
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping coach DB tests")
+async def test_coach_roster_and_review_queues_and_rbac(coach_db_env: None) -> None:
+    del coach_db_env
+    tag = uuid.uuid4().hex[:8]
+    coach_id = uuid.uuid4()
+    member_active_id = uuid.uuid4()
+    member_risk_id = uuid.uuid4()
+    admin_id = uuid.uuid4()
+    group_id = uuid.uuid4()
+    challenge_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+    now = utc_now()
+    today = utc_day_start(now)
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=coach_id,
+                    email=f"coach-{tag}@example.com",
+                    username=f"coach_{tag}",
+                    display_name="Coach Alpha",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=member_active_id,
+                    email=f"m1-{tag}@example.com",
+                    username=f"m1_{tag}",
+                    display_name="Alice Wonder",
+                    role=UserRole.MEMBER,
+                    primary_goal="Build strength",
+                ),
+                User(
+                    id=member_risk_id,
+                    email=f"m2-{tag}@example.com",
+                    username=f"m2_{tag}",
+                    display_name="Bob Risk",
+                    role=UserRole.MEMBER,
+                    primary_goal="Consistency",
+                ),
+                User(
+                    id=admin_id,
+                    email=f"admin-{tag}@example.com",
+                    username=f"admin_{tag}",
+                    display_name="Admin User",
+                    role=UserRole.ADMIN,
+                ),
+                CommunityGroup(id=group_id, name=f"Group {tag}", owner_id=coach_id),
+                Challenge(
+                    id=challenge_id,
+                    group_id=group_id,
+                    creator_id=coach_id,
+                    title="30-Day Consistency",
+                    status=ChallengeStatus.ACTIVE,
+                ),
+                Product(
+                    id=product_id,
+                    creator_id=coach_id,
+                    name="Coach Check-in Pack",
+                    price_cents=1500,
+                    is_active=True,
+                ),
+            ]
+        )
+        await session.flush()
+
+        p1 = ChallengeParticipation(
+            id=uuid.uuid4(),
+            challenge_id=challenge_id,
+            user_id=member_active_id,
+            status=ParticipationStatus.JOINED,
+        )
+        p2 = ChallengeParticipation(
+            id=uuid.uuid4(),
+            challenge_id=challenge_id,
+            user_id=member_risk_id,
+            status=ParticipationStatus.JOINED,
+        )
+        session.add_all([p1, p2])
+        await session.flush()
+
+        session.add_all(
+            [
+                CoachAssignment(
+                    id=uuid.uuid4(),
+                    coach_id=coach_id,
+                    member_id=member_active_id,
+                    status=CoachAssignmentStatus.ACTIVE,
+                    assigned_at=now - timedelta(days=3),
+                ),
+                CoachAssignment(
+                    id=uuid.uuid4(),
+                    coach_id=coach_id,
+                    member_id=member_risk_id,
+                    status=CoachAssignmentStatus.ACTIVE,
+                    assigned_at=now - timedelta(days=2),
+                ),
+                ChallengeCheckIn(
+                    id=uuid.uuid4(),
+                    challenge_id=challenge_id,
+                    participation_id=p1.id,
+                    check_in_date=today,
+                    participation_status=DailyParticipationStatus.COMPLETED,
+                ),
+                ChallengeCheckIn(
+                    id=uuid.uuid4(),
+                    challenge_id=challenge_id,
+                    participation_id=p2.id,
+                    check_in_date=today - timedelta(days=5),
+                    participation_status=DailyParticipationStatus.SKIPPED,
+                ),
+                CoachFeedbackRequest(
+                    id=uuid.uuid4(),
+                    user_id=member_active_id,
+                    product_id=product_id,
+                    topic="Squat form check",
+                    context="Lower back rounding",
+                    preferred_outcome="Cueing adjustments",
+                    status=CoachFeedbackStatus.REQUESTED,
+                ),
+            ]
+        )
+        await session.commit()
+
+    try:
+        app = _make_app()
+        member_tok = sign_jwt(str(member_active_id), role="MEMBER", secret=TEST_JWT_SECRET)
+        coach_tok = sign_jwt(str(coach_id), role="COACH", secret=TEST_JWT_SECRET)
+        admin_tok = sign_jwt(str(admin_id), role="ADMIN", secret=TEST_JWT_SECRET)
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            for path in ("/api/coach/roster", "/api/coach/review-queue", "/api/coach/feedback-queue"):
+                forbidden = await client.get(path, headers={"Authorization": f"Bearer {member_tok}"})
+                assert forbidden.status_code == 403
+
+            roster_resp = await client.get("/api/coach/roster", headers={"Authorization": f"Bearer {coach_tok}"})
+            assert roster_resp.status_code == 200
+            roster_data = roster_resp.json()
+            assert roster_data["totalAssigned"] == 2
+            assert roster_data["members"][0]["currentStreak"] == 1
+            assert roster_data["members"][0]["pendingFeedbackCount"] == 1
+            assert roster_data["members"][1]["adherenceRate"] == 0
+
+            admin_resp = await client.get("/api/coach/roster", headers={"Authorization": f"Bearer {admin_tok}"})
+            assert admin_resp.status_code == 200
+            assert admin_resp.json()["totalAssigned"] == 0
+
+            queue_resp = await client.get("/api/coach/review-queue", headers={"Authorization": f"Bearer {coach_tok}"})
+            alias_resp = await client.get(
+                "/api/coach/feedback-queue", headers={"Authorization": f"Bearer {coach_tok}"}
+            )
+            assert queue_resp.status_code == 200
+            assert alias_resp.json() == queue_resp.json()
+            queue = queue_resp.json()["queue"]
+            assert len(queue) == 2
+            assert queue[0]["category"] == "FORM_CHECK"
+            assert queue[0]["avatarInitials"] == "AW"
+            assert queue[1]["id"] == f"inactivity-risk-{member_risk_id}"
+            assert queue[1]["category"] == "MISSED_LOGS"
+    finally:
+        await _cleanup_coach_fixture_rows(
+            [coach_id, member_active_id, member_risk_id, admin_id],
+            [group_id],
+            [product_id],
+        )
