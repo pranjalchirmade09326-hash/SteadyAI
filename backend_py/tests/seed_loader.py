@@ -6,6 +6,8 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core import timeutil
+
 ANCHOR_UTC_DATE = dt.date(2026, 12, 7)
 SEED_SQL_PATH = Path(__file__).resolve().parent / "seed.sql"
 
@@ -117,7 +119,7 @@ async def shift_seed_dates_to_date(conn: AsyncConnection, target_utc_date: dt.da
 
 async def reset_and_load_seed(conn: AsyncConnection, target_utc_date: dt.date | None = None) -> dt.date:
     """Truncate domain tables, load backend_py/tests/seed.sql, and shift relative to UTC today."""
-    resolved_date = target_utc_date or dt.datetime.now(dt.UTC).date()
+    resolved_date = target_utc_date or timeutil.utc_now().date()
     await clear_domain_tables(conn)
     for stmt in _split_sql_statements(SEED_SQL_PATH.read_text(encoding="utf-8")):
         await conn.exec_driver_sql(stmt)

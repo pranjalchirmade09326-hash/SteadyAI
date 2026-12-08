@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
 
+from app.core.timeutil import utc_now
 from app.schemas.workouts import TodayWorkoutItemSchema, WorkoutSessionSummaryRequest
 
 
@@ -44,7 +44,7 @@ def test_workout_rpe_rating_preserves_exact_type(
         total_exercises=4,
         feedback=req.feedback,
         rpe_rating=req.rpe_rating,
-        started_at=datetime.now(UTC),
+        started_at=utc_now(),
     )
     dumped = item.model_dump(by_alias=True, mode="json")
     assert dumped["rpeRating"] == expected_val
