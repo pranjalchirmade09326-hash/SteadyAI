@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
-from app.core.deps import CurrentUser, authenticate, optional_auth
+from app.core.deps import CurrentUser, authenticate
 from app.core.errors import AppError
 from app.schemas.workouts import (
     ExerciseMediaResponse,
@@ -76,7 +76,7 @@ async def get_workout_history_route(
 @router.get("/exercise-media", response_model=list[ExerciseMediaResponse], response_model_by_alias=True)
 async def list_exercise_media_route(
     session: Annotated[AsyncSession, Depends(get_db)],
-    _current_user: Annotated[CurrentUser | None, Depends(optional_auth)],
+    _current_user: Annotated[CurrentUser, Depends(authenticate)],
 ) -> list[ExerciseMediaResponse]:
     return await list_exercise_media_catalog(session)
 

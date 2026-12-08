@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
-from app.core.deps import CurrentUser, authenticate, optional_auth
+from app.core.deps import CurrentUser, authenticate
 from app.schemas.common import HealthStatusResponse
 from app.schemas.health import (
     ConnectSummaryRequest,
@@ -60,7 +60,5 @@ async def get_health_vitals_summary(
     response_model=HealthRecordTypesResponse,
     response_model_by_alias=True,
 )
-async def get_health_connect_record_types(
-    _current_user: Annotated[CurrentUser | None, Depends(optional_auth)],
-) -> HealthRecordTypesResponse:
+async def get_health_connect_record_types() -> HealthRecordTypesResponse:
     return list_health_record_types()

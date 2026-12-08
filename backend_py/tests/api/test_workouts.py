@@ -215,3 +215,20 @@ async def test_workouts_preferences_dedup_rbac_and_f21_streak(workouts_db_env: N
             assert second_json["recordId"] == first_json["recordId"]
     finally:
         await _cleanup_users([user_id, other_id])
+
+
+@pytest.mark.asyncio
+async def test_exercise_media_requires_authentication() -> None:
+    app = create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="test",
+            DATABASE_URL="postgresql://u:p@localhost:5432/unused",
+            JWT_SECRET=TEST_JWT_SECRET,
+            ALLOW_DEV_AUTH=False,
+        )
+    )
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+        resp = await client.get("/api/workouts/exercise-media")
+    assert resp.status_code == 401
+    assert resp.json() == {"error": "Missing Bearer token"}
