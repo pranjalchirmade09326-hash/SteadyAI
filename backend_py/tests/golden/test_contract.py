@@ -86,9 +86,19 @@ _WALL_CLOCK_PATHS = frozenset(
         ("POST /api/nutrition/ingest", "consumedAt"),
         ("POST /api/member/water", "logged.loggedAt"),
         ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
+        ("POST /api/store/coach-feedback", "purchase.purchasedAt"),
     }
 )
-_DYNAMIC_UUID_KEYS = frozenset({"recordId", "connectionId", "syncBatchId", "assignedCommunityGroupId", "assignedChallengeId"})
+_DYNAMIC_UUID_KEYS = frozenset(
+    {
+        "recordId",
+        "connectionId",
+        "syncBatchId",
+        "assignedCommunityGroupId",
+        "assignedChallengeId",
+        "purchaseId",
+    }
+)
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
 
 
