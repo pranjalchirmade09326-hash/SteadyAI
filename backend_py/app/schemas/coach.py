@@ -40,3 +40,40 @@ class CoachReviewQueueItemSchema(CamelModel):
 class CoachReviewQueueResponse(CamelModel):
     queue: list[CoachReviewQueueItemSchema]
     total: int
+
+
+class CoachFeedbackPostRequest(CamelModel):
+    feedback_request_id: str | None = None
+    member_id: str | None = None
+    reply: str | None = None
+    feedback_text: str | None = None
+    calorie_adjustment_kcal: int | None = None
+
+
+class UpdatedCoachFeedbackRequestSchema(CamelModel):
+    id: str
+    user_id: str
+    product_id: str
+    purchase_id: str | None = None
+    topic: str
+    context: str | None = None
+    preferred_outcome: str | None = None
+    status: str
+    coach_reply: str | None = None
+    responded_at: JsDatetime | None = None
+    created_at: JsDatetime
+    updated_at: JsDatetime
+
+
+class CoachFeedbackPostResponse(CamelModel):
+    success: bool
+    message: str
+    updated_request: UpdatedCoachFeedbackRequestSchema
+    notification_dispatched: bool
+
+
+class CoachFeedbackPostInactivityResponse(CamelModel):
+    success: bool
+    message: str
+    notification_dispatched: bool
+

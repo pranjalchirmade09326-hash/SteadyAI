@@ -85,6 +85,7 @@ _WALL_CLOCK_PATHS = frozenset(
         ("POST /api/community/daily-summary", "summary.window.to"),
         ("POST /api/nutrition/ingest", "consumedAt"),
         ("POST /api/member/water", "logged.loggedAt"),
+        ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
     }
 )
 _DYNAMIC_UUID_KEYS = frozenset({"recordId", "connectionId", "syncBatchId", "assignedCommunityGroupId", "assignedChallengeId"})

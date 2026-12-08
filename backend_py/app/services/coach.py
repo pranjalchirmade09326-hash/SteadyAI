@@ -7,20 +7,29 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import timeutil
+from app.core.errors import AppError
 from app.core.timeutil import current_streak, day_key
 from app.models.challenge import ChallengeCheckIn, ChallengeParticipation
 from app.models.enums import (
     CoachAssignmentStatus,
     CoachFeedbackStatus,
     DailyParticipationStatus,
+    NotificationDeliveryStatus,
+    NotificationType,
 )
+from app.models.notification import NotificationDispatchLog
+from app.models.nutrition import UserNutritionGoal
 from app.models.store import CoachFeedbackRequest
 from app.models.user import CoachAssignment, User
 from app.schemas.coach import (
+    CoachFeedbackPostInactivityResponse,
+    CoachFeedbackPostRequest,
+    CoachFeedbackPostResponse,
     CoachReviewQueueItemSchema,
     CoachReviewQueueResponse,
     CoachRosterMemberSchema,
     CoachRosterResponse,
+    UpdatedCoachFeedbackRequestSchema,
 )
 
 
@@ -246,3 +255,153 @@ async def get_coach_review_queue(
         )
 
     return CoachReviewQueueResponse(queue=queue, total=len(queue))
+
+
+async def submit_coach_feedback(
+    session: AsyncSession,
+    *,
+    coach_id: uuid.UUID,
+    caller_role: str,
+    payload: CoachFeedbackPostRequest,
+) -> CoachFeedbackPostResponse | CoachFeedbackPostInactivityResponse:
+    """Persist coach reply, optional calorie target adjustment, and notification in one transaction."""
+    req_id_raw = (payload.feedback_request_id or "").strip()
+    member_id_raw = (payload.member_id or "").strip()
+    if not req_id_raw and not member_id_raw:
+        raise AppError(400, "feedbackRequestId or memberId is required", "Must provide either feedbackRequestId or memberId")
+
+    if payload.reply is not None and not payload.reply.strip():
+        raise AppError(400, "Bad Request", "Reply cannot be empty")
+    if payload.feedback_text is not None and not payload.feedback_text.strip():
+        raise AppError(400, "Bad Request", "Feedback text cannot be empty")
+
+    final_reply: str | None = None
+    if payload.reply is not None and payload.reply.strip():
+        final_reply = payload.reply.strip()
+    elif payload.feedback_text is not None and payload.feedback_text.strip():
+        final_reply = payload.feedback_text.strip()
+
+    feedback_req: CoachFeedbackRequest | None = None
+    target_member_id: uuid.UUID | None = None
+
+    if req_id_raw.startswith("inactivity-risk-"):
+        suffix = req_id_raw[len("inactivity-risk-") :]
+        try:
+            target_member_id = uuid.UUID(suffix)
+        except ValueError as exc:
+            raise AppError(404, "Not Found", "Feedback request not found") from exc
+    elif req_id_raw:
+        try:
+            req_uuid = uuid.UUID(req_id_raw)
+        except ValueError as exc:
+            raise AppError(404, "Not Found", "Feedback request not found") from exc
+        feedback_req = await session.scalar(
+            select(CoachFeedbackRequest).where(CoachFeedbackRequest.id == req_uuid).limit(1)
+        )
+        if feedback_req is None:
+            raise AppError(404, "Not Found", "Feedback request not found")
+        target_member_id = feedback_req.user_id
+
+    if target_member_id is None:
+        try:
+            target_member_id = uuid.UUID(member_id_raw)
+        except ValueError as exc:
+            raise AppError(400, "Bad Request", "Invalid memberId") from exc
+
+    if caller_role != "ADMIN":
+        assigned = await session.scalar(
+            select(CoachAssignment.id)
+            .where(
+                CoachAssignment.coach_id == coach_id,
+                CoachAssignment.member_id == target_member_id,
+                CoachAssignment.status == CoachAssignmentStatus.ACTIVE,
+            )
+            .limit(1)
+        )
+        if assigned is None:
+            raise AppError(403, "Forbidden", "Member not assigned to this coach")
+
+    member = await session.scalar(select(User).where(User.id == target_member_id).limit(1))
+    if member is None:
+        raise AppError(404, "Not Found", "Member not found")
+
+    now = timeutil.utc_now()
+
+    if feedback_req is not None:
+        feedback_req.status = CoachFeedbackStatus.RESPONDED
+        if final_reply is not None:
+            feedback_req.coach_reply = final_reply
+        feedback_req.responded_at = now
+        feedback_req.updated_at = now
+
+    if payload.calorie_adjustment_kcal is not None and payload.calorie_adjustment_kcal != 0:
+        goal = await session.scalar(
+            select(UserNutritionGoal).where(UserNutritionGoal.user_id == target_member_id).limit(1)
+        )
+        base_target = goal.daily_calorie_target if goal is not None else 2000
+        adjusted = max(1000, min(6000, base_target + payload.calorie_adjustment_kcal))
+        if goal is not None:
+            goal.daily_calorie_target = adjusted
+            goal.updated_at = now
+        else:
+            session.add(
+                UserNutritionGoal(
+                    id=uuid.uuid4(),
+                    user_id=target_member_id,
+                    daily_calorie_target=adjusted,
+                )
+            )
+
+    dedupe_ms = int(now.timestamp() * 1000)
+    notification_payload: dict[str, object] = {
+        "type": "COACH_FEEDBACK",
+        "category": derive_review_category(feedback_req.topic) if feedback_req is not None else "MISSED_LOGS",
+        "message": final_reply or "Coach updated your daily nutrition targets.",
+        "coachId": str(coach_id),
+        "feedbackRequestId": str(feedback_req.id) if feedback_req is not None else (req_id_raw or None),
+        "replyPreview": final_reply[:160] if final_reply is not None else None,
+        "calorieAdjustmentKcal": payload.calorie_adjustment_kcal or 0,
+    }
+    session.add(
+        NotificationDispatchLog(
+            id=uuid.uuid4(),
+            user_id=target_member_id,
+            type=NotificationType.COACH_FEEDBACK,
+            status=NotificationDeliveryStatus.SENT,
+            channel="IN_APP",
+            scheduled_at_utc=now,
+            dispatched_at_utc=now,
+            dedupe_key=f"coach-feedback-{coach_id}-{target_member_id}-{dedupe_ms}",
+            payload=notification_payload,
+        )
+    )
+
+    await session.commit()
+    if feedback_req is not None:
+        await session.refresh(feedback_req)
+        updated_schema = UpdatedCoachFeedbackRequestSchema(
+            id=str(feedback_req.id),
+            user_id=str(feedback_req.user_id),
+            product_id=str(feedback_req.product_id),
+            purchase_id=str(feedback_req.purchase_id) if feedback_req.purchase_id is not None else None,
+            topic=feedback_req.topic,
+            context=feedback_req.context,
+            preferred_outcome=feedback_req.preferred_outcome,
+            status=feedback_req.status.value,
+            coach_reply=feedback_req.coach_reply,
+            responded_at=feedback_req.responded_at,
+            created_at=feedback_req.created_at,
+            updated_at=feedback_req.updated_at,
+        )
+        return CoachFeedbackPostResponse(
+            success=True,
+            message="Feedback dispatched successfully",
+            updated_request=updated_schema,
+            notification_dispatched=True,
+        )
+
+    return CoachFeedbackPostInactivityResponse(
+        success=True,
+        message="Member feedback saved successfully",
+        notification_dispatched=True,
+    )

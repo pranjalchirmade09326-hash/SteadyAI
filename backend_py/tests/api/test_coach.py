@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
@@ -22,9 +22,12 @@ from app.models.enums import (
     CoachAssignmentStatus,
     CoachFeedbackStatus,
     DailyParticipationStatus,
+    NotificationType,
     ParticipationStatus,
     UserRole,
 )
+from app.models.notification import NotificationDispatchLog
+from app.models.nutrition import UserNutritionGoal
 from app.models.store import CoachFeedbackRequest, Product, Purchase
 from app.models.user import CoachAssignment, User
 
@@ -77,6 +80,8 @@ async def _cleanup_coach_fixture_rows(
     factory = get_session_factory()
     async with factory() as session:
         if user_ids:
+            await session.execute(delete(NotificationDispatchLog).where(NotificationDispatchLog.user_id.in_(user_ids)))
+            await session.execute(delete(UserNutritionGoal).where(UserNutritionGoal.user_id.in_(user_ids)))
             await session.execute(delete(CoachFeedbackRequest).where(CoachFeedbackRequest.user_id.in_(user_ids)))
             await session.execute(delete(Purchase).where(Purchase.buyer_id.in_(user_ids)))
             await session.execute(
@@ -264,3 +269,145 @@ async def test_coach_roster_and_review_queues_and_rbac(coach_db_env: None) -> No
             [group_id],
             [product_id],
         )
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping coach DB tests")
+async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env: None) -> None:
+    del coach_db_env
+    tag = uuid.uuid4().hex[:8]
+    coach_id = uuid.uuid4()
+    other_coach_id = uuid.uuid4()
+    member_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+    req_id = uuid.uuid4()
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=coach_id,
+                    email=f"c1-{tag}@example.com",
+                    username=f"c1_{tag}",
+                    display_name="Coach One",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=other_coach_id,
+                    email=f"c2-{tag}@example.com",
+                    username=f"c2_{tag}",
+                    display_name="Coach Two",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=member_id,
+                    email=f"m-{tag}@example.com",
+                    username=f"m_{tag}",
+                    display_name="Member Target",
+                    role=UserRole.MEMBER,
+                ),
+                Product(
+                    id=product_id,
+                    creator_id=coach_id,
+                    name="Macro Coach Check",
+                    price_cents=1200,
+                    is_active=True,
+                ),
+            ]
+        )
+        await session.flush()
+        session.add_all(
+            [
+                CoachAssignment(
+                    id=uuid.uuid4(),
+                    coach_id=coach_id,
+                    member_id=member_id,
+                    status=CoachAssignmentStatus.ACTIVE,
+                ),
+                UserNutritionGoal(id=uuid.uuid4(), user_id=member_id, daily_calorie_target=1200),
+                CoachFeedbackRequest(
+                    id=req_id,
+                    user_id=member_id,
+                    product_id=product_id,
+                    topic="Calorie check",
+                    status=CoachFeedbackStatus.REQUESTED,
+                ),
+            ]
+        )
+        await session.commit()
+
+    try:
+        app = _make_app()
+        coach_tok = sign_jwt(str(coach_id), role="COACH", secret=TEST_JWT_SECRET)
+        other_coach_tok = sign_jwt(str(other_coach_id), role="COACH", secret=TEST_JWT_SECRET)
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            bad_missing = await client.post(
+                "/api/coach/feedback",
+                json={"reply": "Good work"},
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert bad_missing.status_code == 400
+
+            bad_empty_reply = await client.post(
+                "/api/coach/feedback",
+                json={"feedbackRequestId": str(req_id), "reply": "   "},
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert bad_empty_reply.status_code == 400
+
+            forbidden_coach = await client.post(
+                "/api/coach/feedback",
+                json={"feedbackRequestId": str(req_id), "reply": "Unauthorized"},
+                headers={"Authorization": f"Bearer {other_coach_tok}"},
+            )
+            assert forbidden_coach.status_code == 403
+
+            ok_req = await client.post(
+                "/api/coach/feedback",
+                json={
+                    "feedbackRequestId": str(req_id),
+                    "reply": "Keep protein high",
+                    "calorieAdjustmentKcal": -500,
+                },
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert ok_req.status_code == 200
+            body = ok_req.json()
+            assert body["success"] is True
+            assert body["notificationDispatched"] is True
+            assert body["updatedRequest"]["status"] == "RESPONDED"
+            assert body["updatedRequest"]["coachReply"] == "Keep protein high"
+
+            ok_inactivity = await client.post(
+                "/api/coach/feedback",
+                json={
+                    "feedbackRequestId": f"inactivity-risk-{member_id}",
+                    "feedbackText": "Checking in on your streak!",
+                    "calorieAdjustmentKcal": 9000,
+                },
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert ok_inactivity.status_code == 200
+            assert "updatedRequest" not in ok_inactivity.json()
+
+        async with factory() as verify_session:
+            goal = await verify_session.scalar(
+                select(UserNutritionGoal).where(UserNutritionGoal.user_id == member_id)
+            )
+            assert goal is not None
+            # Clamped to min 1000 after -500 from 1200, then clamped to max 6000 after +9000
+            assert goal.daily_calorie_target == 6000
+
+            logs = (
+                await verify_session.scalars(
+                    select(NotificationDispatchLog).where(
+                        NotificationDispatchLog.user_id == member_id,
+                        NotificationDispatchLog.type == NotificationType.COACH_FEEDBACK,
+                    )
+                )
+            ).all()
+            assert len(logs) == 2
+    finally:
+        await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id], [], [product_id])
