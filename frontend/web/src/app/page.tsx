@@ -324,6 +324,11 @@ export default function MarketingLandingPage() {
   const currentWorkspace =
     roleWorkspaces.find((w) => w.id === selectedRoleTab) || roleWorkspaces[0];
 
+  const getProtectedHref = (targetPath: string) =>
+    process.env.NODE_ENV === 'production' && !isAuthenticated
+      ? `/sign-in?next=${encodeURIComponent(targetPath)}`
+      : targetPath;
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#fbf8f5] text-[#1d140d] transition-colors duration-200 dark:bg-[#120d09] dark:text-[#fff7ed]">
       {/* ========================================================
@@ -610,8 +615,10 @@ export default function MarketingLandingPage() {
                 onClick={() => {
                   if (process.env.NODE_ENV !== 'production') {
                     loginAsDemo(UserRole.MEMBER);
+                    window.location.href = '/dashboard';
+                  } else {
+                    window.location.href = isAuthenticated ? '/dashboard' : '/sign-in?next=%2Fdashboard';
                   }
-                  window.location.href = '/dashboard';
                 }}
                 className="min-h-11 inline-flex items-center justify-center rounded-full bg-[#f3c99f] px-8 py-4 text-sm font-bold text-[#1d140d] shadow-xl hover:bg-[#ffe2c4] transition active:scale-[0.98]"
               >
@@ -863,8 +870,10 @@ export default function MarketingLandingPage() {
                       onClick={() => {
                         if (process.env.NODE_ENV !== 'production') {
                           loginAsDemo(UserRole.MEMBER);
+                          window.location.href = '/dashboard';
+                        } else {
+                          window.location.href = isAuthenticated ? '/dashboard' : '/sign-in?next=%2Fdashboard';
                         }
-                        window.location.href = '/dashboard';
                       }}
                       className="rounded-full bg-[#1d140d] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md hover:bg-[#38271e] transition active:scale-[0.98] dark:bg-[#f3c99f] dark:text-[#1d140d]"
                     >
@@ -872,7 +881,7 @@ export default function MarketingLandingPage() {
                     </button>
                   ) : (
                     <Link
-                      href={currentWorkspace.path}
+                      href={getProtectedHref(currentWorkspace.path)}
                       className="rounded-full bg-[#1d140d] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md hover:bg-[#38271e] transition active:scale-[0.98] dark:bg-[#f3c99f] dark:text-[#1d140d]"
                     >
                       Explore {currentWorkspace.title} →
@@ -981,7 +990,7 @@ export default function MarketingLandingPage() {
                 <p className="mt-2.5 text-sm leading-relaxed text-[#5f5145] dark:text-[#c4b3a3]">{p.desc}</p>
                 <div className="mt-5 pt-4 border-t border-[#ead9ca]/60 dark:border-[#38271e]">
                   <Link
-                    href={p.link}
+                    href={getProtectedHref(p.link)}
                     className="text-xs font-bold text-[#c26a27] hover:text-[#1d140d] transition dark:text-[#f3c99f] dark:hover:text-white"
                   >
                     {p.linkText}
@@ -1018,7 +1027,7 @@ export default function MarketingLandingPage() {
 
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link
-                  href="/coach"
+                  href={getProtectedHref('/coach')}
                   className="rounded-full bg-[#f3c99f] text-[#1d140d] px-7 py-3 text-xs sm:text-sm font-bold shadow-lg hover:bg-[#ffe2c4] transition active:scale-[0.98]"
                 >
                   Explore Doctor / Coach Center →
@@ -1344,7 +1353,7 @@ export default function MarketingLandingPage() {
 
               <div className="mt-8">
                 <Link
-                  href="/coach"
+                  href={getProtectedHref('/coach')}
                   className="block w-full rounded-full border border-amber-400 bg-amber-500/10 py-3 text-center text-xs font-bold text-amber-900 hover:bg-amber-500/20 transition dark:text-amber-200"
                 >
                   Explore Coach Center
@@ -1468,17 +1477,17 @@ export default function MarketingLandingPage() {
               </h5>
               <ul className="mt-3 space-y-2">
                 <li>
-                  <Link href="/coach" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/coach')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     🩺 Doctor / Coach Center
                   </Link>
                 </li>
                 <li>
-                  <Link href="/dashboard" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/dashboard')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     🏃 Member Fitness Hub
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/admin')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     🛡️ Admin Operations
                   </Link>
                 </li>
@@ -1497,27 +1506,27 @@ export default function MarketingLandingPage() {
               </h5>
               <ul className="mt-3 space-y-2">
                 <li>
-                  <Link href="/nutrition" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/nutrition')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     Gemini Vision Food Scan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/workouts" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/workouts')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     Adaptive Workouts
                   </Link>
                 </li>
                 <li>
-                  <Link href="/ai-coach" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/ai-coach')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     24/7 AI Health Copilot
                   </Link>
                 </li>
                 <li>
-                  <Link href="/challenges" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/challenges')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     30-Day Challenges
                   </Link>
                 </li>
                 <li>
-                  <Link href="/reports" className="hover:text-[#1d140d] dark:hover:text-white transition">
+                  <Link href={getProtectedHref('/reports')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     Health Synthesis Reports
                   </Link>
                 </li>
