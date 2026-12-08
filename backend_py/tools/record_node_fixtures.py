@@ -790,6 +790,46 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
             await step("auth_401", "coach_roster_unauth_401", "GET", "/api/coach/roster")
             await step("auth_401", "store_my_feedback_unauth_401", "GET", "/api/store/coach-feedback/my")
 
+            # Group: workouts_rpe (5.7 - rpeRating string & numeric parity + unvalidated feedback parity)
+            recorded_date = await reset_db("workouts_rpe")
+            await step(
+                "workouts_rpe",
+                "post_rpe_string",
+                "POST",
+                "/api/workouts",
+                user_key="member_1",
+                date_sensitive_fields=["startedAt", "completedAt"],
+                body={
+                    "sessionId": "golden-rpe-string",
+                    "startedAt": f"{today_str}T18:00:00.000Z",
+                    "completedAt": f"{today_str}T18:22:00.000Z",
+                    "totalDurationMinutes": 22,
+                    "completedExercises": 4,
+                    "totalExercises": 4,
+                    "feedback": "TOO_HARD",
+                    "rpeRating": "Too Hard",
+                },
+            )
+            await step(
+                "workouts_rpe",
+                "post_rpe_numeric",
+                "POST",
+                "/api/workouts",
+                user_key="member_1",
+                date_sensitive_fields=["startedAt", "completedAt"],
+                body={
+                    "sessionId": "golden-rpe-numeric",
+                    "startedAt": f"{today_str}T19:00:00.000Z",
+                    "completedAt": f"{today_str}T19:28:00.000Z",
+                    "totalDurationMinutes": 28,
+                    "completedExercises": 5,
+                    "totalExercises": 5,
+                    "feedback": "CUSTOM_NOTE",
+                    "rpeRating": 7,
+                },
+            )
+            await step("workouts_rpe", "today_rpe_types", "GET", "/api/workouts/today", user_key="member_1")
+
         return counts
     finally:
         proc.terminate()

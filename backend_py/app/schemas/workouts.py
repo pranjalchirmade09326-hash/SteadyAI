@@ -3,11 +3,13 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, StrictFloat, StrictInt, StrictStr
 from pydantic.alias_generators import to_camel
 
 from app.models.enums import ExerciseMediaType
 from app.schemas.common import CamelModel, JsDatetime
+
+RpeRatingValue = StrictInt | StrictFloat | StrictStr
 
 
 class WorkoutPreferencesResponse(CamelModel):
@@ -40,7 +42,7 @@ class TodayWorkoutItemSchema(CamelModel):
     completed_exercises: int
     total_exercises: int
     feedback: str | None = None
-    rpe_rating: int | None = None
+    rpe_rating: RpeRatingValue | None = None
     started_at: JsDatetime
     completed_at: JsDatetime | None = None
 
@@ -88,7 +90,7 @@ class WorkoutSessionSummaryRequest(CamelModel):
     completed_exercises: int | None = None
     total_exercises: int | None = None
     feedback: str | None = None
-    rpe_rating: int | None = None
+    rpe_rating: RpeRatingValue | None = None
     started_at: str | None = None
     completed_at: str | None = None
     source_app: str | None = None

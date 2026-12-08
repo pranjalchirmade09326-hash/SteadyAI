@@ -36,7 +36,6 @@ WORKOUT_SESSION_PREFIX = "workout-session:"
 
 ALLOWED_IMPACT = frozenset({"LOW", "MEDIUM", "HIGH"})
 ALLOWED_EQUIPMENT = frozenset({"NONE", "HOME", "GYM"})
-ALLOWED_FEEDBACK = frozenset({"TOO_EASY", "JUST_RIGHT", "TOO_HARD"})
 
 
 def _clamp_duration(minutes: float | None) -> int:
@@ -296,6 +295,11 @@ async def get_today_workouts(session: AsyncSession, user_id: uuid.UUID) -> Today
         total_ex = meta.get("totalExercises")
         feedback = meta.get("feedback")
         rpe = meta.get("rpeRating")
+        rpe_value: int | float | str | None
+        if isinstance(rpe, str) or (isinstance(rpe, (int, float)) and not isinstance(rpe, bool)):
+            rpe_value = rpe
+        else:
+            rpe_value = None
 
         items.append(
             TodayWorkoutItemSchema(
@@ -306,7 +310,7 @@ async def get_today_workouts(session: AsyncSession, user_id: uuid.UUID) -> Today
                 completed_exercises=int(completed_ex) if isinstance(completed_ex, (int, float)) else 0,
                 total_exercises=int(total_ex) if isinstance(total_ex, (int, float)) else 0,
                 feedback=str(feedback) if isinstance(feedback, str) else None,
-                rpe_rating=int(rpe) if isinstance(rpe, (int, float)) and not isinstance(rpe, bool) else None,
+                rpe_rating=rpe_value,
                 started_at=row.start_time,
                 completed_at=row.end_time,
             )
@@ -444,6 +448,7 @@ async def log_workout_session_summary(
     *,
     user_id: uuid.UUID,
     payload: WorkoutSessionSummaryRequest,
+    default_source_app: str = DEFAULT_WIDGET_DEVICE_ID,
 ) -> WorkoutLogResponse | WorkoutDedupLogResponse:
     """Log or deduplicate a workout session in HealthRecord + HealthSyncBatch."""
     raw_duration = payload.total_duration_minutes if payload.total_duration_minutes is not None else payload.duration_minutes
@@ -451,15 +456,12 @@ async def log_workout_session_summary(
         raise AppError(400, "totalDurationMinutes must be a non-negative number")
     duration_minutes = max(0, round(raw_duration))
 
-    if payload.feedback is not None and payload.feedback not in ALLOWED_FEEDBACK:
-        raise AppError(400, "Invalid feedback value")
-
     explicit_start = _parse_optional_iso(payload.started_at, "startedAt")
     explicit_end = _parse_optional_iso(payload.completed_at, "completedAt")
 
     now = utcnow()
     device_install_id = (payload.device_install_id or "").strip() or DEFAULT_WIDGET_DEVICE_ID
-    source_app = (payload.source_app or "").strip() or DEFAULT_WIDGET_DEVICE_ID
+    source_app = (payload.source_app or "").strip() or default_source_app
     session_key = (payload.session_id or "").strip() or str(uuid.uuid4())
     external_record_id = f"{WORKOUT_SESSION_PREFIX}{session_key}"
     new_meta = _build_session_metadata(payload, duration_minutes)

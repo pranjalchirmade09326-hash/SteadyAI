@@ -97,6 +97,7 @@ async def log_workout_route(
         session,
         user_id=uuid.UUID(current_user.user_id),
         payload=body,
+        default_source_app="steadyai-workout-api",
     )
 
 

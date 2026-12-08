@@ -232,3 +232,81 @@ async def test_exercise_media_requires_authentication() -> None:
         resp = await client.get("/api/workouts/exercise-media")
     assert resp.status_code == 401
     assert resp.json() == {"error": "Missing Bearer token"}
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping workouts DB tests")
+async def test_workouts_rpe_types_arbitrary_feedback_and_default_source_app(workouts_db_env: None) -> None:
+    del workouts_db_env
+    tag = uuid.uuid4().hex[:8]
+    user_id = uuid.uuid4()
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(
+            User(id=user_id, email=f"rpe-{tag}@example.com", username=f"rpe_{tag}", display_name="RPE Tester")
+        )
+        await session.commit()
+
+    try:
+        app = _make_app()
+        token = sign_jwt(str(user_id), email=f"rpe-{tag}@example.com", role="MEMBER", secret=TEST_JWT_SECRET)
+        cases: list[tuple[str, dict[str, Any], int | float | str | None, str | None]] = [
+            (f"rpe-str-easy-{tag}", {"rpeRating": "Too Easy", "feedback": "TOO_EASY"}, "Too Easy", "TOO_EASY"),
+            (f"rpe-str-right-{tag}", {"rpeRating": "Just Right", "feedback": "JUST_RIGHT"}, "Just Right", "JUST_RIGHT"),
+            (f"rpe-str-hard-{tag}", {"rpeRating": "Too Hard", "feedback": "TOO_HARD"}, "Too Hard", "TOO_HARD"),
+            (f"rpe-int-7-{tag}", {"rpeRating": 7, "feedback": "Felt Steady Custom"}, 7, "Felt Steady Custom"),
+            (f"rpe-null-{tag}", {"rpeRating": None}, None, None),
+            (f"rpe-absent-{tag}", {}, None, None),
+        ]
+
+        recorded_ids: dict[str, uuid.UUID] = {}
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            for sid, extra, _exp_rpe, _exp_fb in cases:
+                body: dict[str, Any] = {
+                    "sessionId": sid,
+                    "totalDurationMinutes": 20,
+                    "completedExercises": 3,
+                    "totalExercises": 3,
+                    **extra,
+                }
+                resp = await client.post("/api/workouts", json=body, headers={"Authorization": f"Bearer {token}"})
+                assert resp.status_code == 200, resp.text
+                recorded_ids[sid] = uuid.UUID(resp.json()["recordId"])
+
+            ss_resp = await client.post(
+                "/api/workouts/session-summary",
+                json={
+                    "sessionId": f"ss-rpe-{tag}",
+                    "totalDurationMinutes": 18,
+                    "completedExercises": 2,
+                    "totalExercises": 2,
+                    "feedback": "Unvalidated Runtime String",
+                    "rpeRating": "Just Right",
+                },
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert ss_resp.status_code == 200, ss_resp.text
+            ss_record_id = uuid.UUID(ss_resp.json()["recordId"])
+
+            today_resp = await client.get("/api/workouts/today", headers={"Authorization": f"Bearer {token}"})
+            assert today_resp.status_code == 200
+            by_sid = {w["sessionId"]: w for w in today_resp.json()["workouts"]}
+            for sid, _extra, exp_rpe, exp_fb in cases:
+                assert sid in by_sid
+                assert by_sid[sid]["rpeRating"] == exp_rpe
+                assert type(by_sid[sid]["rpeRating"]) is type(exp_rpe)
+                assert by_sid[sid]["feedback"] == exp_fb
+
+            assert by_sid[f"ss-rpe-{tag}"]["feedback"] == "Unvalidated Runtime String"
+            assert by_sid[f"ss-rpe-{tag}"]["rpeRating"] == "Just Right"
+
+        async with factory() as verify_session:
+            api_rec = await verify_session.scalar(
+                select(HealthRecord).where(HealthRecord.id == recorded_ids[f"rpe-absent-{tag}"])
+            )
+            ss_rec = await verify_session.scalar(select(HealthRecord).where(HealthRecord.id == ss_record_id))
+            assert api_rec is not None and api_rec.source_app == "steadyai-workout-api"
+            assert ss_rec is not None and ss_rec.source_app == "steadyai-workout-widget"
+    finally:
+        await _cleanup_users([user_id])
