@@ -768,6 +768,28 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
                 },
             )
 
+            # Group: auth_401 (5.6 - unauthenticated 401 parity across every authenticated Node route group)
+            recorded_date = await reset_db("auth_401")
+            await step("auth_401", "auth_me_unauth_401", "GET", "/api/auth/me")
+            await step("auth_401", "platform_context_unauth_401", "GET", "/api/platform/context")
+            await step("auth_401", "user_api_keys_unauth_401", "GET", "/api/user/api-keys")
+            await step("auth_401", "admin_agentops_unauth_401", "GET", "/api/admin/agentops/runs")
+            await step(
+                "auth_401",
+                "challenges_checkin_unauth_401",
+                "POST",
+                "/api/challenges/check-in",
+                body={"status": "COMPLETED"},
+            )
+            await step("auth_401", "community_feed_unauth_401", "GET", "/api/community/feed")
+            await step("auth_401", "nutrition_today_unauth_401", "GET", "/api/nutrition/today")
+            await step("auth_401", "workouts_exercise_media_unauth_401", "GET", "/api/workouts/exercise-media")
+            await step("auth_401", "health_vitals_summary_unauth_401", "GET", "/api/health/vitals-summary")
+            await step("auth_401", "member_dashboard_unauth_401", "GET", "/api/member/dashboard")
+            await step("auth_401", "reports_overview_unauth_401", "GET", "/api/reports/overview")
+            await step("auth_401", "coach_roster_unauth_401", "GET", "/api/coach/roster")
+            await step("auth_401", "store_my_feedback_unauth_401", "GET", "/api/store/coach-feedback/my")
+
         return counts
     finally:
         proc.terminate()
