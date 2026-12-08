@@ -1,0 +1,21 @@
+{
+  "order": 88,
+  "group": "audit_auth",
+  "name": "google_callback_missing_400",
+  "method": "POST",
+  "route": "/api/auth/google/callback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {},
+  "status": 400,
+  "responseBody": {
+    "statusCode": 400,
+    "code": "FST_ERR_VALIDATION",
+    "error": "Bad Request",
+    "message": "body must have required property 'code'"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

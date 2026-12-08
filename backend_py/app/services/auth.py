@@ -290,11 +290,6 @@ async def google_oauth_callback(
     http_client: httpx.AsyncClient | None,
 ) -> GoogleCallbackResponse:
     """Authenticate or provision user + personal workspace via Google code or idToken."""
-    if not settings.google_client_id.strip():
-        raise AppError(503, "Google OAuth is not configured on the server.")
-    if not settings.jwt_secret.strip():
-        raise AppError(503, "JWT signing secret is not configured on the server.")
-
     has_id_token = isinstance(payload.id_token, str) and bool(payload.id_token.strip())
     has_code = (
         isinstance(payload.code, str)
@@ -304,6 +299,11 @@ async def google_oauth_callback(
     )
     if not has_id_token and not has_code:
         raise AppError(400, "Either idToken or code and redirectUri are required")
+
+    if not settings.google_client_id.strip():
+        raise AppError(503, "Google OAuth is not configured on the server.")
+    if not settings.jwt_secret.strip():
+        raise AppError(503, "JWT signing secret is not configured on the server.")
 
     if not has_id_token and not settings.google_client_secret.strip():
         raise AppError(503, "Google OAuth is not configured on the server.")

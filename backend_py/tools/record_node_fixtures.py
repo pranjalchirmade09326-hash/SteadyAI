@@ -846,6 +846,16 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
                 },
             )
 
+            # Group: audit_auth (audit.2 - missing required OAuth params return 400 before 503)
+            recorded_date = await reset_db("audit_auth")
+            await step(
+                "audit_auth",
+                "google_callback_missing_400",
+                "POST",
+                "/api/auth/google/callback",
+                body={},
+            )
+
         return counts
     finally:
         proc.terminate()
