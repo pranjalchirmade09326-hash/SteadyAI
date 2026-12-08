@@ -6,6 +6,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Node's Prisma `where` object placed a second `OR` key for cursor pagination that overwrote the `{ challengeId }, { challengeId: null }` `OR` filter on page 2+. Python combines both conditions with `and_(or_(challengeId == active, challengeId IS NULL), or_(cursor))` so posts from other challenges never leak onto paginated pages.
 - **2. Extended micronutrients persisted on `NutritionItem` (`POST /api/nutrition/ingest`):**
   Node's `toItemCreateInput` dropped `fiberG`, `sodiumMg`, `sugarG`, and `saturatedFatG` returned by the nutrition estimation prompt (`nutrition-v2`). Python persists all four micronutrient columns on `NutritionItem`.
+- **5. `NotificationType.COACH_FEEDBACK` enum matching (`GET /api/member/dashboard`, `GET /api/member/coach-feedback`):**
+  Python matches both the native `NotificationType.COACH_FEEDBACK` enum column and legacy `payload->>'type' = 'COACH_FEEDBACK'` rows on dispatched coach notifications.
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
   Creates a personal `Workspace` and `WorkspaceMember(MEMBER)` on first Google login, embeds `role` and `workspaceId` in the issued JWT, accepts both web `{ code, redirectUri }` and Android `{ idToken }`, enforces `aud == GOOGLE_CLIENT_ID`, and requires `email_verified` to be boolean `True` or string `"true"`.
 - **9. Gemini API key sent in header (`app/services/nutrition_ai.py`):**
@@ -32,5 +34,5 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Python wraps `User`, `Workspace`, and `WorkspaceMember` creation inside a single database transaction (rolling back atomically on error/conflict) rather than separate sequential writes, and normalizes Google account emails to lowercase (`email.strip().lower()`) before user lookup and creation.
 - **21. Community reaction deletion endpoint (`DELETE /api/community/posts/{postId}/reactions`, Q14):**
   Implemented `DELETE /api/community/posts/{postId}/reactions` (`204 No Content`) expected by the Android client (`ApiService.kt`) and deferred to Python in Step 0A/Q14 (not present in legacy Node `src/routes/community.ts`). Enforces active community membership (`403`), post existence (`404`), same community group membership (`403`), and deletes only the caller's reaction.
-- **22. Decimal fields serialized as JSON numbers per Plan Rule R3 (`GET /api/nutrition/entries`, `GET/POST /api/nutrition/goals`):**
-  Node endpoints returning raw Prisma models (`nutrition/entries`, `nutrition/goals`, `HealthRecord`) serialize SQL `Decimal` (`Numeric`) fields as JSON strings (e.g., `"48"`, `"0.92"`), whereas Python serializes `Decimal` values as JSON numbers (`48`, `0.92`) consistently across all routers per Section 4.3 Rule R3.
+- **22. Decimal fields serialized as JSON numbers per Plan Rule R3 (`GET /api/nutrition/entries`, `GET/POST /api/nutrition/goals`, `GET /api/member/dashboard`):**
+  Node endpoints returning raw Prisma models (`nutrition/entries`, `nutrition/goals`, `HealthRecord`) serialize SQL `Decimal` (`Numeric`) fields as JSON strings (e.g., `"48"`, `"0.92"`, `"20"`), whereas Python serializes `Decimal` values as JSON numbers (`48`, `0.92`, `20`) consistently across all routers per Section 4.3 Rule R3.
