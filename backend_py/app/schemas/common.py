@@ -1,10 +1,26 @@
 from __future__ import annotations
 
+import math
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, PlainSerializer
 from pydantic.alias_generators import to_camel
+
+
+def serialize_js_number(value: Decimal | float) -> int | float:
+    """Serialize Decimal/float as JSON number matching JS Number(x)."""
+    fval = float(value)
+    if math.isfinite(fval) and fval.is_integer():
+        return int(fval)
+    return fval
+
+
+JsNumber = Annotated[
+    Decimal | float,
+    PlainSerializer(serialize_js_number, return_type=int | float, when_used="json"),
+]
 
 
 def format_js_iso(value: datetime) -> str:

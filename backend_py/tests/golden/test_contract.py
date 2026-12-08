@@ -220,6 +220,16 @@ def _match_allowed_rule(
                 and "•" in py_val
             ):
                 return True
+        elif rule.get("match") == "decimal_number":
+            if (
+                isinstance(node_val, str)
+                and isinstance(py_val, (int, float))
+                and not isinstance(py_val, bool)
+            ):
+                try:
+                    return float(node_val) == float(py_val)
+                except ValueError:
+                    return False
         elif "expected_python" in rule and py_val == rule["expected_python"]:
             return True
     return False

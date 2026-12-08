@@ -27,5 +27,89 @@
       "reason": "Python enforces ADMIN via require_role('ADMIN'), adding message: 'Insufficient role permissions'",
       "expected_python": "Insufficient role permissions"
     }
+  ],
+  "GET /api/nutrition/entries": [
+    {
+      "path": "[*].totalProteinG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].totalCarbsG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].totalFatG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].items[*].quantity",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].items[*].proteinG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].items[*].carbsG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].items[*].fatG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "[*].items[*].confidence",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    }
+  ],
+  "GET /api/nutrition/goals": [
+    {
+      "path": "dailyProteinG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "dailyCarbsG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "dailyFatG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    },
+    {
+      "path": "dailyFiberG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    }
+  ],
+  "POST /api/nutrition/goals": [
+    {
+      "path": "dailyProteinG",
+      "divergences_item": 22,
+      "reason": "Python serializes Decimal fields as JSON numbers per Rule R3 rather than Prisma Decimal strings",
+      "match": "decimal_number"
+    }
   ]
 }
