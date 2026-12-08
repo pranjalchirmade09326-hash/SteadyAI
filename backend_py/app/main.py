@@ -24,6 +24,7 @@ from app.routers.nutrition import router as nutrition_router
 from app.routers.onboarding import router as onboarding_router
 from app.routers.platform import router as platform_router
 from app.routers.user_api_keys import router as user_api_keys_router
+from app.routers.workouts import router as workouts_router
 from app.schemas.common import RootStatusResponse
 
 
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(challenges_router, prefix="/api")
     application.include_router(community_router, prefix="/api")
     application.include_router(nutrition_router, prefix="/api")
+    application.include_router(workouts_router, prefix="/api")
 
     return application
 

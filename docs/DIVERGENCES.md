@@ -18,6 +18,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   - `GET/POST /api/user/api-keys` encrypts per-user Gemini/Groq keys at rest with Fernet (`API_KEY_ENCRYPTION_KEY`) and returns only masked trailing suffixes (`F9`).
   - `GET /api/admin/agentops/runs` enforces `ADMIN` access via shared `require_role("ADMIN")` (returning standard `403 { error, message }`) rather than the legacy ad-hoc `WorkspaceMember` query.
   - Added `POST /api/admin/users/{id}/role` (`ADMIN`-only) to support admin-only role promotion (`Q17`).
+- **13. Workout-history streak helper (`GET /api/workouts/history`):**
+  Replaced the legacy ad-hoc Node date-loop with the shared `current_streak` helper in `app/core/timeutil.py` (fixing F21 off-by-one/gap handling consistently across workout history and member dashboard).
 - **14. Meal `imageUrls` SSRF allowlist & DNS pinning (`F27`, `app/services/nutrition_ai.py`):**
   Accepts only HTTPS URLs without credentials or path traversal matching the configured Supabase public bucket prefix (`{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}/...`) or hosts explicitly listed in `IMAGE_URL_ALLOWED_HOSTS` (with DNS resolution, IPv6-mapped IPv4 unwrapping, strict `is_global` verification, pinned-IP SNI connection, `follow_redirects=False`, 10 MB size cap, and 10 s timeout).
 - **17. Admin coach-assignment lifecycle endpoints (`POST /api/admin/coach-assignments`, `DELETE /api/admin/coach-assignments`):**
