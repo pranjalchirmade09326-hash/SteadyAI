@@ -22,10 +22,14 @@ from app.models.enums import (
     CoachAssignmentStatus,
     CoachFeedbackStatus,
     DailyParticipationStatus,
+    HealthConnectionStatus,
+    HealthProvider,
+    HealthRecordType,
     NotificationType,
     ParticipationStatus,
     UserRole,
 )
+from app.models.health import HealthRecord, UserHealthConnection
 from app.models.notification import NotificationDispatchLog
 from app.models.nutrition import UserNutritionGoal
 from app.models.store import CoachFeedbackRequest, Product, Purchase
@@ -81,6 +85,8 @@ async def _cleanup_coach_fixture_rows(
     async with factory() as session:
         if user_ids:
             await session.execute(delete(NotificationDispatchLog).where(NotificationDispatchLog.user_id.in_(user_ids)))
+            await session.execute(delete(HealthRecord).where(HealthRecord.user_id.in_(user_ids)))
+            await session.execute(delete(UserHealthConnection).where(UserHealthConnection.user_id.in_(user_ids)))
             await session.execute(delete(UserNutritionGoal).where(UserNutritionGoal.user_id.in_(user_ids)))
             await session.execute(delete(CoachFeedbackRequest).where(CoachFeedbackRequest.user_id.in_(user_ids)))
             await session.execute(delete(Purchase).where(Purchase.buyer_id.in_(user_ids)))
@@ -411,3 +417,153 @@ async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env:
             assert len(logs) == 2
     finally:
         await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id], [], [product_id])
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping coach DB tests")
+async def test_coach_metrics_and_member_reports_guards_and_bounds(coach_db_env: None) -> None:
+    del coach_db_env
+    tag = uuid.uuid4().hex[:8]
+    coach_id = uuid.uuid4()
+    other_coach_id = uuid.uuid4()
+    member_id = uuid.uuid4()
+    admin_id = uuid.uuid4()
+    conn_id = uuid.uuid4()
+    now = utc_now()
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=coach_id,
+                    email=f"mc-{tag}@example.com",
+                    username=f"mc_{tag}",
+                    display_name="Metrics Coach",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=other_coach_id,
+                    email=f"oc-{tag}@example.com",
+                    username=f"oc_{tag}",
+                    display_name="Other Coach",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=member_id,
+                    email=f"mm-{tag}@example.com",
+                    username=f"mm_{tag}",
+                    display_name="Metrics Member",
+                    role=UserRole.MEMBER,
+                    primary_goal="Mobility",
+                ),
+                User(
+                    id=admin_id,
+                    email=f"ma-{tag}@example.com",
+                    username=f"ma_{tag}",
+                    display_name="Metrics Admin",
+                    role=UserRole.ADMIN,
+                ),
+            ]
+        )
+        await session.flush()
+        session.add(
+            CoachAssignment(
+                id=uuid.uuid4(),
+                coach_id=coach_id,
+                member_id=member_id,
+                status=CoachAssignmentStatus.ACTIVE,
+                assigned_at=now - timedelta(days=2),
+            )
+        )
+        session.add(
+            UserHealthConnection(
+                id=conn_id,
+                user_id=member_id,
+                provider=HealthProvider.HEALTH_CONNECT,
+                status=HealthConnectionStatus.ACTIVE,
+                device_install_id=f"dev-{tag}",
+            )
+        )
+        await session.flush()
+        session.add_all(
+            [
+                HealthRecord(
+                    id=uuid.uuid4(),
+                    user_id=member_id,
+                    connection_id=conn_id,
+                    external_record_id=f"recent-w-{tag}",
+                    type=HealthRecordType.WORKOUT,
+                    start_time=now - timedelta(days=3),
+                    value=42,
+                    unit="minutes",
+                ),
+                HealthRecord(
+                    id=uuid.uuid4(),
+                    user_id=member_id,
+                    connection_id=conn_id,
+                    external_record_id=f"recent-s-{tag}",
+                    type=HealthRecordType.STEPS,
+                    start_time=now - timedelta(days=1),
+                    value=7500,
+                    unit="steps",
+                ),
+                HealthRecord(
+                    id=uuid.uuid4(),
+                    user_id=member_id,
+                    connection_id=conn_id,
+                    external_record_id=f"old-w-{tag}",
+                    type=HealthRecordType.WORKOUT,
+                    start_time=now - timedelta(days=120),
+                    value=60,
+                    unit="minutes",
+                ),
+            ]
+        )
+        await session.commit()
+
+    try:
+        app = _make_app()
+        coach_tok = sign_jwt(str(coach_id), role="COACH", secret=TEST_JWT_SECRET)
+        other_coach_tok = sign_jwt(str(other_coach_id), role="COACH", secret=TEST_JWT_SECRET)
+        admin_tok = sign_jwt(str(admin_id), role="ADMIN", secret=TEST_JWT_SECRET)
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            metrics = await client.get("/api/coach/metrics", headers={"Authorization": f"Bearer {coach_tok}"})
+            assert metrics.status_code == 200
+            mbody = metrics.json()
+            assert mbody["totalClients"] == 1
+            assert mbody["newClientsThisWeek"] == 1
+            assert mbody["adherenceRate"] == 1
+
+            forbidden = await client.get(
+                f"/api/coach/members/{member_id}/reports",
+                headers={"Authorization": f"Bearer {other_coach_tok}"},
+            )
+            assert forbidden.status_code == 403
+
+            default_rep = await client.get(
+                f"/api/coach/members/{member_id}/reports",
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert default_rep.status_code == 200
+            drep = default_rep.json()
+            # Default 90-day cutoff excludes the 120-day old record
+            assert len(drep["healthRecords"]) == 2
+            assert drep["workoutHistory"][0]["durationMinutes"] == 42
+
+            bounded_rep = await client.get(
+                f"/api/coach/members/{member_id}/reports",
+                params={"from": (now - timedelta(days=150)).date().isoformat(), "limit": 1},
+                headers={"Authorization": f"Bearer {admin_tok}"},
+            )
+            assert bounded_rep.status_code == 200
+            assert len(bounded_rep.json()["healthRecords"]) == 1
+
+            missing_member = await client.get(
+                f"/api/coach/members/{uuid.uuid4()}/reports",
+                headers={"Authorization": f"Bearer {admin_tok}"},
+            )
+            assert missing_member.status_code == 404
+    finally:
+        await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id, admin_id], [], [])

@@ -119,5 +119,13 @@
       "reason": "Python serializes HealthRecord.value Decimal field as JSON number per Rule R3 rather than Prisma Decimal string",
       "match": "decimal_number"
     }
+  ],
+  "GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports": [
+    {
+      "path": "healthRecords[*].value",
+      "divergences_item": 22,
+      "reason": "Python serializes HealthRecord.value Decimal field as JSON number per Rule R3 rather than Prisma Decimal string",
+      "match": "decimal_number"
+    }
   ]
 }
