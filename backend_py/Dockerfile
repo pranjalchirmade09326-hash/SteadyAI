@@ -24,6 +24,8 @@ WORKDIR /app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/app /app/app
+COPY --chown=app:app alembic ./alembic
+COPY --chown=app:app alembic.ini ./alembic.ini
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
@@ -32,4 +34,6 @@ USER app
 
 EXPOSE 3000
 
+# Database migrations are NOT run at container startup; run explicitly before deploy:
+#   docker run --rm --env-file .env steadyai-backend-py alembic upgrade head
 CMD ["sh", "-c", "exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:3000"]
