@@ -1395,6 +1395,91 @@ def _value_at_path(root: Any, path: str) -> Any:
     return cur
 
 
+_DECIMAL_ROUTES: dict[str, str] = {
+    f"GET /api/coach/members/{PRIMARY_MEMBER_ID}/reports": "DIVERGENCES #22 (decimal as JSON number)",
+    "GET /api/member/dashboard": "DIVERGENCES #22 (decimal as JSON number)",
+    "GET /api/nutrition/entries": "DIVERGENCES #22 (decimal as JSON number)",
+    "GET /api/nutrition/goals": "DIVERGENCES #22 (decimal as JSON number)",
+    "POST /api/nutrition/goals": "DIVERGENCES #22 (decimal as JSON number)",
+}
+
+_FASTIFY_400_KEY_ROUTES: frozenset[str] = frozenset(
+    {
+        "POST /api/auth/google/callback",
+        "POST /api/auth/login",
+        "POST /api/auth/register",
+        "POST /api/coach/feedback",
+    }
+)
+
+_VALIDATION_400_TEXT_ROUTES: dict[str, str] = {
+    "GET /api/community/feed": "DIVERGENCES #24 (validation error envelope/wording)",
+    "GET /api/nutrition/entries": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/auth/login": "DIVERGENCES #10 (auth validation error wording)",
+    "POST /api/challenges/check-in": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/challenges/weekly-reflection": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/coach/feedback": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/community/daily-summary": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/community/posts": "DIVERGENCES #24 (validation error envelope/wording)",
+    f"POST /api/community/posts/{SEED_POST_ID}/reactions": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/health/connect/summary": "DIVERGENCES #24 (validation error envelope/wording)",
+    f"POST /api/nutrition/{SEED_ENTRY_ID}/images": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/nutrition/ingest": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/onboarding": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/store/coach-feedback": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/store/recommendations": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/workouts": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/workouts/session-summary": "DIVERGENCES #24 (validation error envelope/wording)",
+}
+
+_STRICT_400_STATUS_PAIRS: dict[tuple[str, int, int], str] = {
+    ("GET /api/reports/overview", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/auth/google/callback", 503, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/auth/login", 401, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/auth/register", 201, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/challenges/weekly-reflection", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/coach/feedback", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/coach/feedback", 500, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/community/daily-summary", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/member/water", 201, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/nutrition/goals", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/nutrition/ingest", 201, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/store/recommendations", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/store/recommendations", 500, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/user/api-keys", 500, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/workouts", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+    ("POST /api/workouts/session-summary", 200, 400): "DIVERGENCES #26 (strict Pydantic/runtime input validation)",
+}
+
+_MALFORMED_UUID_404_PAIRS: dict[tuple[str, int, int], str] = {
+    (f"GET /api/challenges/{SEED_CHALLENGE_ID}", 400, 404): "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)",
+    (f"GET /api/coach/members/{PRIMARY_MEMBER_ID}/reports", 500, 404): "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)",
+    ("POST /api/coach/feedback", 500, 404): "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)",
+    (f"POST /api/community/posts/{SEED_POST_ID}/reactions", 403, 404): "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)",
+    ("POST /api/store/coach-feedback", 500, 404): "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)",
+}
+
+_MCP_PING_STUB_PAIRS: dict[tuple[str, int, int], str] = {
+    ("POST /mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /mcp", 400, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /api/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /api/apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+}
+
+
+def _decimal_path_allowed(route_key: str, path: str) -> bool:
+    if route_key == f"GET /api/coach/members/{PRIMARY_MEMBER_ID}/reports":
+        return path.startswith("healthRecords[") and path.endswith(".value")
+    if route_key == "GET /api/member/dashboard":
+        return path.startswith("workouts.history[") and path.endswith(".value")
+    if route_key in {"GET /api/nutrition/goals", "POST /api/nutrition/goals"}:
+        return path in {"dailyProteinG", "dailyCarbsG", "dailyFatG", "dailyFiberG"}
+    if route_key == "GET /api/nutrition/entries":
+        return path.startswith("[")
+    return False
+
+
 def _classify_difference(
     route_key: str,
     kind: DiffKind,
@@ -1406,30 +1491,80 @@ def _classify_difference(
     probe_name: str,
     allowed_rules: list[dict[str, Any]],
 ) -> tuple[bool, str]:
-    """Return (is_documented, divergence_citation) using allowed_diffs and DIVERGENCES.md."""
+    """Return (is_documented, divergence_citation) using narrow route+status rules."""
     leaf_node = _value_at_path(node_body, path) if kind in {"VALUE_DIFF", "SHAPE_TYPE_DIFF"} else None
     leaf_py = _value_at_path(py_body, path) if kind in {"VALUE_DIFF", "SHAPE_TYPE_DIFF"} else None
-    for rule in allowed_rules:
-        if test_contract._match_allowed_rule(
-            [rule],
-            path=path,
-            status=node_status,
-            node_val=leaf_node,
-            py_val=leaf_py,
-        ):
-            return True, f"DIVERGENCES #{rule.get('divergences_item')} (allowed_diffs)"
 
-    # Known route/probe-level intentional divergences (#2, #10, #11, #12, #18):
+    # Exact narrow route+status rules for legitimate client-facing differences:
+    if route_key == "GET /api/admin/agentops/runs" and node_status == 200 and py_status == 200 and kind in {"SHAPE_TYPE_DIFF", "VALUE_DIFF"} and path == "[0].output":
+        return True, "DIVERGENCES #19 (admin agentops null output)"
+    if (
+        route_key in _DECIMAL_ROUTES
+        and node_status == 200
+        and py_status == 200
+        and kind in {"SHAPE_TYPE_DIFF", "VALUE_DIFF"}
+        and _decimal_path_allowed(route_key, path)
+        and isinstance(leaf_node, str)
+        and isinstance(leaf_py, (int, float))
+        and not isinstance(leaf_py, bool)
+    ):
+        try:
+            if float(leaf_node) == float(leaf_py):
+                return True, _DECIMAL_ROUTES[route_key]
+        except ValueError:
+            pass
+    if route_key == "POST /api/workouts/preferences" and kind == "STATUS_DIFF" and node_status == 404 and py_status == 200:
+        return True, "DIVERGENCES #25 (Python-only workouts/preferences route 404->200)"
+    if route_key == "POST /api/workouts/preferences" and kind == "STATUS_DIFF" and node_status == 404 and py_status == 400:
+        return True, "DIVERGENCES #25 (Python-only workouts/preferences route 404->400)"
+    if route_key == "POST /api/workouts/preferences" and kind == "STATUS_DIFF" and node_status == 404 and py_status == 401:
+        return True, "DIVERGENCES #25 (Python-only workouts/preferences route 404->401)"
+    if route_key == "GET /api/health/vitals-summary" and node_status == 200 and py_status == 200 and kind == "VALUE_DIFF" and path == "periodDays":
+        return True, "DIVERGENCES #25 (vitals-summary ?days= support)"
+    if route_key == "GET /api/health/vitals-summary" and node_status == 200 and py_status == 400 and kind == "STATUS_DIFF" and probe_name == "days_invalid":
+        return True, "DIVERGENCES #25 (vitals-summary ?days= validation)"
+    if (route_key, node_status, py_status) in _MCP_PING_STUB_PAIRS and kind == "STATUS_DIFF":
+        return True, _MCP_PING_STUB_PAIRS[(route_key, node_status, py_status)]
+    if route_key == "POST /api/nutrition/ingest" and node_status == 400 and py_status == 201 and kind == "STATUS_DIFF" and probe_name == "field:imageUrls:null":
+        return True, "DIVERGENCES #29 (imageUrls: null treated as omitted)"
+    if route_key == "POST /api/user/api-keys" and node_status == 500 and py_status == 200 and kind == "STATUS_DIFF" and probe_name in {"field:geminiApiKey:null", "field:groqApiKey:null"}:
+        return True, "DIVERGENCES #30 (null api-key field accepted safely)"
+    if route_key == "POST /api/nutrition/goals" and node_status == 200 and py_status == 200 and kind == "VALUE_DIFF" and path == "trackingMode":
+        return True, "DIVERGENCES #31 (persisted trackingMode)"
+    if (
+        route_key == "POST /api/workouts/session-summary"
+        and node_status == 400
+        and py_status == 200
+        and kind == "STATUS_DIFF"
+        and probe_name in {"duration_minutes_fallback", "field:completedExercises:null", "field:totalExercises:null"}
+    ):
+        return True, "DIVERGENCES #32 (session-summary defaults/aliases)"
+    if (
+        route_key == f"POST /api/community/posts/{SEED_POST_ID}/reactions"
+        and node_status == 200
+        and py_status == 200
+        and kind == "VALUE_DIFF"
+        and path.startswith("reactions[")
+    ):
+        return True, "DIVERGENCES #33 (deterministic reaction sort)"
+    if (
+        route_key == f"POST /api/nutrition/{SEED_ENTRY_ID}/images"
+        and node_status == 400
+        and py_status == 500
+        and kind == "STATUS_DIFF"
+        and probe_name == "multipart_blank_supabase"
+    ):
+        return True, "DIVERGENCES #34 (500 when Supabase config missing)"
+
+    # Known route+status security/feature intentional divergences (#2, #10, #11, #12, #18):
     if route_key == "POST /api/onboarding" and probe_name == "unauthenticated" and node_status == 200 and py_status == 401:
         return True, "DIVERGENCES #10 (auth required when ALLOW_ANON_ONBOARDING=false)"
-    if route_key == "POST /api/auth/login" and node_status == 400 and py_status == 400 and kind == "ERROR_TEXT_DIFF":
-        return True, "DIVERGENCES #10"
+    if route_key == "GET /api/admin/agentops/runs" and node_status == 403 and py_status == 403 and kind == "SHAPE_KEY_DIFF":
+        return True, "DIVERGENCES #10 (require_role ADMIN 403 message)"
     if route_key == "POST /api/store/coach-feedback" and "purchase.status" in path:
         return True, "DIVERGENCES #12 (PurchaseStatus.PENDING when PAYMENTS_ENABLED=false)"
-    if route_key == "GET /api/admin/agentops/runs" and node_status == 403 and py_status == 403:
-        return True, "DIVERGENCES #10 (require_role ADMIN 403 message)"
     if (
-        route_key == "GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports"
+        route_key == f"GET /api/coach/members/{PRIMARY_MEMBER_ID}/reports"
         and probe_name == "not_found_uuid"
         and node_status == 200
         and py_status == 404
@@ -1442,77 +1577,45 @@ def _classify_difference(
     if route_key == "GET /api/user/api-keys" and "Masked" in path:
         return True, "DIVERGENCES #18 (masked suffix format)"
 
-    # Divergence #22: Decimal fields serialized as JSON numbers on nutrition, dashboard, and coach report routes
-    if (
-        kind == "SHAPE_TYPE_DIFF"
-        and node_status < 400
-        and py_status < 400
-        and (
-            route_key in {"GET /api/nutrition/entries", "GET /api/nutrition/goals", "POST /api/nutrition/goals", "GET /api/member/dashboard"}
-            or route_key.startswith("GET /api/coach/members/")
-        )
-        and isinstance(leaf_node, str)
-        and isinstance(leaf_py, (int, float))
-        and not isinstance(leaf_py, bool)
-    ):
-        try:
-            if float(leaf_node) == float(leaf_py):
-                return True, "DIVERGENCES #22 (decimal as JSON number)"
-        except ValueError:
-            pass
-
-    # Divergence #24: validation error envelope & 400 wording
+    # Narrow route+status validation envelope / error text rules (#10 / #24):
     if node_status == 400 and py_status == 400:
-        if kind == "ERROR_TEXT_DIFF":
-            return True, "DIVERGENCES #24 (validation error envelope/wording)"
+        if kind == "ERROR_TEXT_DIFF" and route_key in _VALIDATION_400_TEXT_ROUTES:
+            return True, _VALIDATION_400_TEXT_ROUTES[route_key]
         if (
             kind == "SHAPE_KEY_DIFF"
+            and route_key in _FASTIFY_400_KEY_ROUTES
             and isinstance(node_body, dict)
             and (
                 node_body.get("code") == "FST_ERR_VALIDATION"
-                or (
-                    "message" in node_body
-                    and "error" in node_body
-                    and path in {"code", "message", "statusCode"}
-                )
+                or ("message" in node_body and "error" in node_body and path in {"code", "message", "statusCode"})
             )
         ):
             return True, "DIVERGENCES #24 (Fastify validation envelope keys)"
 
-    # Divergence #25: Python-only workouts/preferences & dynamic health/vitals-summary ?days=
-    if route_key == "POST /api/workouts/preferences" and node_status == 404 and py_status in {200, 400, 401}:
-        return True, "DIVERGENCES #25 (Python-only workouts/preferences route)"
-    if route_key == "GET /api/health/vitals-summary" and (probe_name.startswith("days_") or path == "periodDays"):
-        return True, "DIVERGENCES #25 (vitals-summary ?days= support)"
-
-    # Divergence #26: strict runtime validation, malformed UUIDs, reaction sort, and defensive boundaries
-    if route_key in {"POST /mcp", "POST /apps/mcp", "POST /api/mcp", "POST /api/apps/mcp"} and py_status == 200 and node_status in {400, 401}:
-        return True, "DIVERGENCES #26 (Phase 1 MCP POST ping stub)"
-    if kind == "STATUS_DIFF" and py_status == 400 and (
-        probe_name.startswith(("field:", "missing:", "zero_", "negative_")) or probe_name == "days_invalid"
-    ):
-        return True, "DIVERGENCES #26 (strict Pydantic/runtime input validation)"
-    if kind == "STATUS_DIFF" and py_status == 404 and node_status in {400, 403, 500} and (
-        probe_name == "malformed_id" or probe_name.endswith(":str_10k")
-    ):
-        return True, "DIVERGENCES #26 (explicit 404 on invalid/missing UUID)"
-    if route_key == "POST /api/user/api-keys" and probe_name in {"field:geminiApiKey:null", "field:groqApiKey:null"} and node_status == 500 and py_status == 200:
-        return True, "DIVERGENCES #26 (null api-key field accepted safely)"
-    if route_key == "POST /api/nutrition/ingest" and probe_name == "field:imageUrls:null" and node_status == 400 and py_status == 201:
-        return True, "DIVERGENCES #26 (imageUrls: null treated as omitted)"
-    if route_key.startswith("POST /api/nutrition/") and route_key.endswith("/images") and probe_name == "multipart_blank_supabase" and node_status == 400 and py_status == 500:
-        return True, "DIVERGENCES #26 (500 when Supabase config missing)"
-    if route_key == "POST /api/nutrition/goals" and path == "trackingMode" and kind == "VALUE_DIFF":
-        return True, "DIVERGENCES #26 (persisted trackingMode)"
+    # Narrow route+status malformed input & malformed UUID rules (#26):
     if (
-        route_key == "POST /api/workouts/session-summary"
-        and node_status == 400
-        and py_status == 200
-        and probe_name in {"duration_minutes_fallback", "field:completedExercises:null", "field:totalExercises:null"}
+        kind == "STATUS_DIFF"
+        and (route_key, node_status, py_status) in _STRICT_400_STATUS_PAIRS
+        and (probe_name.startswith(("field:", "missing:", "zero_", "negative_")) or probe_name == "days_invalid")
     ):
-        return True, "DIVERGENCES #26 (session-summary defaults/aliases)"
-    if route_key.startswith("POST /api/community/posts/") and route_key.endswith("/reactions") and kind == "VALUE_DIFF" and path.startswith("reactions["):
-        return True, "DIVERGENCES #26 (deterministic reaction sort)"
+        return True, _STRICT_400_STATUS_PAIRS[(route_key, node_status, py_status)]
+    if (
+        kind == "STATUS_DIFF"
+        and (route_key, node_status, py_status) in _MALFORMED_UUID_404_PAIRS
+        and (probe_name == "malformed_id" or probe_name.endswith(":str_10k"))
+    ):
+        return True, _MALFORMED_UUID_404_PAIRS[(route_key, node_status, py_status)]
+
+    # Remaining golden allowlist rules (e.g. response header/body entries matching exact path+status)
+    for rule in allowed_rules:
+        if test_contract._match_allowed_rule(
+            [rule],
+            path=path,
+            status=node_status,
+            node_val=leaf_node,
+            py_val=leaf_py,
+        ):
+            return True, f"DIVERGENCES #{rule.get('divergences_item')} (allowed_diffs)"
 
     return False, "UNDOCUMENTED"
 
@@ -1619,11 +1722,31 @@ def _compare_pair(
                 if is_undoc and any(leaf_path == d.detail.split(":", 1)[0] for d in out if d.kind in {"SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF"}):
                     continue
                 if not is_undoc:
-                    doc, cit = True, "allowed_diffs.json"
-                    for r in allowed_rules:
-                        if test_contract._match_allowed_rule([r], path=leaf_path, status=node_status, node_val=None, py_val=None):
-                            cit = f"DIVERGENCES #{r.get('divergences_item')}"
-                            break
+                    doc, cit = _classify_difference(
+                        spec.route_key,
+                        "VALUE_DIFF",
+                        node_status,
+                        py_status,
+                        node_body,
+                        py_body,
+                        leaf_path,
+                        case.name,
+                        allowed_rules,
+                    )
+                    if not doc:
+                        doc, cit = True, "allowed_diffs.json"
+                        leaf_node = _value_at_path(node_body, leaf_path)
+                        leaf_py = _value_at_path(py_body, leaf_path)
+                        for r in allowed_rules:
+                            if test_contract._match_allowed_rule(
+                                [r],
+                                path=leaf_path,
+                                status=node_status,
+                                node_val=leaf_node,
+                                py_val=leaf_py,
+                            ):
+                                cit = f"DIVERGENCES #{r.get('divergences_item')}"
+                                break
                 else:
                     doc, cit = _classify_difference(
                         spec.route_key,
