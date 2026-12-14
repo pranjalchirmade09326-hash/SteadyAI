@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -369,6 +370,7 @@ async def submit_coach_feedback(
             )
 
     dedupe_ms = int(now.timestamp() * 1000)
+    dedupe_suffix = secrets.token_hex(4)
     resolved_category = (
         payload.category.strip()
         if isinstance(payload.category, str) and payload.category.strip()
@@ -392,7 +394,7 @@ async def submit_coach_feedback(
             channel="IN_APP",
             scheduled_at_utc=now,
             dispatched_at_utc=now,
-            dedupe_key=f"coach-feedback-{coach_id}-{target_member_id}-{dedupe_ms}",
+            dedupe_key=f"coach-feedback-{coach_id}-{target_member_id}-{dedupe_ms}-{dedupe_suffix}",
             payload=notification_payload,
         )
     )
