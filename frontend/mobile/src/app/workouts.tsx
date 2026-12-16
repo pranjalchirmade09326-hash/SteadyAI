@@ -52,7 +52,7 @@ export default function MobileWorkoutsScreen() {
     const minutes = Number(duration);
     const completed = Number(completedExercises);
     const total = Number(totalExercises);
-    if (!token || !user || !Number.isFinite(minutes) || minutes <= 0 ||
+    if (!token || token.startsWith('demo-jwt-token-') || !user || !Number.isFinite(minutes) || minutes <= 0 ||
       !Number.isInteger(completed) || !Number.isInteger(total) || total <= 0 ||
       completed < 0 || completed > total || !selectedFeedback) {
       Alert.alert('Check workout details', 'Enter a valid duration, completed exercise count, total exercise count, and session effort.');
@@ -62,7 +62,6 @@ export default function MobileWorkoutsScreen() {
     setError(null);
     try {
       await workoutApi.saveSession({
-        userId: user.id,
         sessionId: `mobile-${Date.now()}`,
         completedAt: new Date().toISOString(),
         totalDurationMinutes: minutes,

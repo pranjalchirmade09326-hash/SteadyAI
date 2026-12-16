@@ -1,0 +1,30 @@
+{
+  "order": 38,
+  "group": "nutrition",
+  "name": "ingest_heuristic_fallback",
+  "method": "POST",
+  "route": "/api/nutrition/ingest",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "inputType": "TEXT",
+    "rawText": "2 eggs with chicken salad"
+  },
+  "status": 201,
+  "responseBody": {
+    "id": "883480fb-94dd-4ac2-b882-e8d03d5e17ee",
+    "userId": "30000000-0000-4000-8000-000000000001",
+    "totalCalories": 448,
+    "totalProteinG": 44,
+    "totalCarbsG": 11,
+    "totalFatG": 23,
+    "status": "PROCESSED",
+    "itemCount": 3,
+    "consumedAt": "2026-12-07T23:29:11.820Z",
+    "createdAt": "2026-12-07T23:29:11.823Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

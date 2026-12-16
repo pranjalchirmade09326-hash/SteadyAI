@@ -1,13 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import { ChallengeStatus, PostType } from '@prisma/client';
 
 import { getPrismaClient } from '../db/prisma';
 
 const DEFAULT_WINDOW_HOURS = 24;
 const MAX_WINDOW_HOURS = 24 * 7;
-const DEFAULT_SAVE_DIR = '/tmp/community-summaries';
 
 const STOP_WORDS = new Set([
   'the',
@@ -61,8 +57,6 @@ interface SummaryScope {
 interface GenerateCommunityDailySummaryInput {
   userId: string;
   sinceHours?: number;
-  save?: boolean;
-  saveDir?: string;
 }
 
 export interface CommunityDailySummaryResult {
@@ -170,18 +164,6 @@ async function resolveSummaryScope(userId: string): Promise<SummaryScope> {
     groupId: activeParticipation?.challenge.groupId ?? null,
     activeChallengeId: activeParticipation?.challenge.id ?? null
   };
-}
-
-async function persistSummary(summary: unknown, groupId: string, now: Date, saveDir?: string): Promise<string> {
-  const directory = saveDir || DEFAULT_SAVE_DIR;
-  await mkdir(directory, { recursive: true });
-
-  const safeGroupId = groupId.replace(/[^a-zA-Z0-9-_]/g, '_');
-  const filename = `daily-summary-${safeGroupId}-${now.toISOString().replace(/[:.]/g, '-')}.json`;
-  const outputPath = path.join(directory, filename);
-
-  await writeFile(outputPath, JSON.stringify(summary, null, 2), 'utf-8');
-  return outputPath;
 }
 
 export async function generateCommunityDailySummary(
@@ -358,10 +340,8 @@ export async function generateCommunityDailySummary(
     }
   };
 
-  const savedPath = input.save ? await persistSummary(summary, scope.groupId, now, input.saveDir) : null;
-
   return {
     summary,
-    savedPath
+    savedPath: null
   };
 }

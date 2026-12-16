@@ -1,0 +1,37 @@
+{
+  "order": 67,
+  "group": "store",
+  "name": "coach_feedback_my",
+  "method": "GET",
+  "route": "/api/store/coach-feedback/my",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "id": "92000000-0000-4000-8000-000000000001",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "productId": "90000000-0000-4000-8000-000000000001",
+        "purchaseId": "91000000-0000-4000-8000-000000000001",
+        "topic": "Squat depth check",
+        "context": "Feeling tight at bottom",
+        "preferredOutcome": "Cues to improve depth",
+        "status": "RESPONDED",
+        "coachReply": "Great depth! Keep knees tracking over toes.",
+        "respondedAt": "2026-12-07T15:00:00.000Z",
+        "createdAt": "2026-12-06T15:00:00.000Z",
+        "updatedAt": "2026-12-07T15:00:00.000Z",
+        "product": {
+          "id": "90000000-0000-4000-8000-000000000001",
+          "name": "1:1 Form Check Pack"
+        }
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

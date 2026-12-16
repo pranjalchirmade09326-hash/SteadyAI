@@ -22,9 +22,11 @@ import {
   challengeApi,
   chatApi,
   communityApi,
+  memberApi,
   reportsApi,
   storeApi,
-  type ReportsOverview
+  type ReportsOverview,
+  type MemberDashboardResponse
 } from '../services/api';
 import { A2UIRenderer } from '../a2ui/renderer';
 import type { A2UISpec, A2UIActionPayload } from '../a2ui/types';
@@ -278,18 +280,54 @@ function HomeSection({ name, token, onGoToChat, onSelect }: {
   onSelect: (section: Section) => void;
 }) {
   const [overview, setOverview] = useState<ReportsOverview | null>(null);
+  const [memberData, setMemberData] = useState<MemberDashboardResponse | null>(null);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);
+  const [loggingWater, setLoggingWater] = useState(false);
 
   useEffect(() => {
     if (!token) return;
     let active = true;
-    void reportsApi.getOverview(token, 30)
-      .then((result) => { if (active) setOverview(result); })
-      .catch((loadError: unknown) => { if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load dashboard data.'); })
+    Promise.allSettled([
+      reportsApi.getOverview(token, 30),
+      memberApi.getDashboard(token)
+    ])
+      .then(([repResult, memResult]) => {
+        if (!active) return;
+        if (repResult.status === 'fulfilled') {
+          setOverview(repResult.value);
+        }
+        if (memResult.status === 'fulfilled') {
+          setMemberData(memResult.value);
+        }
+        if (repResult.status === 'rejected' && memResult.status === 'rejected') {
+          setError('Unable to load dashboard data.');
+        }
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [token]);
+
+  const handleQuickWater = async (amountMl = 250) => {
+    if (!token || loggingWater) return;
+    setLoggingWater(true);
+    try {
+      const res = await memberApi.logWater(amountMl, token);
+      if (res.success && memberData) {
+        setMemberData({
+          ...memberData,
+          nutrition: {
+            ...memberData.nutrition,
+            waterMl: res.totalTodayWaterMl
+          }
+        });
+      }
+    } catch (e) {
+      // Non-blocking
+    } finally {
+      setLoggingWater(false);
+    }
+  };
 
   const metricsSpec = buildMetricsSpec(overview);
 
@@ -316,6 +354,32 @@ function HomeSection({ name, token, onGoToChat, onSelect }: {
           onAction={handleA2UIAction}
           horizontal
         />
+      )}
+
+      {/* Today's Live Water & Activity */}
+      {memberData && (
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={styles.cardTitle}>💧 Hydration Tracker</Text>
+            <TouchableOpacity
+              onPress={() => void handleQuickWater(250)}
+              disabled={loggingWater}
+              style={{ backgroundColor: COLORS.cardLight, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border }}
+            >
+              <Text style={{ color: COLORS.accent, fontSize: 12, fontWeight: '700' }}>
+                {loggingWater ? 'Logging…' : '+250 ml'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.cardText, { marginTop: 6 }]}>
+            {memberData.nutrition.waterMl} / {memberData.nutrition.targetWaterMl} ml logged today
+          </Text>
+          {memberData.progressSummary && (
+            <Text style={[styles.cardText, { color: COLORS.muted, fontSize: 12, marginTop: 4 }]}>
+              🔥 Streak: {memberData.progressSummary.currentStreakDays} days · Adherence: {memberData.progressSummary.completionRate}%
+            </Text>
+          )}
+        </View>
       )}
 
       {/* Activity summary card */}

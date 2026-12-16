@@ -1,4 +1,123 @@
+import { isIP } from 'node:net';
+
 import { env } from '../config/env';
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const IMAGE_FETCH_TIMEOUT_MS = 10_000;
+
+function isPrivateOrNonGlobalIpLiteral(host: string): boolean {
+  const bare = host.replace(/^\[|\]$/g, '').toLowerCase();
+  if (bare === 'localhost') return true;
+  const ipVersion = isIP(bare);
+  if (ipVersion === 0) return false;
+  if (ipVersion === 4) {
+    const parts = bare.split('.').map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  // IPv6
+  if (bare === '::' || bare === '::1') return true;
+  if (bare.startsWith('fe80:') || bare.startsWith('fc') || bare.startsWith('fd')) return true;
+  if (bare.startsWith('::ffff:')) {
+    const mapped = bare.slice('::ffff:'.length);
+    return isIP(mapped) ? isPrivateOrNonGlobalIpLiteral(mapped) : true;
+  }
+  return false;
+}
+
+export function validateAllowedImageUrl(rawUrl: string): string {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    throw new Error('Image URL must be a non-empty string');
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Invalid image URL');
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw new Error('Image URL must use https');
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new Error('Image URL must not contain credentials');
+  }
+
+  if (isPrivateOrNonGlobalIpLiteral(parsed.hostname)) {
+    throw new Error('Image URL host is not allowed');
+  }
+
+  // Reject any encoded or raw dot-segment traversal or backslash tricks
+  const rawPathPortion = rawUrl.trim().split(/[?#]/)[0];
+  const segments = rawPathPortion.split('/');
+  for (const segment of segments) {
+    let decoded = segment;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      throw new Error('Invalid image URL encoding');
+    }
+    if (
+      segment === '..' ||
+      segment === '.' ||
+      decoded === '..' ||
+      decoded === '.' ||
+      decoded.includes('\\') ||
+      decoded.includes('\0') ||
+      (segment !== decoded && decoded.includes('/'))
+    ) {
+      throw new Error('Image URL path traversal is not allowed');
+    }
+  }
+
+  const supabaseBaseRaw = env.SUPABASE_URL.trim().replace(/\/+$/, '');
+  const bucket = env.SUPABASE_STORAGE_BUCKET.trim().replace(/^\/+|\/+$/g, '');
+  if (!supabaseBaseRaw || !bucket) {
+    throw new Error('Image URL host is not allowed');
+  }
+
+  let supabaseBase: URL;
+  try {
+    supabaseBase = new URL(supabaseBaseRaw);
+  } catch {
+    throw new Error('Image URL host is not allowed');
+  }
+
+  if (supabaseBase.protocol !== 'https:' || parsed.origin !== supabaseBase.origin) {
+    throw new Error('Image URL host is not allowed');
+  }
+
+  const basePath = supabaseBase.pathname.replace(/\/+$/, '');
+  const requiredPrefix = `${basePath}/storage/v1/object/public/${bucket}/`;
+  if (!parsed.pathname.startsWith(requiredPrefix) || parsed.pathname.length <= requiredPrefix.length) {
+    throw new Error('Image URL path is not allowed');
+  }
+
+  return parsed.toString();
+}
+
+export function validateAllowedImageUrls(imageUrls?: unknown): string[] {
+  if (imageUrls === undefined) {
+    return [];
+  }
+  if (!Array.isArray(imageUrls)) {
+    throw new Error('imageUrls must be an array');
+  }
+  return imageUrls.map((url) => {
+    if (typeof url !== 'string') {
+      throw new Error('Each imageUrl must be a string');
+    }
+    return validateAllowedImageUrl(url);
+  });
+}
 
 export interface EstimatedNutritionItem {
   name: string;
@@ -87,15 +206,71 @@ function extractJsonObject(text: string): unknown {
   }
 }
 
-async function fetchImageInlineData(imageUrl: string): Promise<{ mimeType: string; data: string }> {
-  const response = await fetch(imageUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch image from URL: ${imageUrl}`);
+async function readResponseBytesWithLimit(response: Response, maxBytes: number): Promise<Buffer> {
+  const contentLengthHeader = response.headers.get('content-length');
+  if (contentLengthHeader !== null) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw new Error('Image exceeds maximum allowed size of 10 MB');
+    }
   }
 
-  const mimeType = response.headers.get('content-type') ?? 'image/jpeg';
-  const arrayBuffer = await response.arrayBuffer();
-  const data = Buffer.from(arrayBuffer).toString('base64');
+  if (!response.body) {
+    const arrayBuffer = await response.arrayBuffer();
+    if (arrayBuffer.byteLength > maxBytes) {
+      throw new Error('Image exceeds maximum allowed size of 10 MB');
+    }
+    return Buffer.from(arrayBuffer);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new Error('Image exceeds maximum allowed size of 10 MB');
+        }
+        chunks.push(Buffer.from(value));
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, totalBytes);
+}
+
+async function fetchImageInlineData(imageUrl: string): Promise<{ mimeType: string; data: string }> {
+  const safeUrl = validateAllowedImageUrl(imageUrl);
+  const response = await fetch(safeUrl, {
+    method: 'GET',
+    redirect: 'error',
+    signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS)
+  });
+
+  if (response.status >= 300 && response.status < 400) {
+    throw new Error('Image URL redirects are not allowed');
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch image from URL: ${safeUrl}`);
+  }
+
+  const rawContentType = response.headers.get('content-type');
+  const mimeType = rawContentType ? rawContentType.split(';')[0].trim().toLowerCase() : 'image/jpeg';
+  if (!mimeType.startsWith('image/')) {
+    throw new Error('Image URL did not return an image content-type');
+  }
+
+  const buffer = await readResponseBytesWithLimit(response, MAX_IMAGE_BYTES);
+  const data = buffer.toString('base64');
 
   return { mimeType, data };
 }
@@ -199,10 +374,11 @@ async function estimateWithGroq(rawText: string, imageUrls: string[]): Promise<N
     throw new Error('GROQ_API_KEY is required for Groq provider');
   }
 
-  const prompt = buildPrompt(rawText, imageUrls);
+  const validatedUrls = validateAllowedImageUrls(imageUrls);
+  const prompt = buildPrompt(rawText, validatedUrls);
   const content: Array<Record<string, unknown>> = [{ type: 'text', text: prompt }];
 
-  for (const imageUrl of imageUrls) {
+  for (const imageUrl of validatedUrls) {
     content.push({
       type: 'image_url',
       image_url: {

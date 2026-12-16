@@ -1,0 +1,20 @@
+{
+  "order": 75,
+  "group": "auth_401",
+  "name": "challenges_checkin_unauth_401",
+  "method": "POST",
+  "route": "/api/challenges/check-in",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "status": "COMPLETED"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

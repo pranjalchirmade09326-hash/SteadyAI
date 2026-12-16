@@ -1,0 +1,48 @@
+{
+  "order": 16,
+  "group": "challenges",
+  "name": "list_auth",
+  "method": "GET",
+  "route": "/api/challenges",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": [
+    {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "groupId": "40000000-0000-4000-8000-000000000001",
+      "creatorId": "20000000-0000-4000-8000-000000000001",
+      "title": "Starter 30-Day Challenge",
+      "description": "Show up daily for 30 days.",
+      "dailyTaskDescription": "Complete your daily habit or workout.",
+      "startsAt": "2026-12-01T00:00:00.000Z",
+      "endsAt": "2027-01-31T00:00:00.000Z",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "updatedAt": "2026-12-01T00:00:00.000Z",
+      "group": {
+        "id": "40000000-0000-4000-8000-000000000001",
+        "name": "General Challenges",
+        "description": "Shared seed accountability community group.",
+        "ownerId": "20000000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-01T00:00:00.000Z",
+        "updatedAt": "2026-12-01T00:00:00.000Z"
+      },
+      "creator": {
+        "id": "20000000-0000-4000-8000-000000000001",
+        "username": "seed_coach1",
+        "displayName": "Seed Coach One"
+      },
+      "participations": [
+        {
+          "status": "JOINED"
+        }
+      ]
+    }
+  ],
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

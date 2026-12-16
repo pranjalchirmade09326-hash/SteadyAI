@@ -1,0 +1,25 @@
+{
+  "order": 41,
+  "group": "workouts",
+  "name": "history",
+  "method": "GET",
+  "route": "/api/workouts/history",
+  "query": {
+    "windowDays": "30"
+  },
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "windowDays": 30,
+    "sessions": 3,
+    "avgCompletionRate": 0.9167,
+    "avgDurationMinutes": 31.67,
+    "lastFeedback": "TOO_EASY",
+    "streakDays": 2
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

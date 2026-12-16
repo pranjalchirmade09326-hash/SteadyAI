@@ -155,7 +155,6 @@ export const workoutApi = {
   getHistory: (token: string) => apiRequest<WorkoutHistory>('/api/workouts/history', {}, token),
   getPreferences: (token: string) => apiRequest<Record<string, unknown>>('/api/workouts/preferences', {}, token),
   saveSession: (payload: {
-    userId: string;
     sessionId: string;
     completedAt: string;
     totalDurationMinutes: number;
@@ -163,11 +162,15 @@ export const workoutApi = {
     totalExercises: number;
     feedback: 'TOO_EASY' | 'JUST_RIGHT' | 'TOO_HARD';
     sourceApp?: string;
-  }, token: string) =>
-    apiRequest('/api/workouts/session-summary', {
+  }, token: string) => {
+    if (!token || token.startsWith('demo-jwt-token-')) {
+      return Promise.reject(new Error('Authentication required to save workouts.'));
+    }
+    return apiRequest('/api/workouts', {
       method: 'POST',
       body: JSON.stringify(payload)
-    }, token)
+    }, token);
+  }
 };
 
 export const reportsApi = {
@@ -256,7 +259,12 @@ export interface MemberReportResponse {
 
 export const memberApi = {
   getDashboard: (token: string) =>
-    apiRequest<MemberDashboardResponse>('/api/member/dashboard', {}, token)
+    apiRequest<MemberDashboardResponse>('/api/member/dashboard', {}, token),
+  logWater: (amountMl: number, token: string) =>
+    apiRequest<{ success: boolean; totalTodayWaterMl: number }>('/api/member/water', {
+      method: 'POST',
+      body: JSON.stringify({ amountMl })
+    }, token)
 };
 
 export const coachApi = {

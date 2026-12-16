@@ -22,7 +22,7 @@ export function DemoStatusBar() {
     }
   }, [demoRole]);
 
-  if (!mounted) {
+  if (process.env.NODE_ENV === 'production' || !mounted) {
     return null;
   }
 

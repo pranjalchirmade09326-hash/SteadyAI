@@ -1,0 +1,20 @@
+{
+  "order": 12,
+  "group": "user_api_keys",
+  "name": "post_gemini",
+  "method": "POST",
+  "route": "/api/user/api-keys",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "geminiApiKey": "AIzaSeedGoldenKey123456"
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

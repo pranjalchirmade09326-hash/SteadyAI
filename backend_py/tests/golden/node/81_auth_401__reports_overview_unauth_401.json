@@ -1,0 +1,18 @@
+{
+  "order": 81,
+  "group": "auth_401",
+  "name": "reports_overview_unauth_401",
+  "method": "GET",
+  "route": "/api/reports/overview",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

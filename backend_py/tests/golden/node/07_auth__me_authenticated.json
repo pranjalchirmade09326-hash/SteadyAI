@@ -1,0 +1,25 @@
+{
+  "order": 7,
+  "group": "auth",
+  "name": "me_authenticated",
+  "method": "GET",
+  "route": "/api/auth/me",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "user": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "email": "member1@seed.steadyai.test",
+      "name": "Seed Member One",
+      "displayName": "Seed Member One",
+      "role": "MEMBER",
+      "workspaceId": "ws-member-1"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

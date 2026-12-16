@@ -13,7 +13,6 @@ import { useAuth } from '../context/AuthContext';
 
 const { width } = Dimensions.get('window');
 type Mode = 'signin' | 'signup';
-type Role = 'MEMBER' | 'COACH';
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 const C = {
@@ -81,7 +80,6 @@ export default function AuthScreen() {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [role, setRole]         = useState<Role>('MEMBER');
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState<string | null>(null);
   const [success, setSuccess]   = useState<string | null>(null);
@@ -123,7 +121,7 @@ export default function AuthScreen() {
         await login(email.trim().toLowerCase(), password);
         setSuccess('Welcome back!');
       } else {
-        await register(name.trim(), email.trim().toLowerCase(), password, role);
+        await register(name.trim(), email.trim().toLowerCase(), password, 'MEMBER');
         setSuccess('Account created! Welcome to SteadyAI 🎉');
       }
       setTimeout(() => router.replace('/dashboard'), 700);
@@ -231,26 +229,6 @@ export default function AuthScreen() {
               }
             />
 
-            {/* Role picker (signup only) */}
-            {mode === 'signup' && (
-              <View style={s.roleWrap}>
-                <Text style={s.roleLabel}>I AM A</Text>
-                <View style={s.roleRow}>
-                  {(['MEMBER', 'COACH'] as Role[]).map((r) => (
-                    <TouchableOpacity
-                      key={r}
-                      style={[s.roleChip, role === r && s.roleChipActive]}
-                      onPress={() => setRole(r)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={s.roleChipIcon}>{r === 'MEMBER' ? '🏃' : '🏅'}</Text>
-                      <Text style={[s.roleChipText, role === r && s.roleChipTextActive]}>{r}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            )}
-
             {/* Forgot password (signin only) */}
             {mode === 'signin' && (
               <TouchableOpacity style={s.forgotBtn} activeOpacity={0.7}>
@@ -346,16 +324,6 @@ const s = StyleSheet.create({
 
   // Eye icon
   eyeIcon:      { fontSize: 16, paddingHorizontal: 4 },
-
-  // Role
-  roleWrap:     { marginBottom: 14 },
-  roleLabel:    { color: C.textSub, fontSize: 12, fontWeight: '600', letterSpacing: 0.8, marginBottom: 8, textTransform: 'uppercase' },
-  roleRow:      { flexDirection: 'row', gap: 10 },
-  roleChip:     { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: C.bgInput, borderRadius: 12, paddingVertical: 12, borderWidth: 1.5, borderColor: C.border },
-  roleChipActive:{ backgroundColor: C.accentMuted, borderColor: C.accent },
-  roleChipIcon: { fontSize: 16 },
-  roleChipText: { color: C.textSub, fontSize: 14, fontWeight: '600' },
-  roleChipTextActive: { color: C.accent, fontWeight: '700' },
 
   // Forgot
   forgotBtn:    { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },

@@ -1,0 +1,29 @@
+{
+  "order": 23,
+  "group": "challenges",
+  "name": "enroll_member4",
+  "method": "POST",
+  "route": "/api/challenges/enroll",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "userId": "30000000-0000-4000-8000-000000000001"
+  },
+  "status": 201,
+  "responseBody": {
+    "userId": "30000000-0000-4000-8000-000000000004",
+    "enrolled": true,
+    "challengeId": "50000000-0000-4000-8000-000000000001",
+    "groupId": "40000000-0000-4000-8000-000000000001",
+    "participation": {
+      "id": "8a7ad312-0764-4b8b-8290-825a0e600b53",
+      "status": "JOINED",
+      "createdAt": "2026-12-07T23:28:58.892Z",
+      "updatedAt": "2026-12-07T23:28:58.892Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

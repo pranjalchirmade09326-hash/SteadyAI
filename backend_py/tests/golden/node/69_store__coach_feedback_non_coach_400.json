@@ -1,0 +1,21 @@
+{
+  "order": 69,
+  "group": "store",
+  "name": "coach_feedback_non_coach_400",
+  "method": "POST",
+  "route": "/api/store/coach-feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000001",
+    "topic": "Deadlift hip hinge check"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Selected product is not a coach feedback service"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

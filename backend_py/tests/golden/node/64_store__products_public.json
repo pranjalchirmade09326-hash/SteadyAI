@@ -1,0 +1,37 @@
+{
+  "order": 64,
+  "group": "store",
+  "name": "products_public",
+  "method": "GET",
+  "route": "/api/store/products",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "id": "90000000-0000-4000-8000-000000000001",
+        "name": "1:1 Form Check Pack",
+        "description": "Coach form review bundle",
+        "priceCents": 2900,
+        "currency": "USD",
+        "whoItsFor": "People who want practical, education-first support for building healthy routines.",
+        "whoItsNotFor": "Not for emergency, crisis, or medical treatment needs; this is educational support only."
+      },
+      {
+        "id": "90000000-0000-4000-8000-000000000002",
+        "name": "Nutrition Macro Review",
+        "description": "Coach macro check-in",
+        "priceCents": 3900,
+        "currency": "USD",
+        "whoItsFor": "People who want practical, education-first support for building healthy routines.",
+        "whoItsNotFor": "Not for emergency, crisis, or medical treatment needs; this is educational support only."
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,35 @@
+{
+  "order": 36,
+  "group": "nutrition",
+  "name": "goals_upsert",
+  "method": "POST",
+  "route": "/api/nutrition/goals",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": {
+    "dailyCalorieTarget": 1950,
+    "dailyProteinG": 145,
+    "dailyWaterMl": 2400
+  },
+  "status": 200,
+  "responseBody": {
+    "id": "33f35d58-644c-44c1-86a2-7f69e1468afe",
+    "userId": "30000000-0000-4000-8000-000000000002",
+    "dailyCalorieTarget": 1950,
+    "dailyProteinG": "145",
+    "dailyCarbsG": null,
+    "dailyFatG": null,
+    "dailyFiberG": null,
+    "dailyWaterMl": 2400,
+    "dailySugarG": null,
+    "dailySodiumMg": null,
+    "dailyCholesterolMg": null,
+    "trackingMode": "basic",
+    "createdAt": "2026-12-07T23:29:09.908Z",
+    "updatedAt": "2026-12-07T23:29:09.908Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

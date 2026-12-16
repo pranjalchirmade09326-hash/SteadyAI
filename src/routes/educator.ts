@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 
+import { authenticateRequest } from '../middleware/auth';
 import { generateEducatorLesson, generateMythCorrection } from '../services/educator.service';
 
 interface EducatorBody {
@@ -11,6 +12,7 @@ interface EducatorBody {
 export async function educatorRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Body: EducatorBody }>(
     '/educator',
+    { preHandler: authenticateRequest },
     async (request, reply) => {
       const { userQuestion, threadContext, communityPostText } = request.body ?? {};
 

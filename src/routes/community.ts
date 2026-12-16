@@ -23,8 +23,6 @@ interface CreateReactionBody {
 
 interface CommunityDailySummaryBody {
   sinceHours?: number;
-  save?: boolean;
-  saveDir?: string;
 }
 
 export async function communityRoutes(fastify: FastifyInstance): Promise<void> {
@@ -154,14 +152,12 @@ export async function communityRoutes(fastify: FastifyInstance): Promise<void> {
         return reply.status(401).send({ error: 'Unauthorized' });
       }
 
-      const { sinceHours, save, saveDir } = request.body ?? {};
+      const { sinceHours } = request.body ?? {};
 
       try {
         const result = await generateCommunityDailySummary({
           userId,
-          sinceHours,
-          save,
-          saveDir
+          sinceHours
         });
 
         return reply.status(200).send(result);

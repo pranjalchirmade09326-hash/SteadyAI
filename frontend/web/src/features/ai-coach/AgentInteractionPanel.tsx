@@ -75,7 +75,7 @@ const QUICK_PROMPTS = [
 ];
 
 export function AgentInteractionPanel({ embedded = false, onIntentDetected }: AgentInteractionPanelProps) {
-  const { token, userId } = useAuth();
+  const { token, isDemo } = useAuth();
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isVoiceSupported, setIsVoiceSupported] = useState(false);
@@ -262,6 +262,14 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
   }
 
   async function logWorkout(plan: WorkoutPlan, feedback: WorkoutFeedback = 'JUST_RIGHT'): Promise<void> {
+    if (isDemo) {
+      setWorkoutLogState((prev) => ({
+        ...prev,
+        [plan.planId]: { status: 'saved', message: 'Demo mode: workout session saved locally.' }
+      }));
+      return;
+    }
+
     setWorkoutLogState((prev) => ({
       ...prev,
       [plan.planId]: { status: 'saving', message: 'Saving workout session...' }
@@ -271,7 +279,7 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
       await logWorkoutPlanSession({
         plan,
         token,
-        userId,
+        isDemo,
         feedback
       });
       setWorkoutLogState((prev) => ({

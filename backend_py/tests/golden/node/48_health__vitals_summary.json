@@ -1,0 +1,62 @@
+{
+  "order": 48,
+  "group": "health",
+  "name": "vitals_summary",
+  "method": "GET",
+  "route": "/api/health/vitals-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "periodDays": 7,
+    "generatedAt": "2026-12-07T23:29:19.653Z",
+    "steps": {
+      "total": 8500,
+      "daily": [
+        {
+          "date": "2026-12-07T10:00:00.000Z",
+          "value": 8500
+        }
+      ]
+    },
+    "activityMinutes": {
+      "total": 125,
+      "entries": 4
+    },
+    "activeZoneMinutes": {
+      "total": null,
+      "daily": []
+    },
+    "heartRate": {
+      "restingAvg": 62,
+      "unit": "bpm",
+      "readings": 1
+    },
+    "hrv": {
+      "avg": null,
+      "unit": "ms",
+      "readings": 0
+    },
+    "vo2Max": {
+      "latest": null,
+      "unit": "mL/kg/min"
+    },
+    "bloodPressure": {
+      "readings": 0
+    },
+    "oxygenSaturation": {
+      "avg": null,
+      "unit": "%"
+    },
+    "weight": {
+      "latest": null,
+      "unit": "kg"
+    },
+    "totalRecords": 6
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,43 @@
+{
+  "order": 27,
+  "group": "community",
+  "name": "post_create",
+  "method": "POST",
+  "route": "/api/community/posts",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "type": "WIN",
+    "content": "  Golden   contract   post! "
+  },
+  "status": 201,
+  "responseBody": {
+    "id": "098b2f7d-c434-4311-9de7-de79442d5748",
+    "authorId": "30000000-0000-4000-8000-000000000001",
+    "groupId": "40000000-0000-4000-8000-000000000001",
+    "challengeId": "50000000-0000-4000-8000-000000000001",
+    "parentPostId": null,
+    "type": "WIN",
+    "content": "Golden contract post!",
+    "createdAt": "2026-12-07T23:29:03.460Z",
+    "updatedAt": "2026-12-07T23:29:03.460Z",
+    "author": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "username": "seed_member1",
+      "displayName": "Seed Member One"
+    },
+    "group": {
+      "id": "40000000-0000-4000-8000-000000000001",
+      "name": "General Challenges"
+    },
+    "challenge": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "title": "Starter 30-Day Challenge"
+    },
+    "reactions": []
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

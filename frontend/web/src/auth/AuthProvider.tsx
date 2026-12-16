@@ -51,13 +51,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Hydrate auth state from localStorage on mount
   useEffect(() => {
+    const allowDemo = process.env.NODE_ENV !== 'production';
     const stored = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    const storedUserId = window.localStorage.getItem(DEV_USER_ID_STORAGE_KEY);
-    const storedDemoRole = window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY);
+    const storedUserId = allowDemo ? window.localStorage.getItem(DEV_USER_ID_STORAGE_KEY) : null;
+    const storedDemoRole = allowDemo ? window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY) : null;
 
-    setTokenState(stored && stored.trim() ? stored : null);
+    const cleanToken = stored && stored.trim() && (allowDemo || !stored.trim().startsWith('demo-jwt-token-'))
+      ? stored.trim()
+      : null;
+    setTokenState(cleanToken);
     setUserIdState(storedUserId && storedUserId.trim() ? storedUserId : null);
-    if (storedDemoRole === UserRole.ADMIN || storedDemoRole === UserRole.COACH || storedDemoRole === UserRole.MEMBER) {
+    if (allowDemo && (storedDemoRole === UserRole.ADMIN || storedDemoRole === UserRole.COACH || storedDemoRole === UserRole.MEMBER)) {
       setDemoRoleState(storedDemoRole);
     } else {
       setDemoRoleState(null);
@@ -67,20 +71,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Sync across tabs
   useEffect(() => {
+    const allowDemo = process.env.NODE_ENV !== 'production';
     const onStorage = (event: StorageEvent) => {
       if (event.key === AUTH_STORAGE_KEY) {
-        const next = event.newValue && event.newValue.trim() ? event.newValue : null;
+        const next =
+          event.newValue && event.newValue.trim() && (allowDemo || !event.newValue.trim().startsWith('demo-jwt-token-'))
+            ? event.newValue.trim()
+            : null;
         setTokenState(next);
       }
 
       if (event.key === DEV_USER_ID_STORAGE_KEY) {
-        const nextUserId = event.newValue && event.newValue.trim() ? event.newValue : null;
+        const nextUserId = allowDemo && event.newValue && event.newValue.trim() ? event.newValue : null;
         setUserIdState(nextUserId);
       }
 
       if (event.key === DEMO_ROLE_STORAGE_KEY) {
         const nextDemoRole = event.newValue;
-        if (nextDemoRole === UserRole.ADMIN || nextDemoRole === UserRole.COACH || nextDemoRole === UserRole.MEMBER) {
+        if (allowDemo && (nextDemoRole === UserRole.ADMIN || nextDemoRole === UserRole.COACH || nextDemoRole === UserRole.MEMBER)) {
           setDemoRoleState(nextDemoRole);
         } else {
           setDemoRoleState(null);
@@ -132,6 +140,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginAsDemo = useCallback(
     (role: UserRole) => {
+      if (process.env.NODE_ENV === 'production') {
+        return;
+      }
+
       const roleLower = role.toLowerCase();
       const mockJwt = `demo-jwt-token-${roleLower}`;
       const mockUserId = `demo-${roleLower}-usr`;

@@ -1,0 +1,20 @@
+{
+  "order": 22,
+  "group": "challenges",
+  "name": "checkin_no_participation_403",
+  "method": "POST",
+  "route": "/api/challenges/check-in",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "status": "COMPLETED"
+  },
+  "status": 403,
+  "responseBody": {
+    "error": "No active challenge participation found"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

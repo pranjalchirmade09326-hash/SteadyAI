@@ -1,0 +1,21 @@
+{
+  "order": 28,
+  "group": "community",
+  "name": "post_forbidden_403",
+  "method": "POST",
+  "route": "/api/community/posts",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "type": "WIN",
+    "content": "Not enrolled yet"
+  },
+  "status": 403,
+  "responseBody": {
+    "error": "User is not an active member of a community challenge"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -174,4 +174,27 @@ export async function notificationRoutes(fastify: FastifyInstance): Promise<void
       }
     }
   );
+
+  // GET /notifications (In-app notifications inbox for members)
+  fastify.get(
+    '/notifications',
+    { preHandler: [authenticateRequest] },
+    async (request, reply) => {
+      const userId = request.userId;
+      if (!userId) {
+        return reply.status(401).send({ error: 'Unauthorized' });
+      }
+
+      const notifications = await prisma.notificationDispatchLog.findMany({
+        where: { userId },
+        orderBy: { dispatchedAtUtc: 'desc' },
+        take: 30
+      });
+
+      return reply.send({
+        total: notifications.length,
+        notifications
+      });
+    }
+  );
 }

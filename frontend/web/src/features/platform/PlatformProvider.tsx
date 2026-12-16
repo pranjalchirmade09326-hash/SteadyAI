@@ -28,32 +28,37 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   
     useEffect(() => {
       async function fetchContext() {
-        let activeDemoRole =
-          demoRole ||
-          (typeof window !== 'undefined'
-            ? (window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY) as UserRole | null)
-            : null);
+        const allowDemo = process.env.NODE_ENV !== 'production';
+        let activeDemoRole = allowDemo
+          ? demoRole ||
+            (typeof window !== 'undefined'
+              ? (window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY) as UserRole | null)
+              : null)
+          : null;
 
-        if (pathname.startsWith('/admin') && activeDemoRole !== UserRole.ADMIN) {
-          activeDemoRole = UserRole.ADMIN;
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.ADMIN);
-          }
-        } else if (pathname.startsWith('/coach') && activeDemoRole !== UserRole.COACH && activeDemoRole !== UserRole.ADMIN) {
-          activeDemoRole = UserRole.COACH;
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.COACH);
-          }
-        } else if (pathname.startsWith('/dashboard') && activeDemoRole !== UserRole.MEMBER) {
-          activeDemoRole = UserRole.MEMBER;
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.MEMBER);
+        if (allowDemo) {
+          if (pathname.startsWith('/admin') && activeDemoRole !== UserRole.ADMIN) {
+            activeDemoRole = UserRole.ADMIN;
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.ADMIN);
+            }
+          } else if (pathname.startsWith('/coach') && activeDemoRole !== UserRole.COACH && activeDemoRole !== UserRole.ADMIN) {
+            activeDemoRole = UserRole.COACH;
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.COACH);
+            }
+          } else if (pathname.startsWith('/dashboard') && activeDemoRole !== UserRole.MEMBER) {
+            activeDemoRole = UserRole.MEMBER;
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, UserRole.MEMBER);
+            }
           }
         }
 
         const isRealUserSession = Boolean(token && !token.startsWith('demo-jwt-token-'));
 
         if (
+          allowDemo &&
           !isRealUserSession &&
           activeDemoRole &&
           (activeDemoRole === UserRole.ADMIN ||
@@ -75,7 +80,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        if (!token) {
+        if (!isRealUserSession) {
           setContext(null);
           setIsLoading(false);
           return;
@@ -93,8 +98,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
                 router.replace('/onboarding');
             }
             setContext(platformContext);
-        } catch {
-            // Graceful offline fallback: load context with user's stored name and role
+        } catch (err) {
+            if (!allowDemo) {
+              setContext(null);
+              setError(err instanceof Error ? err.message : 'Failed to load workspace context.');
+              return;
+            }
+            // Graceful offline fallback in non-production: load context with user's stored name and role
             const customName = typeof window !== 'undefined' ? window.localStorage.getItem('steadyai.user.name') : null;
             const customEmail = typeof window !== 'undefined' ? window.localStorage.getItem('steadyai.user.email') : null;
             const customRole = (typeof window !== 'undefined' ? window.localStorage.getItem('steadyai.user.role') : null) as UserRole | null;

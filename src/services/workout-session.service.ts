@@ -12,6 +12,7 @@ export interface WorkoutSessionSummaryInput {
   totalExercises: number;
   workoutPlan?: Record<string, unknown>;
   feedback?: 'TOO_EASY' | 'JUST_RIGHT' | 'TOO_HARD' | null;
+  rpeRating?: number | string | null;
   sourceApp?: string;
   deviceInstallId?: string;
 }
@@ -109,6 +110,7 @@ export async function logWorkoutSessionSummary(
     completedExercises,
     totalExercises,
     feedback: input.feedback ?? null,
+    rpeRating: input.rpeRating ?? null,
     workoutPlan: toJsonValue(input.workoutPlan)
   };
 

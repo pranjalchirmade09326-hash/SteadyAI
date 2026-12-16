@@ -1,0 +1,73 @@
+{
+  "order": 32,
+  "group": "nutrition",
+  "name": "today",
+  "method": "GET",
+  "route": "/api/nutrition/today",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "totalCalories": 1070,
+    "targetCalories": 2100,
+    "proteinG": 74,
+    "targetProteinG": 165,
+    "carbsG": 116,
+    "targetCarbsG": 220,
+    "fatG": 32,
+    "targetFatG": 70,
+    "waterMl": 500,
+    "targetWaterMl": 2500,
+    "entries": [
+      {
+        "id": "61000000-0000-4000-8000-000000000002",
+        "rawText": "Grilled chicken rice bowl",
+        "inputType": "TEXT",
+        "consumedAt": "2026-12-07T13:00:00.000Z",
+        "totalCalories": 650,
+        "totalProteinG": 48,
+        "totalCarbsG": 68,
+        "totalFatG": 18,
+        "items": [
+          {
+            "id": "62000000-0000-4000-8000-000000000002",
+            "name": "Chicken Rice Bowl",
+            "quantity": 1,
+            "unit": "bowl",
+            "calories": 650,
+            "proteinG": 48,
+            "carbsG": 68,
+            "fatG": 18
+          }
+        ]
+      },
+      {
+        "id": "61000000-0000-4000-8000-000000000001",
+        "rawText": "2 eggs and oatmeal",
+        "inputType": "TEXT",
+        "consumedAt": "2026-12-07T08:30:00.000Z",
+        "totalCalories": 420,
+        "totalProteinG": 26,
+        "totalCarbsG": 48,
+        "totalFatG": 14,
+        "items": [
+          {
+            "id": "62000000-0000-4000-8000-000000000001",
+            "name": "Eggs & Oatmeal",
+            "quantity": 1,
+            "unit": "bowl",
+            "calories": 420,
+            "proteinG": 26,
+            "carbsG": 48,
+            "fatG": 14
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

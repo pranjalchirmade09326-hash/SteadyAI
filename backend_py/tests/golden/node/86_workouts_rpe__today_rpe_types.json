@@ -1,0 +1,68 @@
+{
+  "order": 86,
+  "group": "workouts_rpe",
+  "name": "today_rpe_types",
+  "method": "GET",
+  "route": "/api/workouts/today",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "workouts": [
+      {
+        "id": "d9c6f89f-f07d-444b-883f-059307555867",
+        "sessionId": "golden-rpe-numeric",
+        "title": "Workout Session",
+        "durationMinutes": 28,
+        "completedExercises": 5,
+        "totalExercises": 5,
+        "feedback": "CUSTOM_NOTE",
+        "rpeRating": 7,
+        "startedAt": "2026-12-08T19:00:00.000Z",
+        "completedAt": "2026-12-08T19:28:00.000Z"
+      },
+      {
+        "id": "2426dc0e-13bb-4190-9c6b-adf49609189d",
+        "sessionId": "golden-rpe-string",
+        "title": "Workout Session",
+        "durationMinutes": 22,
+        "completedExercises": 4,
+        "totalExercises": 4,
+        "feedback": "TOO_HARD",
+        "rpeRating": "Too Hard",
+        "startedAt": "2026-12-08T18:00:00.000Z",
+        "completedAt": "2026-12-08T18:22:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000002",
+        "sessionId": "seed-w2",
+        "title": "Core Mobility",
+        "durationMinutes": 20,
+        "completedExercises": 3,
+        "totalExercises": 4,
+        "feedback": "TOO_EASY",
+        "rpeRating": null,
+        "startedAt": "2026-12-08T16:00:00.000Z",
+        "completedAt": "2026-12-08T16:20:00.000Z"
+      },
+      {
+        "id": "72000000-0000-4000-8000-000000000001",
+        "sessionId": "seed-w1",
+        "title": "Upper Strength",
+        "durationMinutes": 35,
+        "completedExercises": 5,
+        "totalExercises": 5,
+        "feedback": "JUST_RIGHT",
+        "rpeRating": 7,
+        "startedAt": "2026-12-08T07:00:00.000Z",
+        "completedAt": "2026-12-08T07:35:00.000Z"
+      }
+    ],
+    "totalMinutes": 105
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

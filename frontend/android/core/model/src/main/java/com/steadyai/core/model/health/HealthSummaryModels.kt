@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class HealthConnectSummaryRequest(
     @SerialName("userId")
-    val userId: String,
+    val userId: String? = null,
     @SerialName("date")
     val date: String,
     @SerialName("steps")

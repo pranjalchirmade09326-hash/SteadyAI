@@ -21,6 +21,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -31,7 +32,8 @@ interface ApiService {
 
     @POST("api/health/connect/summary")
     suspend fun submitHealthConnectSummary(
-        @Body request: HealthConnectSummaryRequest
+        @Body request: HealthConnectSummaryRequest,
+        @Header("Authorization") authorization: String? = null
     ): Response<HealthConnectSummaryResponse>
 
     @POST("api/onboarding")
@@ -39,7 +41,7 @@ interface ApiService {
         @Body request: OnboardingRequest
     ): Response<OnboardingResponse>
 
-    @POST("api/auth/google/signup")
+    @POST("api/auth/google/callback")
     suspend fun signupWithGoogle(
         @Body request: GoogleSignupRequest
     ): Response<GoogleSignupResponse>

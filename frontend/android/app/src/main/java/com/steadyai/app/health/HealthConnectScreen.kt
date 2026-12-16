@@ -95,10 +95,9 @@ class HealthConnectViewModel @Inject constructor(
     }
 
     fun syncLast24Hours() {
-        val userId = sessionManager.getCurrentUserIdOrNull()
-        if (userId.isNullOrBlank()) {
+        if (!sessionManager.isAuthenticated()) {
             _uiState.update {
-                it.copy(error = "Complete onboarding first so we can attach this summary to your profile.")
+                it.copy(error = "Sign in first so we can sync this summary to your account.")
             }
             return
         }
@@ -127,7 +126,6 @@ class HealthConnectViewModel @Inject constructor(
             }
 
             val request = HealthConnectSummaryRequest(
-                userId = userId,
                 date = summary.windowEnd.atOffset(ZoneOffset.UTC).toLocalDate().toString(),
                 steps = summary.totalSteps,
                 activityMinutes = summary.activeMinutes,

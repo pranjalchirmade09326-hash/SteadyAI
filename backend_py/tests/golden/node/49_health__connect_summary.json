@@ -1,0 +1,32 @@
+{
+  "order": 49,
+  "group": "health",
+  "name": "connect_summary",
+  "method": "POST",
+  "route": "/api/health/connect/summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userId": "30000000-0000-4000-8000-000000000002",
+    "date": "2026-12-07",
+    "steps": 4200,
+    "activityMinutes": 25
+  },
+  "status": 200,
+  "responseBody": {
+    "connectionId": "de66903b-7bf7-4b67-9c70-dfd9be4665b0",
+    "syncBatchId": "121b4048-4efa-4f02-9301-a7fff2cff998",
+    "date": "2026-12-07",
+    "recordsUpserted": 2,
+    "summary": {
+      "steps": 4200,
+      "activityMinutes": 25
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "date"
+  ]
+}

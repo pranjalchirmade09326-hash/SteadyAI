@@ -1,0 +1,43 @@
+{
+  "order": 42,
+  "group": "workouts",
+  "name": "exercise_media",
+  "method": "GET",
+  "route": "/api/workouts/exercise-media",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "normalizedName": "bodyweight squats",
+      "displayName": "Bodyweight Squats",
+      "thumbnailLabel": "Squats",
+      "mediaUrl": "/media/exercises/squats.gif",
+      "mediaType": "GIF",
+      "gifUrl": "/media/exercises/squats.gif",
+      "videoUrl": null,
+      "demoUrl": null,
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "updatedAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "normalizedName": "pushups",
+      "displayName": "Push-Ups",
+      "thumbnailLabel": "Push-Ups",
+      "mediaUrl": "/media/exercises/pushups.gif",
+      "mediaType": "GIF",
+      "gifUrl": "/media/exercises/pushups.gif",
+      "videoUrl": null,
+      "demoUrl": null,
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "updatedAt": "2026-12-01T00:00:00.000Z"
+    }
+  ],
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

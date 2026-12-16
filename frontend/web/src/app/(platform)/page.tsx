@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 export default function PlatformHomePage() {
   const { userIdentity, workspace, isLoading } = usePlatformContext();
-  const { token, userId } = useAuth();
+  const { token, isDemo } = useAuth();
   const router = useRouter();
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
 
@@ -75,10 +75,9 @@ export default function PlatformHomePage() {
     setRpeSavedMessage(msg);
 
     try {
-      if (userId) {
-        await api.post('/api/workouts/session-summary', {
+      if (token && !isDemo && !token.startsWith('demo-jwt-token-')) {
+        await api.post('/api/workouts', {
           body: {
-            userId,
             sessionId: `session-${new Date().toISOString().slice(0, 10)}`,
             totalDurationMinutes: workoutToday.durationMinutes,
             completedExercises: exercises.filter((e) => e.completed).length,

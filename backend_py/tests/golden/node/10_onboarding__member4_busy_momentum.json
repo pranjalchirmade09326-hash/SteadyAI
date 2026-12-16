@@ -1,0 +1,78 @@
+{
+  "order": 10,
+  "group": "onboarding",
+  "name": "member4_busy_momentum",
+  "method": "POST",
+  "route": "/api/onboarding",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "primaryGoal": "General consistency",
+    "experienceLevel": "intermediate",
+    "dietaryPreferences": [],
+    "timeAvailability": "20 minutes"
+  },
+  "status": 200,
+  "responseBody": {
+    "id": "30000000-0000-4000-8000-000000000004",
+    "email": "member4@seed.steadyai.test",
+    "username": "seed_member4",
+    "displayName": "Seed Member Four",
+    "primaryGoal": "General consistency",
+    "experienceLevel": "intermediate",
+    "dietaryPreferences": [],
+    "timeAvailability": "20 minutes",
+    "onboardingCompleted": true,
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "updatedAt": "2026-12-07T23:28:50.321Z",
+    "participations": [
+      {
+        "id": "d40d0ed8-fee3-4542-9f5d-f526f3c64547",
+        "status": "JOINED",
+        "createdAt": "2026-12-07T23:28:51.318Z",
+        "challenge": {
+          "id": "327d96ec-d2b9-4687-8e02-98d13e183fbb",
+          "title": "Busy Momentum 30-Day Challenge",
+          "description": "30-day guided challenge tailored from onboarding. Primary goal: General consistency. Experience: intermediate. Time availability: 20 minutes.",
+          "dailyTaskDescription": "Complete your daily plan and log your progress.",
+          "startsAt": "2026-12-07T00:00:00.000Z",
+          "endsAt": "2027-01-06T00:00:00.000Z",
+          "status": "ACTIVE",
+          "group": {
+            "id": "22dd25b1-e88b-4cbd-8107-aac39a4453bc",
+            "name": "Busy Momentum",
+            "description": "Short, high-consistency habits for busy schedules."
+          }
+        }
+      }
+    ],
+    "participation": {
+      "id": "d40d0ed8-fee3-4542-9f5d-f526f3c64547",
+      "status": "JOINED",
+      "createdAt": "2026-12-07T23:28:51.318Z",
+      "challenge": {
+        "id": "327d96ec-d2b9-4687-8e02-98d13e183fbb",
+        "title": "Busy Momentum 30-Day Challenge",
+        "description": "30-day guided challenge tailored from onboarding. Primary goal: General consistency. Experience: intermediate. Time availability: 20 minutes.",
+        "dailyTaskDescription": "Complete your daily plan and log your progress.",
+        "startsAt": "2026-12-07T00:00:00.000Z",
+        "endsAt": "2027-01-06T00:00:00.000Z",
+        "status": "ACTIVE",
+        "group": {
+          "id": "22dd25b1-e88b-4cbd-8107-aac39a4453bc",
+          "name": "Busy Momentum",
+          "description": "Short, high-consistency habits for busy schedules."
+        }
+      }
+    },
+    "assignedCommunityGroupId": "22dd25b1-e88b-4cbd-8107-aac39a4453bc",
+    "assignedChallengeId": "327d96ec-d2b9-4687-8e02-98d13e183fbb"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "startsAt",
+    "endsAt"
+  ]
+}

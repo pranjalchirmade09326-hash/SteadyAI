@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import type { BuildMcpUserSummaryInput } from '../mcp/userSummary';
+import { authenticateRequest } from '../middleware/auth';
 import { generateMcpUserSummary } from '../services/mcp-user-summary.service';
 
 interface McpUserSummaryBody {
@@ -13,6 +14,7 @@ interface McpUserSummaryBody {
 export async function mcpRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Body: McpUserSummaryBody }>(
     '/mcp/user-summary',
+    { preHandler: authenticateRequest },
     async (request, reply) => {
       const body = request.body;
 

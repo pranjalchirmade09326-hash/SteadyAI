@@ -1,0 +1,34 @@
+{
+  "order": 85,
+  "group": "workouts_rpe",
+  "name": "post_rpe_numeric",
+  "method": "POST",
+  "route": "/api/workouts",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "sessionId": "golden-rpe-numeric",
+    "startedAt": "2026-12-08T19:00:00.000Z",
+    "completedAt": "2026-12-08T19:28:00.000Z",
+    "totalDurationMinutes": 28,
+    "completedExercises": 5,
+    "totalExercises": 5,
+    "feedback": "CUSTOM_NOTE",
+    "rpeRating": 7
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true,
+    "recordId": "d9c6f89f-f07d-444b-883f-059307555867",
+    "connectionId": "70000000-0000-4000-8000-000000000001",
+    "syncBatchId": "6390d808-28ce-484f-94b7-bb13012cd79d",
+    "savedAt": "2026-12-08T12:44:36.068Z"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "startedAt",
+    "completedAt"
+  ]
+}

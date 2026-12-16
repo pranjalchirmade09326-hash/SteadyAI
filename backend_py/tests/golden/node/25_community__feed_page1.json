@@ -1,0 +1,77 @@
+{
+  "order": 25,
+  "group": "community",
+  "name": "feed_page1",
+  "method": "GET",
+  "route": "/api/community/feed",
+  "query": {
+    "limit": "2"
+  },
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "groupId": "40000000-0000-4000-8000-000000000001",
+    "activeChallengeId": "50000000-0000-4000-8000-000000000001",
+    "items": [
+      {
+        "id": "80000000-0000-4000-8000-000000000005",
+        "authorId": "30000000-0000-4000-8000-000000000003",
+        "groupId": "40000000-0000-4000-8000-000000000001",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "parentPostId": "80000000-0000-4000-8000-000000000001",
+        "type": "WIN",
+        "content": "Keep going!",
+        "createdAt": "2026-12-07T14:00:00.000Z",
+        "updatedAt": "2026-12-07T14:00:00.000Z",
+        "author": {
+          "id": "30000000-0000-4000-8000-000000000003",
+          "username": "seed_member3",
+          "displayName": "Seed Member Three"
+        },
+        "group": {
+          "id": "40000000-0000-4000-8000-000000000001",
+          "name": "General Challenges"
+        },
+        "challenge": {
+          "id": "50000000-0000-4000-8000-000000000001",
+          "title": "Starter 30-Day Challenge"
+        },
+        "reactions": []
+      },
+      {
+        "id": "80000000-0000-4000-8000-000000000004",
+        "authorId": "30000000-0000-4000-8000-000000000002",
+        "groupId": "40000000-0000-4000-8000-000000000001",
+        "challengeId": "50000000-0000-4000-8000-000000000001",
+        "parentPostId": "80000000-0000-4000-8000-000000000001",
+        "type": "WIN",
+        "content": "Awesome streak!",
+        "createdAt": "2026-12-07T13:00:00.000Z",
+        "updatedAt": "2026-12-07T13:00:00.000Z",
+        "author": {
+          "id": "30000000-0000-4000-8000-000000000002",
+          "username": "seed_member2",
+          "displayName": "Seed Member Two"
+        },
+        "group": {
+          "id": "40000000-0000-4000-8000-000000000001",
+          "name": "General Challenges"
+        },
+        "challenge": {
+          "id": "50000000-0000-4000-8000-000000000001",
+          "title": "Starter 30-Day Challenge"
+        },
+        "reactions": []
+      }
+    ],
+    "nextCursor": {
+      "createdAt": "2026-12-07T13:00:00.000Z",
+      "id": "80000000-0000-4000-8000-000000000004"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

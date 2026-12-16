@@ -1,0 +1,55 @@
+{
+  "order": 29,
+  "group": "community",
+  "name": "reaction_upsert",
+  "method": "POST",
+  "route": "/api/community/posts/80000000-0000-4000-8000-000000000001/reactions",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "type": "SUPPORT"
+  },
+  "status": 200,
+  "responseBody": {
+    "id": "80000000-0000-4000-8000-000000000001",
+    "authorId": "30000000-0000-4000-8000-000000000001",
+    "groupId": "40000000-0000-4000-8000-000000000001",
+    "challengeId": "50000000-0000-4000-8000-000000000001",
+    "parentPostId": null,
+    "type": "WIN",
+    "content": "Hit 5 days in a row!",
+    "createdAt": "2026-12-07T10:00:00.000Z",
+    "updatedAt": "2026-12-07T10:00:00.000Z",
+    "author": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "username": "seed_member1",
+      "displayName": "Seed Member One"
+    },
+    "group": {
+      "id": "40000000-0000-4000-8000-000000000001",
+      "name": "General Challenges"
+    },
+    "challenge": {
+      "id": "50000000-0000-4000-8000-000000000001",
+      "title": "Starter 30-Day Challenge"
+    },
+    "reactions": [
+      {
+        "id": "81000000-0000-4000-8000-000000000001",
+        "type": "LIKE",
+        "userId": "30000000-0000-4000-8000-000000000002",
+        "createdAt": "2026-12-07T10:15:00.000Z"
+      },
+      {
+        "id": "dab66f78-7e79-408f-8bc6-5e7c9043779f",
+        "type": "SUPPORT",
+        "userId": "30000000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-07T23:29:05.084Z"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

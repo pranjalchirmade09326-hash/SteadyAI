@@ -1,0 +1,18 @@
+{
+  "order": 71,
+  "group": "auth_401",
+  "name": "auth_me_unauth_401",
+  "method": "GET",
+  "route": "/api/auth/me",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

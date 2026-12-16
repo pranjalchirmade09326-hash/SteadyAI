@@ -1,0 +1,494 @@
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from itertools import groupby
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import pytest_asyncio
+
+from app.core import timeutil
+from app.core.config import Settings, get_settings
+from app.core.db import dispose_engine, get_engine, get_session_factory
+from app.core.rate_limit import limiter
+from app.core.security import sign_jwt, verify_jwt
+from app.main import create_app
+from tests.seed_loader import clear_domain_tables, reset_and_load_seed
+
+GOLDEN_DIR = Path(__file__).resolve().parent
+NODE_FIXTURES_DIR = GOLDEN_DIR / "node"
+ALLOWED_DIFFS_PATH = GOLDEN_DIR / "allowed_diffs.json"
+TEST_DB_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+CONTRACT_JWT_SECRET = "golden-contract-throwaway-jwt-secret-012345"
+CONTRACT_FERNET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+GLOBAL_IGNORED_KEYS = frozenset({"id", "createdAt", "updatedAt", "generatedAt"})
+
+SEED_USERS: dict[str, dict[str, str]] = {
+    "admin_1": {
+        "sub": "10000000-0000-4000-8000-000000000001",
+        "email": "admin@seed.steadyai.test",
+        "role": "ADMIN",
+        "workspace_id": "ws-admin-1",
+    },
+    "coach_1": {
+        "sub": "20000000-0000-4000-8000-000000000001",
+        "email": "coach1@seed.steadyai.test",
+        "role": "COACH",
+        "workspace_id": "ws-coach-1",
+    },
+    "coach_2": {
+        "sub": "20000000-0000-4000-8000-000000000002",
+        "email": "coach2@seed.steadyai.test",
+        "role": "COACH",
+        "workspace_id": "ws-coach-2",
+    },
+    "member_1": {
+        "sub": "30000000-0000-4000-8000-000000000001",
+        "email": "member1@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-member-1",
+    },
+    "member_2": {
+        "sub": "30000000-0000-4000-8000-000000000002",
+        "email": "member2@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-member-2",
+    },
+    "member_3": {
+        "sub": "30000000-0000-4000-8000-000000000003",
+        "email": "member3@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-member-3",
+    },
+    "member_4": {
+        "sub": "30000000-0000-4000-8000-000000000004",
+        "email": "member4@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-member-4",
+    },
+}
+
+_ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_WALL_CLOCK_KEYS = frozenset({"savedAt", "lastSyncedAt"})
+_WALL_CLOCK_PATHS = frozenset(
+    {
+        ("POST /api/community/daily-summary", "summary.window.from"),
+        ("POST /api/community/daily-summary", "summary.window.to"),
+        ("POST /api/nutrition/ingest", "consumedAt"),
+        ("POST /api/member/water", "logged.loggedAt"),
+        ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
+        ("POST /api/store/coach-feedback", "purchase.purchasedAt"),
+    }
+)
+_DYNAMIC_UUID_KEYS = frozenset(
+    {
+        "recordId",
+        "connectionId",
+        "syncBatchId",
+        "assignedCommunityGroupId",
+        "assignedChallengeId",
+        "purchaseId",
+    }
+)
+_SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
+
+
+@dataclass(frozen=True, slots=True)
+class FixtureSpec:
+    path: Path
+    order: int
+    group: str
+    name: str
+    data: dict[str, Any]
+
+
+def _load_fixtures() -> list[FixtureSpec]:
+    items: list[FixtureSpec] = []
+    for p in sorted(NODE_FIXTURES_DIR.glob("*.json")):
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        items.append(
+            FixtureSpec(
+                path=p,
+                order=int(raw["order"]),
+                group=str(raw["group"]),
+                name=str(raw["name"]),
+                data=raw,
+            )
+        )
+    return sorted(items, key=lambda item: item.order)
+
+
+def _load_allowed_diffs() -> dict[str, list[dict[str, Any]]]:
+    return json.loads(ALLOWED_DIFFS_PATH.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+ALL_FIXTURES = _load_fixtures()
+FIXTURE_GROUPS: list[tuple[str, list[FixtureSpec]]] = [
+    (group, list(items)) for group, items in groupby(ALL_FIXTURES, key=lambda item: item.group)
+]
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def contract_app_env() -> AsyncIterator[Any]:
+    if not TEST_DB_URL:
+        yield None
+        return
+
+    old_env = {k: os.environ.get(k) for k in ("APP_ENV", "DATABASE_URL", "JWT_SECRET", "API_KEY_ENCRYPTION_KEY")}
+    os.environ["APP_ENV"] = "test"
+    os.environ["DATABASE_URL"] = TEST_DB_URL
+    os.environ["JWT_SECRET"] = CONTRACT_JWT_SECRET
+    os.environ["API_KEY_ENCRYPTION_KEY"] = CONTRACT_FERNET_KEY
+    get_settings.cache_clear()
+    await dispose_engine()
+
+    app = create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="test",
+            DATABASE_URL=TEST_DB_URL,
+            JWT_SECRET=CONTRACT_JWT_SECRET,
+            API_KEY_ENCRYPTION_KEY=CONTRACT_FERNET_KEY,
+            ALLOW_DEV_AUTH=False,
+            ALLOW_ANON_ONBOARDING=False,
+        )
+    )
+    try:
+        yield app
+    finally:
+        engine = get_engine()
+        async with engine.begin() as conn:
+            await clear_domain_tables(conn)
+        await dispose_engine()
+        for key, prev in old_env.items():
+            if prev is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = prev
+        get_settings.cache_clear()
+
+
+def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
+    if delta_days == 0:
+        return value
+    if _ISO_TS_RE.match(value):
+        parsed = dt.datetime.fromisoformat(value)
+        shifted = parsed + dt.timedelta(days=delta_days)
+        return shifted.astimezone(dt.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    if _DATE_ONLY_RE.match(value):
+        parsed_d = dt.date.fromisoformat(value)
+        return (parsed_d + dt.timedelta(days=delta_days)).isoformat()
+    return value
+
+
+def _shift_embedded_dates(value: str, delta_days: int) -> str:
+    if delta_days == 0:
+        return value
+    return re.sub(
+        r"\b(\d{4}-\d{2}-\d{2})\b",
+        lambda match: (dt.date.fromisoformat(match.group(1)) + dt.timedelta(days=delta_days)).isoformat(),
+        value,
+    )
+
+
+def _normalize_date_sensitive_value(value: Any, delta_days: int, *, date_only_cmp: bool = False) -> Any:
+    if isinstance(value, str):
+        shifted = _shift_iso_or_date_str(value, delta_days)
+        if shifted == value and delta_days != 0:
+            shifted = _shift_embedded_dates(value, delta_days)
+        if date_only_cmp and _ISO_TS_RE.match(shifted):
+            return shifted[:10]
+        return shifted
+    if isinstance(value, dict):
+        return {k: _normalize_date_sensitive_value(v, delta_days, date_only_cmp=date_only_cmp) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_normalize_date_sensitive_value(item, delta_days, date_only_cmp=date_only_cmp) for item in value]
+    return value
+
+
+def _match_allowed_rule(
+    rules: list[dict[str, Any]],
+    *,
+    path: str,
+    status: int,
+    node_val: Any,
+    py_val: Any,
+) -> bool:
+    for rule in rules:
+        if "divergences_item" not in rule:
+            raise AssertionError(f"Allowlist entry missing divergences_item reference: {rule}")
+        if "status" in rule and rule["status"] != status:
+            continue
+
+        pattern = str(rule["path"])
+        wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
+        if path != pattern and wildcard_path != pattern:
+            continue
+
+        if rule.get("match") == "masked_suffix":
+            if (
+                isinstance(node_val, str)
+                and isinstance(py_val, str)
+                and len(node_val) >= 4
+                and py_val.endswith(node_val[-4:])
+                and "•" in py_val
+            ):
+                return True
+        elif rule.get("match") == "decimal_number":
+            if (
+                isinstance(node_val, str)
+                and isinstance(py_val, (int, float))
+                and not isinstance(py_val, bool)
+            ):
+                try:
+                    return float(node_val) == float(py_val)
+                except ValueError:
+                    return False
+        elif "expected_python" in rule and py_val == rule["expected_python"]:
+            return True
+    return False
+
+
+def _collect_diffs(
+    expected: Any,
+    actual: Any,
+    *,
+    route_key: str,
+    path: str,
+    status: int,
+    delta_days: int,
+    date_sensitive_fields: set[str],
+    allow_rules: list[dict[str, Any]],
+    diffs: list[str],
+    already_shifted: bool = False,
+) -> None:
+    leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
+    if leaf in GLOBAL_IGNORED_KEYS:
+        return
+
+    if leaf == "token" and isinstance(expected, str) and isinstance(actual, str):
+        exp_claims = verify_jwt(expected, secret=CONTRACT_JWT_SECRET)
+        act_claims = verify_jwt(actual, secret=CONTRACT_JWT_SECRET)
+        if exp_claims.sub in _SEED_USER_SUBS:
+            if (exp_claims.sub, exp_claims.email, exp_claims.role) != (
+                act_claims.sub,
+                act_claims.email,
+                act_claims.role,
+            ):
+                diffs.append(
+                    f"{path}: JWT claims mismatch node=({exp_claims.sub}, {exp_claims.email}, {exp_claims.role}) "
+                    f"vs py=({act_claims.sub}, {act_claims.email}, {act_claims.role})"
+                )
+        else:
+            try:
+                uuid.UUID(act_claims.sub)
+            except ValueError:
+                diffs.append(f"{path}: JWT sub is not a valid UUID: {act_claims.sub!r}")
+            if (exp_claims.email, exp_claims.role) != (act_claims.email, act_claims.role):
+                diffs.append(
+                    f"{path}: JWT claims mismatch node=({exp_claims.email}, {exp_claims.role}) "
+                    f"vs py=({act_claims.email}, {act_claims.role})"
+                )
+        return
+
+    if leaf in _WALL_CLOCK_KEYS and isinstance(expected, str) and isinstance(actual, str):
+        if not _ISO_TS_RE.match(actual):
+            diffs.append(f"{path}: expected ISO timestamp matching .mmmZ, got {actual!r}")
+        return
+
+    if (route_key, path) in _WALL_CLOCK_PATHS and isinstance(expected, str) and isinstance(actual, str):
+        if not _ISO_TS_RE.match(actual):
+            diffs.append(f"{path}: expected ISO timestamp matching .mmmZ, got {actual!r}")
+            return
+        expected_date = _shift_iso_or_date_str(expected, delta_days)[:10]
+        if actual[:10] != expected_date:
+            diffs.append(f"{path}: wall-clock date mismatch node={expected_date!r} vs py={actual[:10]!r}")
+        return
+
+    if leaf in _DYNAMIC_UUID_KEYS and isinstance(expected, str) and isinstance(actual, str):
+        return
+
+    if not already_shifted and leaf in date_sensitive_fields:
+        expected = _normalize_date_sensitive_value(expected, delta_days, date_only_cmp=True)
+        actual = _normalize_date_sensitive_value(actual, 0, date_only_cmp=True)
+        already_shifted = True
+        if leaf == "trends" and isinstance(expected, dict) and isinstance(actual, dict) and delta_days != 0:
+            for arr in expected.values():
+                if isinstance(arr, list):
+                    for pt in arr:
+                        if isinstance(pt, dict) and isinstance(pt.get("date"), str) and _DATE_ONLY_RE.match(pt["date"]):
+                            pt["label"] = pt["date"][5:]
+
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        all_keys = set(expected.keys()) | set(actual.keys())
+        for key in sorted(all_keys):
+            sub_path = f"{path}.{key}" if path else key
+            if key in GLOBAL_IGNORED_KEYS:
+                continue
+            if key not in expected:
+                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=None, py_val=actual[key]):
+                    continue
+                diffs.append(f"{sub_path}: unexpected key in Python response (value={actual[key]!r})")
+                continue
+            if key not in actual:
+                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=expected[key], py_val=None):
+                    continue
+                diffs.append(f"{sub_path}: missing key in Python response (node={expected[key]!r})")
+                continue
+            _collect_diffs(
+                expected[key],
+                actual[key],
+                route_key=route_key,
+                path=sub_path,
+                status=status,
+                delta_days=delta_days,
+                date_sensitive_fields=date_sensitive_fields,
+                allow_rules=allow_rules,
+                diffs=diffs,
+                already_shifted=already_shifted,
+            )
+        return
+
+    if isinstance(expected, list) and isinstance(actual, list):
+        if len(expected) != len(actual):
+            diffs.append(f"{path}: list length mismatch node={len(expected)} vs py={len(actual)}")
+            return
+        for idx, (e_item, a_item) in enumerate(zip(expected, actual, strict=True)):
+            _collect_diffs(
+                e_item,
+                a_item,
+                route_key=route_key,
+                path=f"{path}[{idx}]",
+                status=status,
+                delta_days=delta_days,
+                date_sensitive_fields=date_sensitive_fields,
+                allow_rules=allow_rules,
+                diffs=diffs,
+                already_shifted=already_shifted,
+            )
+        return
+
+    # Normalize float vs int equivalence only if same numeric value when Decimal casts
+    if type(expected) is not type(actual) and not (
+        isinstance(expected, (int, float))
+        and isinstance(actual, (int, float))
+        and not isinstance(expected, bool)
+        and not isinstance(actual, bool)
+        and float(expected) == float(actual)
+    ):
+        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+            return
+        diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
+        return
+
+    norm_expected = expected if (already_shifted or not isinstance(expected, str)) else _shift_iso_or_date_str(expected, delta_days)
+    if norm_expected != actual:
+        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+            return
+        diffs.append(f"{path}: value mismatch node={norm_expected!r} vs py={actual!r}")
+
+
+def _prepare_request(data: dict[str, Any], replay_date: dt.date) -> tuple[dict[str, str], Any, int]:
+    recorded_date = dt.date.fromisoformat(str(data["recordedUtcDate"]))
+    delta_days = (replay_date - recorded_date).days
+    sensitive = set(data.get("dateSensitiveFields") or [])
+
+    query: dict[str, str] = {}
+    for k, v in (data.get("query") or {}).items():
+        query[k] = _shift_iso_or_date_str(str(v), delta_days) if k in sensitive else str(v)
+
+    body = data.get("requestBody")
+    if isinstance(body, dict) and sensitive:
+        body = {
+            k: (_shift_iso_or_date_str(v, delta_days) if k in sensitive and isinstance(v, str) else v)
+            for k, v in body.items()
+        }
+    return query, body, delta_days
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping golden contract suite")
+@pytest.mark.parametrize(("group_name", "fixtures"), FIXTURE_GROUPS, ids=[g for g, _ in FIXTURE_GROUPS])
+async def test_golden_contract_group(
+    contract_app_env: Any,
+    group_name: str,
+    fixtures: list[FixtureSpec],
+) -> None:
+    del group_name
+    assert contract_app_env is not None
+    allowed_map = _load_allowed_diffs()
+
+    # Ensure get_session_factory has initialized engine before seeding
+    get_session_factory()
+    engine = get_engine()
+    async with engine.begin() as conn:
+        replay_date = await reset_and_load_seed(conn)
+
+    limiter.reset()
+    pinned_now = dt.datetime.combine(replay_date, dt.time(23, 29, 10), tzinfo=dt.UTC)
+    orig_utc_now = timeutil.utc_now
+    timeutil.utc_now = lambda: pinned_now
+
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=contract_app_env),
+            base_url="http://testserver",
+        ) as client:
+            for spec in fixtures:
+                data = spec.data
+                method = str(data["method"])
+                route = str(data["route"])
+                query, req_body, delta_days = _prepare_request(data, replay_date)
+
+                headers = dict(data.get("requestHeaders") or {})
+                user_key = data.get("userKey")
+                if isinstance(user_key, str) and user_key in SEED_USERS:
+                    u = SEED_USERS[user_key]
+                    tok = sign_jwt(
+                        u["sub"],
+                        email=u["email"],
+                        role=u["role"],
+                        workspace_id=u["workspace_id"],
+                        secret=CONTRACT_JWT_SECRET,
+                    )
+                    headers["Authorization"] = f"Bearer {tok}"
+
+                resp = await client.request(method, route, params=query, headers=headers, json=req_body)
+                assert resp.status_code == int(data["status"]), (
+                    f"[{spec.path.name}] {method} {route} status mismatch: "
+                    f"expected={data['status']} actual={resp.status_code} body={resp.text}"
+                )
+
+                try:
+                    actual_body: Any = resp.json()
+                except ValueError:
+                    actual_body = resp.text
+
+                route_key = f"{method} {route}"
+                allow_rules = allowed_map.get(route_key, [])
+                diffs: list[str] = []
+                _collect_diffs(
+                    data["responseBody"],
+                    actual_body,
+                    route_key=route_key,
+                    path="",
+                    status=resp.status_code,
+                    delta_days=delta_days,
+                    date_sensitive_fields=set(data.get("dateSensitiveFields") or []),
+                    allow_rules=allow_rules,
+                    diffs=diffs,
+                )
+                assert not diffs, (
+                    f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)
+                )
+    finally:
+        timeutil.utc_now = orig_utc_now

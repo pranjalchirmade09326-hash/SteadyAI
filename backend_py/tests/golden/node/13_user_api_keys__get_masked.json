@@ -1,0 +1,22 @@
+{
+  "order": 13,
+  "group": "user_api_keys",
+  "name": "get_masked",
+  "method": "GET",
+  "route": "/api/user/api-keys",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "hasGeminiKey": true,
+    "hasGroqKey": false,
+    "geminiApiKeyMasked": "AIza\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u20223456",
+    "groqApiKeyMasked": null,
+    "updatedAt": "2026-12-07T23:28:52.137Z"
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

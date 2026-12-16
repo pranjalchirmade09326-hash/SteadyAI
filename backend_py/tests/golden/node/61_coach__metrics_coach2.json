@@ -1,0 +1,23 @@
+{
+  "order": 61,
+  "group": "coach",
+  "name": "metrics_coach2",
+  "method": "GET",
+  "route": "/api/coach/metrics",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_2",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "totalClients": 2,
+    "activeClients": 1,
+    "adherenceRate": 0.5,
+    "pendingReviews": 0,
+    "newClientsThisWeek": 2,
+    "aiRiskAlerts": 1
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

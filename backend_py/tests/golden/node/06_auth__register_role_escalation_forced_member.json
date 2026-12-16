@@ -1,0 +1,30 @@
+{
+  "order": 6,
+  "group": "auth",
+  "name": "register_role_escalation_forced_member",
+  "method": "POST",
+  "route": "/api/auth/register",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "email": "contract_reg@seed.steadyai.test",
+    "password": "Password123!",
+    "name": "Contract Reg",
+    "role": "COACH"
+  },
+  "status": 201,
+  "responseBody": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNGFmOTU0Mi05OTllLTQ3ZDctYjNmYi1hZTA2ZDU0MDIwMDMiLCJlbWFpbCI6ImNvbnRyYWN0X3JlZ0BzZWVkLnN0ZWFkeWFpLnRlc3QiLCJyb2xlIjoiTUVNQkVSIiwid29ya3NwYWNlSWQiOiIxOTM2ZGI2Ni00MDUxLTRkZDMtYTY5ZS1hMzdkYjgzNTc1ODAiLCJleHAiOjE3OTkyNzgxMjcsImlhdCI6MTc5NjY4NjEyN30.jKkr4UeqnlmKSC7zVXH3_SS9UYcAwOinApu2xId46g4",
+    "user": {
+      "id": "34af9542-999e-47d7-b3fb-ae06d5402003",
+      "email": "contract_reg@seed.steadyai.test",
+      "name": "Contract Reg",
+      "displayName": "Contract Reg",
+      "role": "MEMBER"
+    }
+  },
+  "recordedUtcDate": "2026-12-07",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
