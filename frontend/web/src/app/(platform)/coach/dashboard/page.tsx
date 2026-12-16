@@ -3,6 +3,7 @@
 import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { useAuth } from '@/auth';
 import { createApiClient, UserRole } from '@/lib/api';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -48,7 +49,7 @@ export default function CoachDashboardPage() {
   const [metrics, setMetrics] = useState<CoachMetrics>({
     totalClients: 0,
     activeClients: 0,
-    adherenceRate: 1.0,
+    adherenceRate: 0,
     pendingReviews: 0
   });
 
@@ -64,7 +65,7 @@ export default function CoachDashboardPage() {
   // RBAC Access Guard: Only COACH or ADMIN can view this page
   useEffect(() => {
     if (!platformLoading && workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN) {
-      router.replace('/app');
+      router.replace('/dashboard');
     }
   }, [platformLoading, router, workspace.role]);
 
@@ -78,6 +79,15 @@ export default function CoachDashboardPage() {
         api.get<{ total: number; queue: FeedbackQueueItem[] }>('/api/coach/feedback-queue'),
         api.get<CoachMetrics>('/api/coach/metrics')
       ]);
+
+      const unavailable = [
+        rosterRes.status === 'rejected' ? 'client roster' : null,
+        queueRes.status === 'rejected' ? 'feedback queue' : null,
+        metricsRes.status === 'rejected' ? 'coach metrics' : null
+      ].filter((item): item is string => item !== null);
+      if (unavailable.length) {
+        setError(`Unable to load ${unavailable.join(', ')}. Please refresh or sign in again.`);
+      }
 
       if (rosterRes.status === 'fulfilled' && rosterRes.value?.members) {
         setMembers(rosterRes.value.members);
@@ -127,37 +137,24 @@ export default function CoachDashboardPage() {
   };
 
   if (platformLoading || loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center p-6 text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#ff7043] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Coach Command Center...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading client roster..." />;
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#ff7043]">Coach Dashboard</span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1d140d] dark:text-[#fbf9f7]">
-            Coach Command Center
-          </h1>
-          <p className="text-sm text-[#8c7460] dark:text-[#c4b5a8]">
-            Manage client roster, review pending member check-in inquiries, and monitor adherence.
-          </p>
-        </div>
-
+    <CoachPageLayout
+      section="Clients"
+      title="Client Roster"
+      description="Review assigned members, monitor engagement, and respond to coaching feedback requests."
+      actions={
         <button
+          type="button"
           onClick={loadCoachDashboardData}
-          className="self-start sm:self-auto rounded-xl border border-[#efe9e3] dark:border-[#332a24] bg-white dark:bg-[#1a1410] px-4 py-2 text-xs font-semibold text-[#1d140d] dark:text-[#fbf9f7] hover:bg-[#fbf9f7] shadow-xs"
+          className="rounded-xl border border-[#d8c4b3] bg-white px-4 py-2.5 text-xs font-semibold text-[#1d140d] shadow-sm transition hover:bg-[#fffaf5]"
         >
-          ↻ Refresh Roster
+          ↻ Refresh roster
         </button>
-      </div>
+      }
+    >
 
       {feedbackSuccess && (
         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-300">
@@ -177,7 +174,7 @@ export default function CoachDashboardPage() {
           <span className="text-xs font-medium text-[#8c7460] dark:text-[#a89689]">Total Assigned Clients</span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-black text-[#1d140d] dark:text-[#fbf9f7]">{metrics.totalClients}</span>
-            <span className="text-sm font-semibold text-[#8c7460]">athletes</span>
+            <span className="text-sm font-semibold text-[#8c7460]">clients</span>
           </div>
           <p className="mt-1 text-xs text-[#8c7460]">Active client roster size</p>
         </div>
@@ -194,9 +191,13 @@ export default function CoachDashboardPage() {
         <div className="rounded-2xl border border-[#efe9e3] dark:border-[#332a24] bg-white dark:bg-[#1a1410] p-5 shadow-xs">
           <span className="text-xs font-medium text-[#8c7460] dark:text-[#a89689]">Client Adherence Rate</span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-[#ff7043]">{Math.round(metrics.adherenceRate * 100)}%</span>
+            <span className="text-3xl font-black text-[#7a4b28]">
+              {metrics.totalClients > 0 ? `${Math.round(metrics.adherenceRate * 100)}%` : '—'}
+            </span>
           </div>
-          <p className="mt-1 text-xs text-[#8c7460]">Habit and workout consistency</p>
+          <p className="mt-1 text-xs text-[#8c7460]">
+            {metrics.totalClients > 0 ? 'Habit and workout consistency' : 'Available when client data loads'}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-[#efe9e3] dark:border-[#332a24] bg-white dark:bg-[#1a1410] p-5 shadow-xs">
@@ -216,17 +217,17 @@ export default function CoachDashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-bold text-[#1d140d] dark:text-[#fbf9f7]">Client Roster Overview</h2>
-              <p className="text-xs text-[#8c7460]">Assigned members under your direct clinical oversight.</p>
+              <p className="text-xs text-[#8c7460]">Members receiving coaching support.</p>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ff7043]/10 text-[#ff7043]">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f3e7da] text-[#7a4b28]">
               {members.length} Members
             </span>
           </div>
 
           {members.length === 0 ? (
             <div className="text-center py-12 text-[#8c7460]">
-              <p className="text-sm font-medium">No members assigned yet.</p>
-              <p className="text-xs mt-1">When members join your roster, their progress reports will appear here.</p>
+              <p className="text-sm font-medium">No roster entries to display.</p>
+              <p className="text-xs mt-1">Client progress will appear here when roster data is available.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -249,7 +250,7 @@ export default function CoachDashboardPage() {
                       </td>
                       <td className="py-3 text-xs text-[#8c7460]">{m.primaryGoal}</td>
                       <td className="py-3">
-                        <span className="font-bold text-[#ff7043]">{m.currentStreak}</span> days
+                        <span className="font-bold text-[#7a4b28]">{m.currentStreak}</span> days
                       </td>
                       <td className="py-3">
                         <span className="font-bold text-emerald-600 dark:text-emerald-400">
@@ -259,7 +260,7 @@ export default function CoachDashboardPage() {
                       <td className="py-3 text-right">
                         <Link
                           href={`/coach/members/${m.id}/reports`}
-                          className="rounded-lg bg-[#ff7043]/10 px-3 py-1.5 text-xs font-bold text-[#ff7043] hover:bg-[#ff7043] hover:text-white transition"
+                          className="rounded-lg bg-[#f3e7da] px-3 py-1.5 text-xs font-bold text-[#7a4b28] transition hover:bg-[#7a4b28] hover:text-white"
                         >
                           View Reports →
                         </Link>
@@ -281,7 +282,7 @@ export default function CoachDashboardPage() {
 
           {feedbackQueue.length === 0 ? (
             <div className="text-center py-8 text-[#8c7460] text-xs">
-              ✓ All feedback requests cleared! No pending inquiries.
+              No pending feedback requests to display.
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -306,7 +307,7 @@ export default function CoachDashboardPage() {
                         onChange={(e) => setReplyText(e.target.value)}
                         placeholder="Write feedback for member..."
                         rows={3}
-                        className="w-full text-xs rounded-lg border border-[#efe9e3] dark:border-[#332a24] p-2 bg-white dark:bg-[#1a1410] text-[#1d140d] dark:text-[#fbf9f7] focus:outline-none focus:ring-1 focus:ring-[#ff7043]"
+                        className="w-full rounded-lg border border-[#ead9ca] bg-white p-2 text-xs text-[#1d140d] focus:outline-none focus:ring-1 focus:ring-[#7a4b28] dark:border-[#332a24] dark:bg-[#1a1410] dark:text-[#fbf9f7]"
                       />
                       <div className="flex items-center gap-2 justify-end">
                         <button
@@ -318,7 +319,7 @@ export default function CoachDashboardPage() {
                         <button
                           onClick={() => handleSendFeedbackReply(item.id)}
                           disabled={isSubmittingReply || !replyText.trim()}
-                          className="rounded-lg bg-[#ff7043] px-3 py-1 text-xs font-bold text-white hover:bg-[#f4511e] disabled:opacity-50"
+                          className="rounded-lg bg-[#7a4b28] px-3 py-1 text-xs font-bold text-white transition hover:bg-[#1d140d] disabled:opacity-50"
                         >
                           {isSubmittingReply ? 'Sending...' : 'Send Reply'}
                         </button>
@@ -327,7 +328,7 @@ export default function CoachDashboardPage() {
                   ) : (
                     <button
                       onClick={() => { setActiveReplyId(item.id); setReplyText(''); }}
-                      className="mt-1 self-start rounded-lg bg-white dark:bg-[#1a1410] border border-[#efe9e3] dark:border-[#332a24] px-3 py-1 text-xs font-semibold text-[#1d140d] dark:text-[#fbf9f7] hover:border-[#ff7043]"
+                      className="mt-1 self-start rounded-lg border border-[#ead9ca] bg-white px-3 py-1 text-xs font-semibold text-[#1d140d] transition hover:border-[#7a4b28] dark:border-[#332a24] dark:bg-[#1a1410] dark:text-[#fbf9f7]"
                     >
                       Reply to Client →
                     </button>
@@ -338,6 +339,6 @@ export default function CoachDashboardPage() {
           )}
         </div>
       </div>
-    </div>
+    </CoachPageLayout>
   );
 }

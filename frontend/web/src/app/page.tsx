@@ -45,13 +45,13 @@ const roleWorkspaces = [
   {
     id: 'coach',
     role: UserRole.COACH,
-    title: 'Doctor & Coach Command Center',
-    tag: 'CLINICAL & PERFORMANCE OVERSIGHT',
+    title: 'Coach Command Center',
+    tag: 'COACHING & PERFORMANCE',
     path: '/coach',
     badgeColor: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     headline: 'Supervise 70+ clients with AI triage & async video form checks.',
     description:
-      'Eliminate chaotic WhatsApp messages and manual spreadsheets. SteadyAI synthesizes client biometric compliance, flags metabolic plateaus, and prepares one-click clinical feedback routines.',
+      'Eliminate chaotic messages and manual spreadsheets. SteadyAI organizes client progress, highlights coaching priorities, and helps you share personalized guidance.',
     bullets: [
       'Asynchronous Biomechanics Review queue (squat, bench & deadlift form checks)',
       '7-Day Client Adherence & Calorie Target Telemetry Matrix',
@@ -198,8 +198,8 @@ const testimonials = [
   },
   {
     quote:
-      'Managing 50+ clients used to consume all my weekends. With the SteadyAI Doctor Command Center and automated client synthesis, I can provide high-touch care to twice as many athletes in half the time.',
-    author: 'Dr. Sarah Chen, MD & CSCS',
+      'Managing 50+ clients used to consume all my weekends. With the SteadyAI Coach Command Center and automated client synthesis, I can support twice as many athletes in half the time.',
+    author: 'Sarah Chen, Coach',
     title: 'Sports Medicine Physician & Strength Coach',
     rating: '★★★★★',
     avatar: '🩺'
@@ -218,7 +218,7 @@ const faqs = [
   {
     question: 'How do I get started with SteadyAI?',
     answer:
-      'You can create your account in under 60 seconds with your email or Google account. Choose between a Member account for personal fitness & nutrition intelligence, or a Doctor/Coach account to manage patient & client rosters.'
+      'You can create your account in under 60 seconds with your email or Google account. Choose a Member account for personal fitness and nutrition tools, or a Coach account to support a client roster.'
   },
   {
     question: 'How accurate is the Gemini Vision meal scanner?',
@@ -270,13 +270,6 @@ export default function MarketingLandingPage() {
       : activeRole === UserRole.COACH
       ? '/coach'
       : '/dashboard';
-  const roleName =
-    activeRole === UserRole.ADMIN
-      ? 'Admin'
-      : activeRole === UserRole.COACH
-      ? 'Doctor / Coach'
-      : 'Member';
-
   useEffect(() => {
     if (!isAuthenticated) {
       setUserName('');
@@ -290,7 +283,7 @@ export default function MarketingLandingPage() {
       }
       if (token.startsWith('demo-jwt-token-')) {
         const role = token.replace('demo-jwt-token-', '').toLowerCase();
-        if (role === 'coach') setUserName('Dr. Sarah Chen');
+        if (role === 'coach') setUserName('Sarah Chen');
         else if (role === 'admin') setUserName('Elena Rostova');
         else setUserName('Alex Mercer');
         return;
@@ -317,7 +310,7 @@ export default function MarketingLandingPage() {
         // fallback
       }
     }
-    const roleLabel = activeRole === UserRole.ADMIN ? 'Admin' : activeRole === UserRole.COACH ? 'Doctor / Coach' : 'Member';
+    const roleLabel = activeRole === UserRole.ADMIN ? 'Admin' : activeRole === UserRole.COACH ? 'Coach' : 'Member';
     setUserName(roleLabel);
   }, [isAuthenticated, token, activeRole]);
 
@@ -330,7 +323,7 @@ export default function MarketingLandingPage() {
           STICKY HEADER / NAVIGATION
       ======================================================== */}
       <header className="sticky top-0 z-50 w-full border-b border-[#e8d7c6]/70 bg-[#fffaf5]/90 backdrop-blur-md dark:border-[#38271e] dark:bg-[#15100c]/90">
-        <div className="mx-auto max-w-7xl flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d140d] to-[#3a281c] text-white shadow-md transition group-hover:scale-105 dark:from-[#f3c99f] dark:to-[#c26a27] dark:text-[#1d140d]">
@@ -347,30 +340,30 @@ export default function MarketingLandingPage() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-8 md:flex lg:flex text-xs font-semibold text-[#5f5145] dark:text-[#d6c2ae]">
-            <Link href="#roles" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition">
+          <nav className="hidden items-center gap-5 text-xs font-semibold text-[#5f5145] 2xl:flex dark:text-[#d6c2ae]">
+            <Link href="#roles" className="min-h-11 inline-flex items-center whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               Role Workspaces
             </Link>
-            <Link href="#features" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition">
+            <Link href="#features" className="min-h-11 inline-flex items-center whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               Capabilities
             </Link>
-            <Link href="#coaching" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition flex items-center gap-1">
+            <Link href="#coaching" className="min-h-11 inline-flex items-center gap-1 whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
               Doctor &amp; Coach Oversight
             </Link>
-            <Link href="#architecture" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition">
+            <Link href="#architecture" className="min-h-11 inline-flex items-center whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               Architecture &amp; MCP
             </Link>
-            <Link href="#pricing" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition">
+            <Link href="#pricing" className="min-h-11 inline-flex items-center whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               Pricing
             </Link>
-            <Link href="#faq" className="min-h-11 inline-flex items-center hover:text-[#1d140d] dark:hover:text-white transition">
+            <Link href="#faq" className="min-h-11 inline-flex items-center whitespace-nowrap hover:text-[#1d140d] dark:hover:text-white transition">
               FAQ
             </Link>
           </nav>
 
           {/* Desktop Actions */}
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className="hidden items-center gap-3 2xl:flex">
             <ThemeToggle />
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
@@ -411,12 +404,12 @@ export default function MarketingLandingPage() {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden lg:hidden">
+          <div className="flex items-center gap-2 2xl:hidden">
             <ThemeToggle />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex h-11 w-11 min-h-11 items-center justify-center rounded-xl border border-[#d8c4b3] transition active:scale-95 dark:border-[#4a372b] md:hidden"
+              className="flex h-11 w-11 min-h-11 items-center justify-center rounded-xl border border-[#d8c4b3] transition active:scale-95 dark:border-[#4a372b] 2xl:hidden"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
@@ -433,7 +426,7 @@ export default function MarketingLandingPage() {
 
         {/* Mobile Navigation Dropdown */}
         {mobileMenuOpen && (
-          <div className="border-b border-[#e8d7c6] bg-[#fffaf5] px-4 py-4 lg:hidden shadow-xl animate-in fade-in dark:border-[#38271e] dark:bg-[#15100c]">
+          <div className="border-b border-[#e8d7c6] bg-[#fffaf5] px-4 py-4 2xl:hidden shadow-xl animate-in fade-in dark:border-[#38271e] dark:bg-[#15100c]">
             <div className="flex flex-col gap-2.5">
               <Link
                 href="#roles"
@@ -518,47 +511,6 @@ export default function MarketingLandingPage() {
         )}
       </header>
 
-      {/* Active Session Notification Banner if Logged In */}
-      {isAuthenticated && (
-        <div className="bg-[#1d140d] text-white px-4 py-2.5 border-b border-[#f3c99f]/30">
-          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>
-                Active Session: <strong>{roleName}</strong> mode
-              </span>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link
-                href={myDashboardPath}
-                className="rounded-full bg-[#f3c99f] text-[#1d140d] px-3.5 py-1 font-bold hover:bg-[#ffe2c4] transition"
-              >
-                Go to {roleName} Dashboard →
-              </Link>
-              {activeRole !== UserRole.MEMBER && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginAsDemo(UserRole.MEMBER);
-                    window.location.href = '/dashboard';
-                  }}
-                  className="rounded-full bg-sky-500 text-white px-3 py-1 font-bold hover:bg-sky-400 transition"
-                >
-                  Switch to Member View 🏃
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => logout({ redirectTo: '/' })}
-                className="rounded-full border border-white/30 px-3 py-1 text-white hover:bg-white/10 transition"
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ========================================================
           HERO SECTION (High-Converting SaaS Presentation)
       ======================================================== */}
@@ -575,9 +527,9 @@ export default function MarketingLandingPage() {
             className="object-cover object-center"
           />
           {/* Vertical directional dark gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0c0806]/92 via-[#160f0b]/85 to-[#0a0604]/96" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0c0806]/[0.92] via-[#160f0b]/[0.85] to-[#0a0604]/[0.96]" />
           {/* Horizontal darkening for desktop text contrast */}
-          <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-[#0c0806]/95 via-[#0c0806]/85 to-[#0c0806]/60" />
+          <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-[#0c0806]/95 via-[#0c0806]/[0.85] to-[#0c0806]/60" />
           {/* Signature SteadyAI ambient radial glow */}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(243,201,159,0.18),rgba(255,255,255,0))]" />
         </div>
@@ -652,22 +604,21 @@ export default function MarketingLandingPage() {
             </div>
           </div>
 
-          {/* Interactive Live Mockup Showcase Card */}
+          {/* Illustrative product preview */}
           <div className="relative">
-            <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#150f0b]/85 p-6 shadow-2xl backdrop-blur-xl text-white">
-              {/* Header inside Mockup */}
+            <div className="overflow-hidden rounded-3xl border border-white/[0.15] bg-[#150f0b]/[0.85] p-6 shadow-2xl backdrop-blur-xl text-white">
+              {/* Clearly identify all metrics and activity below as demo content. */}
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-3 w-3 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="flex h-3 w-3 rounded-full bg-amber-300" />
                   <span className="text-xs font-bold text-white">
-                    SteadyAI Telemetry Live
+                    Sample product preview
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#d8c0ad]">
                   <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-300 border border-amber-500/30">
-                    Gemini 2.5 Active
+                    Illustrative data
                   </span>
-                  <span>42ms</span>
                 </div>
               </div>
 
@@ -754,6 +705,9 @@ export default function MarketingLandingPage() {
       ======================================================== */}
       <section className="border-y border-[#e8d7c6]/70 bg-white/70 py-10 backdrop-blur-xs dark:border-[#38271e] dark:bg-[#15100c]/70">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="mb-5 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#7a4b28] dark:text-[#f3c99f]">
+            Illustrative product metrics · sample data
+          </p>
           <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
             {keyMetrics.map((m) => (
               <div key={m.label} className="border-l-2 border-[#c26a27] pl-4 dark:border-[#f3c99f]">
@@ -796,7 +750,7 @@ export default function MarketingLandingPage() {
                   : 'bg-white border border-[#ead9ca] text-[#5f5145] hover:bg-[#fffaf5] dark:bg-[#1f1712] dark:border-[#38271e] dark:text-[#c4b3a3]'
               }`}
             >
-              <span>🩺</span> Doctor / Coach Command Center
+              <span>🧭</span> Coach Command Center
             </button>
             <button
               type="button"
@@ -909,7 +863,7 @@ export default function MarketingLandingPage() {
                   {selectedRoleTab === 'coach' && (
                     <Image
                       src="/illustrations/coach-orbit.svg"
-                      alt="Doctor & Coach Center"
+                      alt="Coach Workspace"
                       width={320}
                       height={180}
                       className="h-36 w-auto object-contain"
@@ -1017,7 +971,7 @@ export default function MarketingLandingPage() {
                   href="/coach"
                   className="rounded-full bg-[#f3c99f] text-[#1d140d] px-7 py-3 text-xs sm:text-sm font-bold shadow-lg hover:bg-[#ffe2c4] transition active:scale-[0.98]"
                 >
-                  Explore Doctor / Coach Center →
+                  Explore Coach Workspace →
                 </Link>
                 <Link
                   href="/sign-up"
@@ -1465,7 +1419,7 @@ export default function MarketingLandingPage() {
               <ul className="mt-3 space-y-2">
                 <li>
                   <Link href="/coach" className="hover:text-[#1d140d] dark:hover:text-white transition">
-                    🩺 Doctor / Coach Center
+                    🧭 Coach Workspace
                   </Link>
                 </li>
                 <li>

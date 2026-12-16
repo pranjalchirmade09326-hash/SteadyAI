@@ -15,6 +15,28 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const APP_TOP_NAV_EXCLUDED_ROUTE_ROOTS = [
+  '/admin',
+  '/agents',
+  '/ai-coach',
+  '/app',
+  '/auth',
+  '/challenges',
+  '/check-in',
+  '/coach',
+  '/coaching',
+  '/community',
+  '/dashboard',
+  '/nutrition',
+  '/onboarding',
+  '/reports',
+  '/sign-in',
+  '/sign-up',
+  '/settings',
+  '/store',
+  '/workouts'
+];
+
 export function AppTopNav() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -29,7 +51,7 @@ export function AppTopNav() {
 
   const activeRole = demoRole || localRole;
   const myDashboardPath = activeRole === UserRole.ADMIN ? '/admin' : activeRole === UserRole.COACH ? '/coach' : '/dashboard';
-  const roleName = activeRole === UserRole.ADMIN ? 'Admin' : activeRole === UserRole.COACH ? 'Doctor / Coach' : 'Member';
+  const roleName = activeRole === UserRole.ADMIN ? 'Admin' : activeRole === UserRole.COACH ? 'Coach' : 'Member';
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -44,7 +66,7 @@ export function AppTopNav() {
       }
       if (token.startsWith('demo-jwt-token-')) {
         const role = token.replace('demo-jwt-token-', '').toLowerCase();
-        if (role === 'coach') setUserName('Dr. Sarah Chen');
+        if (role === 'coach') setUserName('Sarah Chen');
         else if (role === 'admin') setUserName('Elena Rostova');
         else setUserName('Alex Mercer');
         return;
@@ -66,9 +88,10 @@ export function AppTopNav() {
     setUserName(roleName);
   }, [isAuthenticated, token, roleName]);
 
-  // Do not show duplicate top nav if inside admin or coach or dashboard when sidebar is active
-  const isPlatformShell = pathname.startsWith('/admin') || pathname.startsWith('/coach') || pathname.startsWith('/dashboard') || pathname.startsWith('/workouts') || pathname.startsWith('/nutrition') || pathname.startsWith('/ai-coach');
-  if (pathname === '/' || isPlatformShell) {
+  const isExcludedFromAppTopNav = APP_TOP_NAV_EXCLUDED_ROUTE_ROOTS.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+  if (pathname === '/' || isExcludedFromAppTopNav) {
     return null;
   }
 

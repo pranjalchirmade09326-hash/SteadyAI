@@ -8,8 +8,7 @@ import { useMemo, useState } from 'react';
 
 const ROLE_NAV_ITEMS: Record<string, Array<{ href: string; label: string; icon: string }>> = {
   MEMBER: [
-    { href: '/app', label: 'Member Dashboard', icon: '🏃' },
-    { href: '/dashboard', label: 'Activity Hub', icon: '⚡' },
+    { href: '/dashboard', label: 'Home', icon: '🏠' },
     { href: '/nutrition', label: 'Nutrition & Vision Log', icon: '🥗' },
     { href: '/workouts', label: 'Workout Routines', icon: '🏋️' },
     { href: '/ai-coach', label: '24/7 AI Health Copilot', icon: '🤖' },
@@ -21,19 +20,19 @@ const ROLE_NAV_ITEMS: Record<string, Array<{ href: string; label: string; icon: 
     { href: '/settings', label: 'Settings', icon: '⚙️' },
   ],
   COACH: [
-    { href: '/coach/dashboard', label: 'Coach Dashboard', icon: '🩺' },
-    { href: '/coach', label: 'Doctor Command Center', icon: '📋' },
+    { href: '/coach', label: 'Coach Command Center', icon: '🧭' },
+    { href: '/coach/dashboard', label: 'Client Roster', icon: '👥' },
     { href: '/coach/reports', label: 'Client Progress Reports', icon: '📊' },
-    { href: '/coach/nutrition', label: 'Dietary Audits', icon: '🥗' },
-    { href: '/coach/workouts', label: 'Exercise Library', icon: '🏋️' },
+    { href: '/coach/nutrition', label: 'Nutrition Reviews', icon: '🥗' },
+    { href: '/coach/workouts', label: 'Program Library', icon: '🏋️' },
     { href: '/coach/community', label: 'Community Feed', icon: '👥' },
     { href: '/coach/settings', label: 'Settings', icon: '⚙️' },
   ],
   ADMIN: [
     { href: '/admin', label: 'Platform Operations', icon: '🛡️' },
     { href: '/admin/agentops', label: 'AgentOps Telemetry', icon: '⚡' },
-    { href: '/coach', label: 'Doctor & Coach Center', icon: '🩺' },
-    { href: '/dashboard', label: 'Member View Preview', icon: '🏃' },
+    { href: '/coach', label: 'Coach Workspace', icon: '🧭' },
+    { href: '/app', label: 'Member View Preview', icon: '🏃' },
     { href: '/settings', label: 'Platform Settings', icon: '⚙️' },
   ],
 };
@@ -49,7 +48,7 @@ export function PlatformSidebarNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { workspace, userIdentity } = usePlatformContext();
-  const { logout } = useAuth();
+  const { logout, isDemo } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Strictly isolate role navigation based on workspace and active route
@@ -64,12 +63,26 @@ export function PlatformSidebarNav() {
   const navItems = ROLE_NAV_ITEMS[currentRole] || ROLE_NAV_ITEMS.MEMBER;
   const mobilePrimaryHrefs: Record<typeof currentRole, string[]> = {
     MEMBER: ['/dashboard', '/ai-coach', '/reports', '/community'],
-    COACH: ['/coach', '/coach/reports', '/coach/community', '/coach/nutrition'],
-    ADMIN: ['/admin', '/admin/agentops', '/coach', '/dashboard']
+    COACH: ['/coach', '/coach/dashboard', '/coach/reports', '/coach/community'],
+    ADMIN: ['/admin', '/admin/agentops', '/coach', '/app']
   };
   const mobileNavItems = mobilePrimaryHrefs[currentRole]
     .map((href) => navItems.find((item) => item.href === href))
     .filter((item): item is (typeof navItems)[number] => Boolean(item));
+  const mobileLabels: Record<string, string> = {
+    '/dashboard': 'Home',
+    '/ai-coach': 'AI',
+    '/reports': 'Reports',
+    '/community': 'Feed',
+    '/coach': currentRole === 'COACH' ? 'Overview' : 'Coach',
+    '/coach/dashboard': 'Roster',
+    '/coach/reports': 'Reports',
+    '/coach/community': 'Feed',
+    '/coach/nutrition': 'Nutrition',
+    '/admin': 'Ops',
+    '/admin/agentops': 'Agents',
+    '/app': 'Preview'
+  };
 
   const handleSignOut = () => {
     logout();
@@ -90,7 +103,7 @@ export function PlatformSidebarNav() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 flex-shrink-0 border-r border-[#ead9ca] bg-[#fffaf5]/95 p-4 md:flex md:flex-col md:justify-between min-h-screen sticky top-0">
+      <aside className="sticky top-0 hidden h-screen max-h-screen w-64 flex-shrink-0 overflow-y-auto border-r border-[#ead9ca] bg-[#fffaf5]/95 p-4 md:flex md:flex-col md:justify-between">
         <div>
           {/* Brand Header */}
           <Link href="/" className="mb-6 flex items-center gap-2.5 px-2">
@@ -122,7 +135,7 @@ export function PlatformSidebarNav() {
                   }`}
                 >
                   <span className="text-base">{item.icon || '📌'}</span>
-                  <span>{item.label}</span>
+                  <span className="min-w-0 flex-1 break-words leading-5">{item.label}</span>
                 </Link>
               );
             })}
@@ -154,7 +167,7 @@ export function PlatformSidebarNav() {
         </div>
       </aside>
 
-      {/* Mobile Top Navigation Header with User Name Pill & Sign Out */}
+      {/* Mobile top navigation header */}
       <div className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[#ead9ca] bg-[#fffaf5]/95 px-4 py-2.5 backdrop-blur">
         <Link href="/" className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1d140d] text-white text-xs font-black">
@@ -175,20 +188,9 @@ export function PlatformSidebarNav() {
               {initials}
             </div>
             <span suppressHydrationWarning className="truncate max-w-[100px] font-bold">
-              {displayName}
+              {isDemo ? 'Demo' : displayName}
             </span>
             <span className="text-gray-400">☰</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex h-8 items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-700 hover:bg-red-100 transition active:scale-95 shadow-xs"
-            title="Sign Out"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </div>
@@ -200,7 +202,7 @@ export function PlatformSidebarNav() {
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative flex w-4/5 max-w-xs flex-1 flex-col justify-between bg-[#fffaf5] p-5 shadow-2xl z-10">
+          <div className="relative flex h-full w-4/5 max-w-xs flex-1 flex-col justify-between overflow-y-auto bg-[#fffaf5] p-5 shadow-2xl z-10">
             <div>
               {/* User info at top of mobile drawer */}
               <div className="flex items-center justify-between border-b border-[#ead9ca] pb-4 mb-4">
@@ -243,7 +245,7 @@ export function PlatformSidebarNav() {
                       }`}
                     >
                       <span className="text-base">{item.icon || '📌'}</span>
-                      <span>{item.label}</span>
+                      <span className="min-w-0 flex-1 break-words leading-5">{item.label}</span>
                     </Link>
                   );
                 })}
@@ -269,7 +271,7 @@ export function PlatformSidebarNav() {
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#ead9ca] bg-[#fffaf5]/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-16px_40px_rgba(80,48,24,0.12)] backdrop-blur md:hidden">
-        <div className="grid grid-cols-5 gap-1 items-center">
+        <div className="grid grid-cols-4 gap-1 items-center">
           {mobileNavItems.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -281,19 +283,10 @@ export function PlatformSidebarNav() {
                 }`}
               >
                 <span className="text-sm">{item.icon || '📌'}</span>
-                <span className="truncate max-w-[60px]">{item.label.split(' ')[0]}</span>
+                <span className="truncate max-w-[60px]">{mobileLabels[item.href] || item.label.split(' ')[0]}</span>
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded-2xl px-1.5 py-1.5 text-center text-[10px] font-semibold flex flex-col items-center gap-0.5 text-red-600 hover:bg-red-50"
-            title="Sign Out"
-          >
-            <span className="text-sm">🚪</span>
-            <span>Sign Out</span>
-          </button>
         </div>
       </nav>
     </>

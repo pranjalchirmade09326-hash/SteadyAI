@@ -35,7 +35,7 @@ export function BmiCalculatorCard() {
   const category = bmi ? getBmiCategory(bmi) : null;
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f59e0b] to-[#ef4444] text-white text-lg font-bold">
           BMI
@@ -67,26 +67,26 @@ export function BmiCalculatorCard() {
 
         {unit === 'metric' ? (
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-[20px] border border-white/80 bg-white/72 p-3 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+            <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-3 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
               <label className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Height (cm)</label>
               <input id="bmi-height-cm" type="number" value={heightCm} onChange={e => setHeightCm(e.target.value)} placeholder="170" className="mt-2 w-full rounded-xl border border-[#ead9ca] bg-white/80 px-3 py-2 text-sm text-[#1d140d] outline-none focus:border-[#7a4b28] dark:border-[#4a372b] dark:bg-[#1d140d] dark:text-[#fff7ed]" />
             </div>
-            <div className="rounded-[20px] border border-white/80 bg-white/72 p-3 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+            <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-3 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
               <label className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Weight (kg)</label>
               <input id="bmi-weight-kg" type="number" value={weightKg} onChange={e => setWeightKg(e.target.value)} placeholder="70" className="mt-2 w-full rounded-xl border border-[#ead9ca] bg-white/80 px-3 py-2 text-sm text-[#1d140d] outline-none focus:border-[#7a4b28] dark:border-[#4a372b] dark:bg-[#1d140d] dark:text-[#fff7ed]" />
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-[20px] border border-white/80 bg-white/72 p-3 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+            <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-3 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
               <label className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Feet</label>
               <input id="bmi-height-ft" type="number" value={heightFt} onChange={e => setHeightFt(e.target.value)} placeholder="5" className="mt-2 w-full rounded-xl border border-[#ead9ca] bg-white/80 px-3 py-2 text-sm text-[#1d140d] outline-none focus:border-[#7a4b28] dark:border-[#4a372b] dark:bg-[#1d140d] dark:text-[#fff7ed]" />
             </div>
-            <div className="rounded-[20px] border border-white/80 bg-white/72 p-3 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+            <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-3 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
               <label className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Inches</label>
               <input id="bmi-height-in" type="number" value={heightIn} onChange={e => setHeightIn(e.target.value)} placeholder="7" className="mt-2 w-full rounded-xl border border-[#ead9ca] bg-white/80 px-3 py-2 text-sm text-[#1d140d] outline-none focus:border-[#7a4b28] dark:border-[#4a372b] dark:bg-[#1d140d] dark:text-[#fff7ed]" />
             </div>
-            <div className="rounded-[20px] border border-white/80 bg-white/72 p-3 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+            <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-3 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
               <label className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Lbs</label>
               <input id="bmi-weight-lbs" type="number" value={weightLbs} onChange={e => setWeightLbs(e.target.value)} placeholder="154" className="mt-2 w-full rounded-xl border border-[#ead9ca] bg-white/80 px-3 py-2 text-sm text-[#1d140d] outline-none focus:border-[#7a4b28] dark:border-[#4a372b] dark:bg-[#1d140d] dark:text-[#fff7ed]" />
             </div>
@@ -103,7 +103,7 @@ export function BmiCalculatorCard() {
         </button>
 
         {bmi !== null && category && (
-          <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 text-center dark:border-[#4a372b] dark:bg-[#15100c]/72">
+          <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-4 text-center dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
             <p className="text-4xl font-bold text-[#1d140d] dark:text-[#fff7ed]">{bmi}</p>
             <p className={`mt-1 text-lg font-semibold ${category.color}`}>{category.label}</p>
             <div className="mt-3 grid grid-cols-4 gap-1 text-center text-xs">

@@ -79,7 +79,7 @@ function AuthCallbackPageContent() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(255,237,213,0.95),_rgba(246,236,226,0.96)_36%,_#f4efe8_86%)] px-4 pb-[calc(1rem+var(--safe-bottom))] pt-[calc(1rem+var(--safe-top))] text-center dark:bg-[radial-gradient(circle_at_top_left,_rgba(74,55,43,0.82),_rgba(35,25,20,0.96)_42%,_#15100c_86%)]">
-      <div className="w-full max-w-md rounded-[32px] border border-white/80 bg-[#fffaf5]/88 p-6 shadow-[0_24px_80px_rgba(80,48,24,0.12)] backdrop-blur dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_24px_80px_rgba(0,0,0,0.32)]">
+      <div className="w-full max-w-md rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.88] p-6 shadow-[0_24px_80px_rgba(80,48,24,0.12)] backdrop-blur dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_24px_80px_rgba(0,0,0,0.32)]">
         <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#7a4b28] dark:text-[#f3c99f]">Account sign-in</p>
         <h1 className="mt-3 text-3xl font-bold tracking-[-0.05em] text-[#1d140d] dark:text-[#fff7ed]">
           {error ? 'Sign-in needs attention' : 'Finishing authentication'}
@@ -106,7 +106,7 @@ export default function AuthCallbackPage() {
     <Suspense
       fallback={
         <main className="flex min-h-screen items-center justify-center bg-[#f4efe8] px-4 text-center dark:bg-[#15100c]">
-          <div className="w-full max-w-md rounded-[32px] border border-white/80 bg-[#fffaf5]/88 p-6 shadow-[0_24px_80px_rgba(80,48,24,0.12)] dark:border-[#4a372b] dark:bg-[#231914]/88">
+          <div className="w-full max-w-md rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.88] p-6 shadow-[0_24px_80px_rgba(80,48,24,0.12)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88]">
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#7a4b28] dark:text-[#f3c99f]">Account sign-in</p>
             <h1 className="mt-3 text-3xl font-bold tracking-[-0.05em] text-[#1d140d] dark:text-[#fff7ed]">Finishing authentication</h1>
             <p className="mt-3 text-sm leading-6 text-[#5f5145] dark:text-[#d6c2ae]">

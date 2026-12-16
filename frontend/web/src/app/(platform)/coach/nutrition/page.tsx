@@ -4,11 +4,11 @@ import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { UserRole } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 
 interface MealAuditItem {
   id: string;
-  patientName: string;
+  clientName: string;
   initials: string;
   timeAgo: string;
   mealName: string;
@@ -25,7 +25,7 @@ interface MealAuditItem {
 const INITIAL_AUDITS: MealAuditItem[] = [
   {
     id: 'audit-01',
-    patientName: 'Alex Mercer',
+    clientName: 'Alex Mercer',
     initials: 'AM',
     timeAgo: '15 mins ago',
     mealName: 'Grilled Lemon Herb Chicken Bowl with Quinoa & Steamed Broccoli',
@@ -39,7 +39,7 @@ const INITIAL_AUDITS: MealAuditItem[] = [
   },
   {
     id: 'audit-02',
-    patientName: 'Jordan Hayes',
+    clientName: 'Jordan Hayes',
     initials: 'JH',
     timeAgo: '1 hour ago',
     mealName: 'Glazed Pastry & Sugared Cappuccino (Skipped scheduled high-protein breakfast)',
@@ -54,7 +54,7 @@ const INITIAL_AUDITS: MealAuditItem[] = [
   },
   {
     id: 'audit-03',
-    patientName: 'Maya Lin',
+    clientName: 'Maya Lin',
     initials: 'ML',
     timeAgo: '3 hours ago',
     mealName: 'Grass-fed Sirloin Steak with Roasted Sweet Potatoes & Asparagus',
@@ -68,7 +68,7 @@ const INITIAL_AUDITS: MealAuditItem[] = [
   },
   {
     id: 'audit-04',
-    patientName: 'Priya Patel',
+    clientName: 'Priya Patel',
     initials: 'PP',
     timeAgo: '4 hours ago',
     mealName: 'Triple Egg White Omelet with Avocado, Spinach, and Whole Grain Sourdough',
@@ -82,7 +82,7 @@ const INITIAL_AUDITS: MealAuditItem[] = [
   },
   {
     id: 'audit-05',
-    patientName: 'David Kim',
+    clientName: 'David Kim',
     initials: 'DK',
     timeAgo: 'Yesterday, 8:15 PM',
     mealName: 'Takeout Noodle Bowl with Crispy Tofu & Sesame Oil Dressing',
@@ -113,29 +113,22 @@ export default function CoachNutritionPage() {
   }, [isLoading, router, workspace.role]);
 
   if (isLoading || (workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6 text-center text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d140d] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Dietary Audits...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading nutrition reviews..." />;
   }
 
-  const handleApprove = (id: string, patientName: string) => {
+  const handleApprove = (id: string, clientName: string) => {
     setAudits((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: 'APPROVED' } : item))
     );
-    setActiveNotice(`Meal log for ${patientName} signed off as clinically approved.`);
+    setActiveNotice(`Meal log for ${clientName} marked as reviewed.`);
     setTimeout(() => setActiveNotice(null), 3500);
   };
 
-  const handleFlagAdjustment = (id: string, patientName: string) => {
+  const handleFlagAdjustment = (id: string, clientName: string) => {
     setAudits((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: 'ADJUSTED' } : item))
     );
-    setActiveNotice(`Clinical dietary recommendation dispatched to ${patientName}.`);
+    setActiveNotice(`Nutrition follow-up noted for ${clientName}.`);
     setTimeout(() => setActiveNotice(null), 3500);
   };
 
@@ -147,32 +140,12 @@ export default function CoachNutritionPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9e8a7b]">
-            <Link href="/coach" className="hover:text-[#1d140d] transition">
-              Doctor Workspace
-            </Link>
-            <span>/</span>
-            <span className="text-amber-800 dark:text-amber-400">Dietary Audits</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#1d140d] dark:text-white sm:text-3xl">
-            Patient Dietary Audits &amp; Macro Reviews
-          </h1>
-          <p className="text-sm text-[#7a6858] dark:text-[#c4b5a5]">
-            Review patient meal logs, verify AI vision nutrition estimations, identify nutrient deficits, and calibrate caloric targets.
-          </p>
-        </div>
-
-        <Link
-          href="/coach"
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#d8c4b3] bg-white px-4 py-2 text-xs font-bold text-[#1d140d] shadow-sm hover:bg-[#fbf8f5] transition"
-        >
-          ← Back to Command Center
-        </Link>
-      </div>
+    <CoachPageLayout
+      section="Nutrition"
+      title="Nutrition Reviews"
+      description="Review client meal logs, check nutrition estimates, and identify opportunities for supportive follow-up."
+      sampleLabel="Illustrative sample data"
+    >
 
       {activeNotice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-sm animate-in fade-in">
@@ -190,7 +163,7 @@ export default function CoachNutritionPage() {
         <div className="rounded-2xl border border-[#e8d7c6] bg-white p-4 shadow-sm dark:border-[#38271e] dark:bg-[#1a1410]">
           <p className="text-xs font-bold uppercase tracking-wider text-[#8a7667]">Macro Compliance</p>
           <p className="mt-1 text-2xl font-black text-[#1d140d] dark:text-white">89.2%</p>
-          <p className="text-[11px] text-[#9e8a7b]">Within prescribed bands</p>
+          <p className="text-[11px] text-[#9e8a7b]">Within target ranges</p>
         </div>
         <div className="rounded-2xl border border-[#e8d7c6] bg-white p-4 shadow-sm dark:border-[#38271e] dark:bg-[#1a1410]">
           <p className="text-xs font-bold uppercase tracking-wider text-[#8a7667]">Flagged Deficits</p>
@@ -246,7 +219,7 @@ export default function CoachNutritionPage() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#1d140d] dark:text-white">{item.patientName}</span>
+                    <span className="font-bold text-[#1d140d] dark:text-white">{item.clientName}</span>
                     <span className="text-[11px] text-[#9e8a7b]">• {item.timeAgo}</span>
                     {item.flag && (
                       <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase text-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -275,18 +248,18 @@ export default function CoachNutritionPage() {
                 {item.status !== 'APPROVED' && (
                   <button
                     type="button"
-                    onClick={() => handleApprove(item.id, item.patientName)}
+                    onClick={() => handleApprove(item.id, item.clientName)}
                     className="rounded-xl bg-[#1d140d] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#342417] transition dark:bg-[#f3c99f] dark:text-[#1d140d]"
                   >
-                    ✓ Sign Off &amp; Approve
+                    ✓ Mark reviewed
                   </button>
                 )}
                 <button
                   type="button"
-                  onClick={() => handleFlagAdjustment(item.id, item.patientName)}
+                  onClick={() => handleFlagAdjustment(item.id, item.clientName)}
                   className="rounded-xl border border-[#d8c4b3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1d140d] hover:bg-[#fbf8f5] transition"
                 >
-                  Adjust Prescription
+                  Flag for follow-up
                 </button>
               </div>
             </div>
@@ -317,6 +290,6 @@ export default function CoachNutritionPage() {
           </div>
         ))}
       </div>
-    </div>
+    </CoachPageLayout>
   );
 }

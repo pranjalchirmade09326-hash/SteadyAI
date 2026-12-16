@@ -42,7 +42,7 @@ export function ExerciseLibrary() {
   }
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#8a4b22]">Exercise demos</p>
@@ -66,7 +66,7 @@ export function ExerciseLibrary() {
             const mediaType = item.mediaType || (item.videoUrl ? 'MP4' : item.gifUrl ? 'GIF' : 'NONE');
 
             return (
-              <article key={item.id} className="overflow-hidden rounded-[26px] border border-white/80 bg-white/78 shadow-[0_12px_36px_rgba(80,48,24,0.08)]">
+              <article key={item.id} className="overflow-hidden rounded-[26px] border border-white/80 bg-white/[0.78] shadow-[0_12px_36px_rgba(80,48,24,0.08)]">
                 <div className="relative bg-[#1d140d]/5">
                   {mediaUrl && mediaType === 'MP4' ? (
                     <video

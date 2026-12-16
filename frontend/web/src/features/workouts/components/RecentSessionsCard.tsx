@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 function HistoryStat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-[22px] border border-white/80 bg-white/72 p-4 shadow-[0_10px_32px_rgba(80,48,24,0.07)]">
+    <div className="rounded-[22px] border border-white/80 bg-white/[0.72] p-4 shadow-[0_10px_32px_rgba(80,48,24,0.07)]">
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7a4b28]">{label}</p>
       <p className="mt-2 text-3xl font-bold tracking-[-0.04em] text-[#1d140d]">{value}</p>
     </div>
@@ -19,6 +19,7 @@ export function RecentSessionsCard({ refreshKey = 0 }: { refreshKey?: number }) 
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
   const [history, setHistory] = useState<WorkoutHistorySummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDemoHistory, setIsDemoHistory] = useState(false);
 
   useEffect(() => {
     async function fetchHistory() {
@@ -26,12 +27,13 @@ export function RecentSessionsCard({ refreshKey = 0 }: { refreshKey?: number }) 
         setLoading(true);
         const hist = await api.getWorkoutHistory();
         setHistory(hist);
+        setIsDemoHistory(false);
       } catch {
-        // Graceful fallback to avoid console error overlay
+        setIsDemoHistory(true);
         setHistory({
           windowDays: 30,
           sessions: 12,
-          avgCompletionRate: 92,
+          avgCompletionRate: 0.92,
           avgDurationMinutes: 42,
           lastFeedback: 'JUST_RIGHT',
           streakDays: 4
@@ -50,17 +52,22 @@ export function RecentSessionsCard({ refreshKey = 0 }: { refreshKey?: number }) 
   }
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] sm:p-6">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#8a4b22]">Last 30 days</p>
           <h3 className="mt-1 text-2xl font-bold tracking-[-0.04em] text-[#1d140d]">Recent Activity</h3>
         </div>
-        {history?.lastFeedback ? (
-          <p className="rounded-full bg-[#f3e7da] px-3 py-1 text-xs font-semibold capitalize text-[#7a4b28]">
-            Last felt {history.lastFeedback.replace('_', ' ').toLowerCase()}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {isDemoHistory ? (
+            <p className="rounded-full border border-[#d8c4b3] bg-white px-3 py-1 text-xs font-semibold text-[#7a4b28]">Sample data</p>
+          ) : null}
+          {history?.lastFeedback ? (
+            <p className="rounded-full bg-[#f3e7da] px-3 py-1 text-xs font-semibold capitalize text-[#7a4b28]">
+              Last felt {history.lastFeedback.replace('_', ' ').toLowerCase()}
+            </p>
+          ) : null}
+        </div>
       </div>
       {history && history.sessions > 0 ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

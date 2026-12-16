@@ -6,6 +6,7 @@ import { createApiClient, UserRole } from '@/lib/api';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 
 interface MemberReportData {
   member: {
@@ -68,7 +69,7 @@ export default function MemberReportsPage() {
   // RBAC Access Guard: Must be COACH or ADMIN
   useEffect(() => {
     if (!platformLoading && workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN) {
-      router.replace('/app');
+      router.replace('/dashboard');
     }
   }, [platformLoading, router, workspace.role]);
 
@@ -99,80 +100,69 @@ export default function MemberReportsPage() {
   }, [api, memberId, workspace.role]);
 
   if (platformLoading || loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center p-6 text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#ff7043] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Member Clinical Reports...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading client progress report..." />;
   }
 
   if (authError) {
     return (
-      <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
-        <Link href="/coach/dashboard" className="text-xs font-semibold text-[#ff7043] hover:underline">
-          ← Back to Coach Dashboard
-        </Link>
+      <CoachPageLayout
+        section="Client report"
+        title="Access restricted"
+        description="This client report is not available for your current coaching roster."
+        maxWidth="narrow"
+        actions={
+          <Link href="/coach/dashboard" className="rounded-xl bg-[#1d140d] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7a4b28]">
+            Return to client roster
+          </Link>
+        }
+      >
         <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-6 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/20 text-red-600 text-xl font-bold">
             !
           </div>
           <h2 className="mt-3 text-lg font-bold text-red-900 dark:text-red-200">Access Restricted</h2>
           <p className="mt-2 text-sm text-red-700 dark:text-red-300 max-w-md mx-auto">{authError}</p>
-          <div className="mt-4">
-            <Link
-              href="/coach/dashboard"
-              className="rounded-xl bg-[#ff7043] px-4 py-2 text-xs font-bold text-white hover:bg-[#f4511e]"
-            >
-              Return to Assigned Roster
-            </Link>
-          </div>
         </div>
-      </div>
+      </CoachPageLayout>
     );
   }
 
   if (!report) {
     return (
-      <div className="p-8 text-center text-[#8c7460]">
-        <p>No report data found for this member.</p>
-        <Link href="/coach/dashboard" className="text-xs font-semibold text-[#ff7043] mt-2 inline-block">
-          ← Back to Coach Dashboard
-        </Link>
-      </div>
+      <CoachPageLayout
+        section="Client report"
+        title="No report available"
+        description="There is no progress report available for this client yet."
+        maxWidth="narrow"
+        actions={
+          <Link href="/coach/dashboard" className="rounded-xl border border-[#d8c4b3] bg-white px-4 py-2.5 text-xs font-semibold text-[#4e4035] transition hover:bg-[#fffaf5]">
+            Return to client roster
+          </Link>
+        }
+      />
     );
   }
 
   const { member, workoutHistory, nutritionOverview, checkInHistory, engagementSummary } = report;
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Top Breadcrumb & Header */}
-      <div className="flex flex-col gap-2">
-        <Link href="/coach/dashboard" className="text-xs font-semibold text-[#ff7043] hover:underline flex items-center gap-1">
-          ← Back to Coach Dashboard
+    <CoachPageLayout
+      section="Client report"
+      title={member.name}
+      description={`${member.email} · Primary goal: ${member.primaryGoal}`}
+      actions={
+        <Link href="/coach/dashboard" className="rounded-xl border border-[#d8c4b3] bg-white px-4 py-2.5 text-xs font-semibold text-[#4e4035] transition hover:bg-[#fffaf5]">
+          ← Client roster
         </Link>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-2">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#ff7043]">Individual Client Report</span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1d140d] dark:text-[#fbf9f7]">
-              {member.name}
-            </h1>
-            <p className="text-sm text-[#8c7460] dark:text-[#c4b5a8]">
-              {member.email} • Primary Goal: <strong className="text-[#1d140d] dark:text-[#fbf9f7]">{member.primaryGoal}</strong>
-            </p>
-          </div>
-        </div>
-      </div>
+      }
+    >
 
       {/* Engagement Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-[#efe9e3] dark:border-[#332a24] bg-white dark:bg-[#1a1410] p-5 shadow-xs">
           <span className="text-xs font-medium text-[#8c7460] dark:text-[#a89689]">Active Streak</span>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-[#ff7043]">{engagementSummary.streakDays}</span>
+            <span className="text-3xl font-black text-[#7a4b28]">{engagementSummary.streakDays}</span>
             <span className="text-sm font-semibold text-[#8c7460]">days</span>
           </div>
           <p className="mt-1 text-xs text-[#8c7460]">Continuous adherence streak</p>
@@ -219,7 +209,7 @@ export default function MemberReportsPage() {
                       {new Date(w.startTime).toLocaleDateString()} at {new Date(w.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#ff7043]/10 text-[#ff7043]">
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#f3e7da] text-[#7a4b28]">
                     {w.durationMinutes} mins
                   </span>
                 </div>
@@ -248,7 +238,7 @@ export default function MemberReportsPage() {
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-bold text-[#ff7043]">{n.totalCalories} kcal</span>
+                    <span className="text-xs font-bold text-[#7a4b28]">{n.totalCalories} kcal</span>
                     <div className="text-[10px] text-[#8c7460]">{n.totalProteinG}g protein</div>
                   </div>
                 </div>
@@ -292,6 +282,6 @@ export default function MemberReportsPage() {
           </div>
         )}
       </div>
-    </div>
+    </CoachPageLayout>
   );
 }

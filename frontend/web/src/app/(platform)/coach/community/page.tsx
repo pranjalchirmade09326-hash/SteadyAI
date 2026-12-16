@@ -4,13 +4,13 @@ import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { UserRole } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 
 interface CommunityPost {
   id: string;
   author: string;
   badge?: string;
-  isDoctor?: boolean;
+  isCoach?: boolean;
   timeAgo: string;
   title: string;
   content: string;
@@ -21,9 +21,9 @@ interface CommunityPost {
 const INITIAL_POSTS: CommunityPost[] = [
   {
     id: 'post-01',
-    author: 'Dr. Sarah Jenkins, MD',
-    badge: 'Clinical Lead & Sports Physician',
-    isDoctor: true,
+    author: 'Sarah Chen',
+    badge: 'Coach',
+    isCoach: true,
     timeAgo: '2 hours ago',
     title: '📢 Weekly Guidance: Hydration and Electrolyte Timing in High-Volume Training',
     content:
@@ -44,9 +44,9 @@ const INITIAL_POSTS: CommunityPost[] = [
   },
   {
     id: 'post-03',
-    author: 'Dr. Sarah Jenkins, MD',
-    badge: 'Clinical Lead & Sports Physician',
-    isDoctor: true,
+    author: 'Sarah Chen',
+    badge: 'Coach',
+    isCoach: true,
     timeAgo: '3 hours ago',
     title: 'Re: Question on Creatine Monohydrate timing on rest days',
     content:
@@ -74,14 +74,7 @@ export default function CoachCommunityPage() {
   }, [isLoading, router, workspace.role]);
 
   if (isLoading || (workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6 text-center text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d140d] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Community Hub...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading coach community..." />;
   }
 
   const handlePublish = (e: React.FormEvent) => {
@@ -92,9 +85,9 @@ export default function CoachCommunityPage() {
     setTimeout(() => {
       const newPost: CommunityPost = {
         id: `post-${Date.now()}`,
-        author: 'Dr. Sarah Jenkins, MD',
-        badge: 'Clinical Lead & Sports Physician',
-        isDoctor: true,
+        author: 'Coach',
+        badge: 'Coach',
+        isCoach: true,
         timeAgo: 'Just now',
         title: `📢 ${announcementTitle}`,
         content: announcementText,
@@ -105,38 +98,18 @@ export default function CoachCommunityPage() {
       setAnnouncementTitle('');
       setAnnouncementText('');
       setIsPublishing(false);
-      setNotice('Clinical announcement broadcasted to all enrolled patients.');
+      setNotice('Announcement added to the illustrative community feed.');
       setTimeout(() => setNotice(null), 3500);
     }, 400);
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9e8a7b]">
-            <Link href="/coach" className="hover:text-[#1d140d] transition">
-              Doctor Workspace
-            </Link>
-            <span>/</span>
-            <span className="text-amber-800 dark:text-amber-400">Community Hub</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#1d140d] dark:text-white sm:text-3xl">
-            Doctor &amp; Patient Community Hub
-          </h1>
-          <p className="text-sm text-[#7a6858] dark:text-[#c4b5a5]">
-            Broadcast clinical health guidelines, host asynchronous Q&amp;A, and monitor patient discussions.
-          </p>
-        </div>
-
-        <Link
-          href="/coach"
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#d8c4b3] bg-white px-4 py-2 text-xs font-bold text-[#1d140d] shadow-sm hover:bg-[#fbf8f5] transition"
-        >
-          ← Back to Command Center
-        </Link>
-      </div>
+    <CoachPageLayout
+      section="Community"
+      title="Coach & Client Community"
+      description="Share practical wellness guidance, answer client questions, and support conversations across your community."
+      sampleLabel="Illustrative sample data"
+    >
 
       {notice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-sm animate-in fade-in">
@@ -150,7 +123,7 @@ export default function CoachCommunityPage() {
         className="rounded-2xl border border-amber-300 bg-amber-50/50 p-5 shadow-sm dark:border-amber-900/40 dark:bg-amber-950/20"
       >
         <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-400">
-          <span>🩺 Broadcast Clinical Guidance to Roster</span>
+          <span>🧭 Share guidance with clients</span>
         </div>
         <div className="mt-3 flex flex-col gap-2.5">
           <input
@@ -163,7 +136,7 @@ export default function CoachCommunityPage() {
           />
           <textarea
             rows={3}
-            placeholder="Write clinical advice, protocol updates, or weekly check-in reminders..."
+            placeholder="Write a coaching tip, program update, or weekly check-in reminder..."
             value={announcementText}
             onChange={(e) => setAnnouncementText(e.target.value)}
             className="w-full rounded-xl border border-[#d8c4b3] bg-white px-3.5 py-2 text-xs font-medium text-[#1d140d] placeholder:text-[#9e8a7b] focus:border-[#1d140d] focus:outline-none dark:border-[#4a3528] dark:bg-[#120d09] dark:text-white"
@@ -175,7 +148,7 @@ export default function CoachCommunityPage() {
               disabled={isPublishing}
               className="rounded-xl bg-[#1d140d] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#342417] transition disabled:opacity-50 dark:bg-[#f3c99f] dark:text-[#1d140d]"
             >
-              {isPublishing ? 'Publishing...' : 'Broadcast to Patients →'}
+              {isPublishing ? 'Adding...' : 'Add to community feed →'}
             </button>
           </div>
         </div>
@@ -187,7 +160,7 @@ export default function CoachCommunityPage() {
           <div
             key={post.id}
             className={`rounded-2xl border bg-white p-5 shadow-sm dark:bg-[#1a1410] ${
-              post.isDoctor
+              post.isCoach
                 ? 'border-amber-300 dark:border-amber-800'
                 : 'border-[#e8d7c6] dark:border-[#38271e]'
             }`}
@@ -196,19 +169,19 @@ export default function CoachCommunityPage() {
               <div className="flex items-center gap-2.5">
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-2xl font-black text-xs ${
-                    post.isDoctor
+                    post.isCoach
                       ? 'bg-amber-800 text-white'
                       : 'bg-[#1d140d] text-white dark:bg-[#f3c99f] dark:text-[#1d140d]'
                   }`}
                 >
-                  {post.isDoctor ? '🩺' : '👤'}
+                  {post.isCoach ? '🧭' : '👤'}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#1d140d] dark:text-white">{post.author}</span>
-                    {post.isDoctor && (
+                    {post.isCoach && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                        Verified Doctor
+                        Coach
                       </span>
                     )}
                   </div>
@@ -231,6 +204,6 @@ export default function CoachCommunityPage() {
           </div>
         ))}
       </div>
-    </div>
+    </CoachPageLayout>
   );
 }

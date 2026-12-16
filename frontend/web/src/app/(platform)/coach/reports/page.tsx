@@ -6,6 +6,7 @@ import { mockCoachData, CoachClientItem } from '@/lib/mockDemoData';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 
 export default function CoachReportsPage() {
   const { workspace, isLoading } = usePlatformContext();
@@ -14,7 +15,6 @@ export default function CoachReportsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ON_TRACK' | 'NEEDS_REVIEW' | 'AT_RISK'>('ALL');
   const [selectedClient, setSelectedClient] = useState<CoachClientItem | null>(null);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Role Access Guard
   useEffect(() => {
@@ -34,54 +34,16 @@ export default function CoachReportsPage() {
   }, [searchQuery, filterStatus]);
 
   if (isLoading || (workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6 text-center text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d140d] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Clinical Reports...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading client progress reports..." />;
   }
 
-  const handleExportSummary = (clientName: string) => {
-    setExportNotice(`Clinical Progress PDF for ${clientName} generated & downloaded successfully.`);
-    setTimeout(() => setExportNotice(null), 4000);
-  };
-
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Breadcrumb & Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9e8a7b]">
-            <Link href="/coach" className="hover:text-[#1d140d] transition">
-              Doctor Workspace
-            </Link>
-            <span>/</span>
-            <span className="text-amber-800 dark:text-amber-400">Clinical Reports</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#1d140d] dark:text-white sm:text-3xl">
-            Client Progress &amp; Adherence Reports
-          </h1>
-          <p className="text-sm text-[#7a6858] dark:text-[#c4b5a5]">
-            Review longitudinal patient adherence, caloric consistency, metabolic recovery, and export clinical summaries.
-          </p>
-        </div>
-
-        <Link
-          href="/coach"
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#d8c4b3] bg-white px-4 py-2 text-xs font-bold text-[#1d140d] shadow-sm hover:bg-[#fbf8f5] transition"
-        >
-          ← Back to Command Center
-        </Link>
-      </div>
-
-      {exportNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-sm animate-in fade-in">
-          ✓ {exportNotice}
-        </div>
-      )}
+    <CoachPageLayout
+      section="Reports"
+      title="Client Progress Reports"
+      description="Review client engagement, goal progress, and recent activity across the coaching roster."
+      sampleLabel="Illustrative sample data"
+    >
 
       {/* KPI Overview Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
@@ -95,12 +57,12 @@ export default function CoachReportsPage() {
         </div>
 
         <div className="rounded-2xl border border-[#e8d7c6] bg-white p-4 shadow-sm dark:border-[#38271e] dark:bg-[#1a1410]">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#8a7667]">Active Patients</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#8a7667]">Active Clients</p>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-2xl font-black text-[#1d140d] dark:text-white">{mockCoachData.metrics.totalClients}</span>
             <span className="text-xs font-bold text-amber-700">+{mockCoachData.metrics.newClientsThisWeek} new</span>
           </div>
-          <p className="text-[11px] text-[#9e8a7b]">Monitored clinical roster</p>
+          <p className="text-[11px] text-[#9e8a7b]">Monitored coaching roster</p>
         </div>
 
         <div className="rounded-2xl border border-[#e8d7c6] bg-white p-4 shadow-sm dark:border-[#38271e] dark:bg-[#1a1410]">
@@ -127,7 +89,7 @@ export default function CoachReportsPage() {
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder="Search patient by name or goal..."
+            placeholder="Search client by name or goal..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-xl border border-[#d8c4b3] bg-[#fbf8f5] px-3.5 py-2 text-xs font-medium text-[#1d140d] placeholder:text-[#9e8a7b] focus:border-[#1d140d] focus:outline-none dark:border-[#4a3528] dark:bg-[#120d09] dark:text-white"
@@ -146,17 +108,17 @@ export default function CoachReportsPage() {
                   : 'bg-[#f5ebe0] text-[#5f5145] hover:bg-[#ead9ca]'
               }`}
             >
-              {status === 'ALL' ? 'All Patients' : status.replace('_', ' ')}
+              {status === 'ALL' ? 'All Clients' : status.replace('_', ' ')}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Patient Progress Table */}
+      {/* Client progress table */}
       <div className="overflow-hidden rounded-2xl border border-[#e8d7c6] bg-white shadow-sm dark:border-[#38271e] dark:bg-[#1a1410]">
         <div className="border-b border-[#e8d7c6] px-5 py-3.5 dark:border-[#38271e]">
           <h2 className="text-sm font-bold text-[#1d140d] dark:text-white">
-            Monitored Patients ({filteredClients.length})
+          Monitored Clients ({filteredClients.length})
           </h2>
         </div>
 
@@ -164,8 +126,8 @@ export default function CoachReportsPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#e8d7c6]/60 bg-[#fbf8f5] text-[11px] font-bold uppercase tracking-wider text-[#8a7667] dark:bg-[#15100c] dark:border-[#38271e]">
               <tr>
-                <th className="px-5 py-3">Patient</th>
-                <th className="px-5 py-3">Clinical Goal</th>
+                <th className="px-5 py-3">Client</th>
+                <th className="px-5 py-3">Primary Goal</th>
                 <th className="px-5 py-3">7-Day Adherence</th>
                 <th className="px-5 py-3">Daily Calorie Target</th>
                 <th className="px-5 py-3">Streak</th>
@@ -246,13 +208,6 @@ export default function CoachReportsPage() {
                         >
                           {isSelected ? 'Close' : 'Details'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleExportSummary(client.name)}
-                          className="rounded-lg bg-[#1d140d] px-2.5 py-1 font-bold text-white hover:bg-[#342417] transition dark:bg-[#f3c99f] dark:text-[#1d140d]"
-                        >
-                          Export PDF
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -273,7 +228,7 @@ export default function CoachReportsPage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#1d140d] dark:text-white">
-                  {selectedClient.name} — Detailed Clinical Progress File
+                  {selectedClient.name} — Progress Summary
                 </h3>
                 <p className="text-xs text-[#7a6858]">
                   Goal: {selectedClient.primaryGoal} • Last active {selectedClient.lastActive}
@@ -286,7 +241,7 @@ export default function CoachReportsPage() {
                 href="/coach"
                 className="rounded-xl bg-amber-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-900 transition"
               >
-                Send Prescription / Feedback →
+                Send coaching feedback →
               </Link>
             </div>
           </div>
@@ -299,7 +254,7 @@ export default function CoachReportsPage() {
             </div>
             <div className="rounded-xl border border-[#e8d7c6] bg-white p-3 dark:border-[#38271e] dark:bg-[#1a1410]">
               <span className="text-[11px] font-bold text-[#8a7667]">RECORDED NOTES</span>
-              <p className="text-lg font-black text-[#1d140d] dark:text-white">{selectedClient.notesCount} Clinical Entries</p>
+              <p className="text-lg font-black text-[#1d140d] dark:text-white">{selectedClient.notesCount} Coaching Entries</p>
               <p className="text-[11px] text-[#7a6858]">Form checks &amp; diet reviews</p>
             </div>
             <div className="rounded-xl border border-[#e8d7c6] bg-white p-3 dark:border-[#38271e] dark:bg-[#1a1410]">
@@ -310,6 +265,6 @@ export default function CoachReportsPage() {
           </div>
         </div>
       )}
-    </div>
+    </CoachPageLayout>
   );
 }

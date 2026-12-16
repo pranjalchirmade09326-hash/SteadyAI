@@ -118,7 +118,7 @@ function SignInPageContent() {
           if (!existingName) {
             const rawName = emailInput.split('@')[0].replace(/[^a-zA-Z0-9]/g, ' ');
             const capitalized = rawName.replace(/\b\w/g, (c) => c.toUpperCase()).trim();
-            window.localStorage.setItem('steadyai.user.name', capitalized || (targetRole === UserRole.COACH ? 'Doctor Coach' : 'Member'));
+            window.localStorage.setItem('steadyai.user.name', capitalized || (targetRole === UserRole.COACH ? 'Coach' : 'Member'));
           }
           window.localStorage.setItem('steadyai.user.email', emailInput.trim());
           window.localStorage.setItem('steadyai.user.role', targetRole);
@@ -181,7 +181,7 @@ function SignInPageContent() {
 
           <Link
             href="/"
-            className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-[#f3e7da] hover:bg-white/15 transition backdrop-blur-sm"
+            className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-[#f3e7da] hover:bg-white/[0.15] transition backdrop-blur-sm"
           >
             ← Back to Home
           </Link>
@@ -221,6 +221,7 @@ function SignInPageContent() {
         <div className="relative z-10 flex items-center gap-4 rounded-2xl border border-emerald-500/20 bg-emerald-950/30 p-3.5 backdrop-blur-sm max-w-lg">
           <span className="text-xl">🏆</span>
           <div className="text-xs">
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#f3c99f]">Illustrative sample metrics</p>
             <p className="font-bold text-white">12,400+ check-ins completed this week</p>
             <p className="text-emerald-400 font-medium">99.4% plan adherence with AI vision</p>
           </div>
@@ -265,7 +266,7 @@ function SignInPageContent() {
                 placeholder="name@example.com"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                className="w-full rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm text-white placeholder-white/30 focus:border-[#f3c99f] focus:outline-none focus:ring-1 focus:ring-[#f3c99f] transition"
+                className="w-full rounded-2xl border border-white/[0.15] bg-white/[0.08] px-4 py-3 text-sm text-white placeholder-white/30 focus:border-[#f3c99f] focus:outline-none focus:ring-1 focus:ring-[#f3c99f] transition"
               />
             </div>
 
@@ -279,7 +280,7 @@ function SignInPageContent() {
                 placeholder="••••••••"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                className="w-full rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm text-white placeholder-white/30 focus:border-[#f3c99f] focus:outline-none focus:ring-1 focus:ring-[#f3c99f] transition"
+                className="w-full rounded-2xl border border-white/[0.15] bg-white/[0.08] px-4 py-3 text-sm text-white placeholder-white/30 focus:border-[#f3c99f] focus:outline-none focus:ring-1 focus:ring-[#f3c99f] transition"
               />
             </div>
 
@@ -294,11 +295,11 @@ function SignInPageContent() {
 
           {/* Divider */}
           <div className="relative flex items-center justify-center my-4">
-            <div className="border-t border-white/15 w-full" />
+            <div className="border-t border-white/[0.15] w-full" />
             <span className="bg-[#0c0806] px-3 text-xs uppercase text-[#a8927c] tracking-wider">
               or
             </span>
-            <div className="border-t border-white/15 w-full" />
+            <div className="border-t border-white/[0.15] w-full" />
           </div>
 
           {/* Google Sign In */}

@@ -11,19 +11,21 @@ export const ALLOWED_DAILY_STATUSES = new Set<DailyParticipationStatus>([
 export interface CreateDailyCheckInInput {
   userId: string;
   status: DailyParticipationStatus;
+  challengeId?: string;
 }
 
 function startOfUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
-async function resolveActiveParticipation(userId: string) {
+async function resolveActiveParticipation(userId: string, challengeId?: string) {
   const prisma = getPrismaClient();
 
   const participation = await prisma.challengeParticipation.findFirst({
     where: {
       userId,
       status: 'JOINED',
+      ...(challengeId ? { challengeId } : {}),
       challenge: {
         status: 'ACTIVE'
       }
@@ -48,7 +50,7 @@ export async function createDailyChallengeCheckIn(input: CreateDailyCheckInInput
     throw new Error('Invalid status value');
   }
 
-  const participation = await resolveActiveParticipation(input.userId);
+  const participation = await resolveActiveParticipation(input.userId, input.challengeId);
   if (!participation) {
     throw new Error('No active challenge participation found');
   }

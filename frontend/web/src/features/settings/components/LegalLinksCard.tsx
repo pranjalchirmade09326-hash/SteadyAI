@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export function LegalLinksCard() {
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#f3e7da] dark:bg-[#3a2519]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7a4b28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -21,7 +21,7 @@ export function LegalLinksCard() {
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Link
           href="/privacy"
-          className="group rounded-[20px] border border-white/80 bg-white/72 p-4 transition hover:bg-[#f3e7da] dark:border-[#4a372b] dark:bg-[#15100c]/72 dark:hover:bg-[#2b2018]"
+          className="group rounded-[20px] border border-white/80 bg-white/[0.72] p-4 transition hover:bg-[#f3e7da] dark:border-[#4a372b] dark:bg-[#15100c]/[0.72] dark:hover:bg-[#2b2018]"
         >
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Privacy Policy</p>
           <p className="mt-2 flex items-center justify-between text-base font-semibold text-[#4e4035] dark:text-[#fff7ed]">
@@ -34,7 +34,7 @@ export function LegalLinksCard() {
 
         <Link
           href="/terms"
-          className="group rounded-[20px] border border-white/80 bg-white/72 p-4 transition hover:bg-[#f3e7da] dark:border-[#4a372b] dark:bg-[#15100c]/72 dark:hover:bg-[#2b2018]"
+          className="group rounded-[20px] border border-white/80 bg-white/[0.72] p-4 transition hover:bg-[#f3e7da] dark:border-[#4a372b] dark:bg-[#15100c]/[0.72] dark:hover:bg-[#2b2018]"
         >
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Terms of Service</p>
           <p className="mt-2 flex items-center justify-between text-base font-semibold text-[#4e4035] dark:text-[#fff7ed]">
@@ -45,7 +45,7 @@ export function LegalLinksCard() {
           </p>
         </Link>
 
-        <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+        <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-4 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">App Version</p>
           <p className="mt-2 text-base font-semibold text-[#4e4035] dark:text-[#fff7ed]">SteadyAI v0.1.0</p>
         </div>

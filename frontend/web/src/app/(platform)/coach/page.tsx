@@ -4,6 +4,7 @@ import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { FeedbackQueueCard } from '@/features/coach/components/FeedbackQueueCard';
 import { MemberReviewQueueCard } from '@/features/coach/components/MemberReviewQueueCard';
 import { CoachingInsightsCard } from '@/features/coach/components/CoachingInsightsCard';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 import { BottomSheet } from '@/components/BottomSheet';
 import { UserRole } from '@/lib/api';
 import {
@@ -25,6 +26,7 @@ export default function CoachPage() {
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
 
   const [coachData, setCoachData] = useState<CoachData>(mockCoachData);
+  const [apiNotice, setApiNotice] = useState<string | null>(null);
   const displayName = userIdentity.displayName || 'Coach';
 
   // Modal state
@@ -52,6 +54,16 @@ export default function CoachPage() {
           api.get<{ queue: CoachReviewItem[]; total: number }>('/api/coach/feedback-queue')
         ]);
 
+        const unavailable = [
+          rosterRes.status === 'rejected' ? 'client roster' : null,
+          queueRes.status === 'rejected' ? 'feedback queue' : null
+        ].filter((item): item is string => item !== null);
+        setApiNotice(
+          unavailable.length
+            ? `Live ${unavailable.join(' and ')} data could not be loaded. Illustrative sample data remains visible.`
+            : null
+        );
+
         setCoachData((prev) => {
           const next = { ...prev };
           if (rosterRes.status === 'fulfilled' && rosterRes.value?.members) {
@@ -66,8 +78,9 @@ export default function CoachPage() {
           }
           return next;
         });
-      } catch {
-        // Fallback to mockCoachData
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unexpected data loading error.';
+        setApiNotice(`Live coach data could not be loaded: ${message}. Illustrative sample data remains visible.`);
       }
     }
 
@@ -77,14 +90,7 @@ export default function CoachPage() {
   }, [api, workspace.role]);
 
   if (isLoading || (workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6 text-center text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d140d] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Coach Command Center...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading coach command center..." />;
   }
 
   const { metrics, reviewQueue, clients, insights } = coachData;
@@ -162,49 +168,41 @@ export default function CoachPage() {
         setFeedbackText('');
         setCalorieAdjustment(0);
       }, 1500);
-    } catch {
-      // Offline fallback success simulation
-      setStatusMessage({
-        type: 'success',
-        text: `Feedback successfully dispatched to ${clientName}!`
-      });
-      setTimeout(() => {
-        setIsModalOpen(false);
-        setFeedbackText('');
-        setCalorieAdjustment(0);
-      }, 1500);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to send coaching feedback.';
+      setStatusMessage({ type: 'error', text: message });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-8">
-      {/* Header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#ead9ca] pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[#1d140d] sm:text-3xl lg:text-4xl">
-              Coach Command Center — {displayName}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3e7da] px-3 py-1 text-xs font-bold text-[#7a4b28]">
-              {metrics.totalClients} Clients Assigned
-            </span>
-          </div>
-          <p className="mt-1.5 text-sm sm:text-base text-[#5f5145]">
-            Review athlete logs, synthesize adherence trends, and dispatch personalized protocol adjustments.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+    <CoachPageLayout
+      section="Overview"
+      title="Coach Command Center"
+      description={`Welcome back, ${displayName}. Review client progress, identify coaching priorities, and share personalized guidance.`}
+      sampleLabel="Illustrative sample data"
+      actions={
+        <>
+          <span className="rounded-full border border-[#ead9ca] bg-white px-3 py-2 text-xs font-semibold text-[#5f5145]">
+            {metrics.totalClients} clients
+          </span>
           <button
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1d140d] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#7a4b28] shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1d140d] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#7a4b28]"
           >
-            + Dispatch Feedback
+            + Send feedback
           </button>
+        </>
+      }
+    >
+
+      {apiNotice && (
+        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {apiNotice}
         </div>
-      </header>
+      )}
 
       {/* 4 KPI Metric Cards */}
       <section aria-label="Coach Metrics" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -432,6 +430,6 @@ export default function CoachPage() {
           </div>
         </form>
       </BottomSheet>
-    </div>
+    </CoachPageLayout>
   );
 }

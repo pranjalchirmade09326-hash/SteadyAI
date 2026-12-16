@@ -4,7 +4,7 @@ import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { UserRole } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { CoachPageLayout, CoachPageLoading } from '@/features/coach/components/CoachPageLayout';
 
 interface ExerciseProtocol {
   id: string;
@@ -83,6 +83,7 @@ export default function CoachWorkoutsPage() {
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'REHAB' | 'HYPERTROPHY' | 'CARDIO' | 'MOBILITY'>('ALL');
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
 
   // Role Access Guard
   useEffect(() => {
@@ -92,18 +93,13 @@ export default function CoachWorkoutsPage() {
   }, [isLoading, router, workspace.role]);
 
   if (isLoading || (workspace.role !== UserRole.COACH && workspace.role !== UserRole.ADMIN)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6 text-center text-[#5f5145]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1d140d] border-t-transparent" />
-          <p className="text-sm font-medium">Loading Exercise Library...</p>
-        </div>
-      </div>
-    );
+    return <CoachPageLoading label="Loading training program library..." />;
   }
 
-  const handlePrescribe = (protocolName: string) => {
-    setActiveNotice(`Protocol "${protocolName}" opened in prescription drawer.`);
+  const handleSelectProgram = (program: ExerciseProtocol) => {
+    const isSelected = selectedProgramId === program.id;
+    setSelectedProgramId(isSelected ? null : program.id);
+    setActiveNotice(isSelected ? 'Program removed from this preview.' : `"${program.name}" selected for this preview.`);
     setTimeout(() => setActiveNotice(null), 3500);
   };
 
@@ -116,32 +112,12 @@ export default function CoachWorkoutsPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9e8a7b]">
-            <Link href="/coach" className="hover:text-[#1d140d] transition">
-              Doctor Workspace
-            </Link>
-            <span>/</span>
-            <span className="text-amber-800 dark:text-amber-400">Exercise Library</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#1d140d] dark:text-white sm:text-3xl">
-            Clinical Exercise &amp; Routine Prescription Library
-          </h1>
-          <p className="text-sm text-[#7a6858] dark:text-[#c4b5a5]">
-            Evidence-based rehabilitation protocols, strength progressions, and kinematic cue database for patient programs.
-          </p>
-        </div>
-
-        <Link
-          href="/coach"
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[#d8c4b3] bg-white px-4 py-2 text-xs font-bold text-[#1d140d] shadow-sm hover:bg-[#fbf8f5] transition"
-        >
-          ← Back to Command Center
-        </Link>
-      </div>
+    <CoachPageLayout
+      section="Programs"
+      title="Training Program Library"
+      description="Browse example mobility, strength, and cardio programs with coaching cues and safety notes."
+      sampleLabel="Illustrative sample data"
+    >
 
       {activeNotice && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-sm animate-in fade-in">
@@ -154,7 +130,7 @@ export default function CoachWorkoutsPage() {
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder="Search exercises by name, joint, or target muscle..."
+            placeholder="Search programs by name or target area..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-xl border border-[#d8c4b3] bg-[#fbf8f5] px-3.5 py-2 text-xs font-medium text-[#1d140d] placeholder:text-[#9e8a7b] focus:border-[#1d140d] focus:outline-none dark:border-[#4a3528] dark:bg-[#120d09] dark:text-white"
@@ -210,7 +186,7 @@ export default function CoachWorkoutsPage() {
                   {item.category}
                 </span>
                 <span className="text-[11px] font-semibold text-[#8a7667]">
-                  Assigned to {item.assignedCount} patients
+                  Assigned to {item.assignedCount} clients
                 </span>
               </div>
 
@@ -218,7 +194,7 @@ export default function CoachWorkoutsPage() {
                 {item.name}
               </h3>
               <p className="mt-1 text-xs text-[#7a6858] dark:text-[#c4b5a5]">
-                <strong>Primary Target:</strong> {item.targetMuscle} • <strong>Equipment:</strong> {item.equipment}
+                <strong>Target:</strong> {item.targetMuscle} • <strong>Equipment:</strong> {item.equipment}
               </p>
 
               <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#fbf8f5] p-2.5 text-xs dark:bg-[#15100c]">
@@ -233,22 +209,27 @@ export default function CoachWorkoutsPage() {
               </div>
 
               <div className="mt-2 text-[11px] text-[#7a6858] dark:text-[#a8927c]">
-                <strong className="text-amber-800 dark:text-amber-400">Clinical Precaution:</strong> {item.contraindications}
+                <strong className="text-amber-800 dark:text-amber-400">Safety note:</strong> {item.contraindications}
               </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e8d7c6]/60 dark:border-[#38271e]">
               <button
                 type="button"
-                onClick={() => handlePrescribe(item.name)}
-                className="rounded-xl bg-[#1d140d] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#342417] transition dark:bg-[#f3c99f] dark:text-[#1d140d]"
+                aria-pressed={selectedProgramId === item.id}
+                onClick={() => handleSelectProgram(item)}
+                className={`rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition ${
+                  selectedProgramId === item.id
+                    ? 'border border-[#d8c4b3] bg-[#fffaf5] text-[#7a4b28]'
+                    : 'bg-[#1d140d] text-white hover:bg-[#342417] dark:bg-[#f3c99f] dark:text-[#1d140d]'
+                }`}
               >
-                + Prescribe to Patient
+                {selectedProgramId === item.id ? 'Selected' : 'Select program'}
               </button>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </CoachPageLayout>
   );
 }

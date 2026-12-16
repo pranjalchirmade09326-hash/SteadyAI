@@ -4,46 +4,32 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/auth';
 import { createApiClient } from '@/lib/api';
+import Link from 'next/link';
 import {
+  addStoreCartItem,
+  addStoreWishlistItem,
   createCoachFeedbackRequest,
+  getStoreCart,
   getStoreProducts,
+  getStoreWishlist,
   listMyCoachFeedbackRequests,
+  removeStoreWishlistItem,
   ProductList,
   type CoachFeedbackRequestItem,
   type StoreProduct
 } from '@/features/store';
-import { DUMMY_STORE_PRODUCTS } from '@/features/store/dummyProducts';
 
-type StoreCategory = 'ALL' | 'NUTRITION' | 'HABITS' | 'COMMUNITY' | 'TRAINING';
+type StoreCategory = 'ALL' | NonNullable<StoreProduct['category']>;
 
 function inferCategory(product: StoreProduct): StoreCategory {
-  const content = `${product.name} ${product.description}`.toLowerCase();
-  if (content.includes('meal') || content.includes('grocery') || content.includes('nutrition')) {
-    return 'NUTRITION';
-  }
-  if (content.includes('community') || content.includes('post') || content.includes('prompt')) {
-    return 'COMMUNITY';
-  }
-  if (content.includes('strength') || content.includes('workout') || content.includes('training')) {
-    return 'TRAINING';
-  }
-  return 'HABITS';
+  return product.category || 'HEALTHY_LIFESTYLE';
 }
 
-function sortProducts(items: StoreProduct[], mode: 'relevance' | 'a-z' | 'for-new-users'): StoreProduct[] {
+function sortProducts(items: StoreProduct[], mode: 'popular' | 'price-low' | 'price-high'): StoreProduct[] {
   const next = [...items];
-  if (mode === 'a-z') {
-    next.sort((a, b) => a.name.localeCompare(b.name));
-    return next;
-  }
-  if (mode === 'for-new-users') {
-    next.sort((a, b) => {
-      const aBeginner = `${a.name} ${a.description}`.toLowerCase().includes('beginner') ? 0 : 1;
-      const bBeginner = `${b.name} ${b.description}`.toLowerCase().includes('beginner') ? 0 : 1;
-      return aBeginner - bBeginner || a.name.localeCompare(b.name);
-    });
-    return next;
-  }
+  if (mode === 'price-low') next.sort((a, b) => (a.priceCents ?? 0) - (b.priceCents ?? 0));
+  if (mode === 'price-high') next.sort((a, b) => (b.priceCents ?? 0) - (a.priceCents ?? 0));
+  if (mode === 'popular') next.sort((a, b) => (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
   return next;
 }
 
@@ -52,12 +38,14 @@ export default function StorePage() {
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingDummyData, setUsingDummyData] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<StoreCategory>('ALL');
-  const [sortMode, setSortMode] = useState<'relevance' | 'a-z' | 'for-new-users'>('relevance');
+  const [sortMode, setSortMode] = useState<'popular' | 'price-low' | 'price-high'>('popular');
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [cartCount, setCartCount] = useState(0);
+  const [cartMessage, setCartMessage] = useState<string | null>(null);
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
   const [coachTopic, setCoachTopic] = useState('');
   const [coachContext, setCoachContext] = useState('');
   const [coachOutcome, setCoachOutcome] = useState('');
@@ -79,17 +67,14 @@ export default function StorePage() {
         if (isMounted) {
           if (items.length > 0) {
             setProducts(items);
-            setUsingDummyData(false);
           } else {
-            setProducts(DUMMY_STORE_PRODUCTS);
-            setUsingDummyData(true);
+            setProducts([]);
           }
         }
       } catch (err) {
         if (isMounted) {
           setError(err instanceof Error ? err.message : 'Failed to load products');
-          setProducts(DUMMY_STORE_PRODUCTS);
-          setUsingDummyData(true);
+          setProducts([]);
         }
       } finally {
         if (isMounted) {
@@ -102,6 +87,24 @@ export default function StorePage() {
     return () => {
       isMounted = false;
     };
+  }, [api]);
+
+  useEffect(() => {
+    let active = true;
+    getStoreCart(api)
+      .then((cart) => { if (active) setCartCount(cart.items.reduce((count, item) => count + item.quantity, 0)); })
+      .catch(() => { if (active) setCartCount(0); });
+    return () => { active = false; };
+  }, [api]);
+
+  useEffect(() => {
+    let active = true;
+    getStoreWishlist(api)
+      .then((wishlist) => { if (active) setSavedIds(wishlist.items.map((item) => item.productId)); })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Failed to load your wishlist');
+      });
+    return () => { active = false; };
   }, [api]);
 
   useEffect(() => {
@@ -139,6 +142,8 @@ export default function StorePage() {
     return sortProducts(filtered, sortMode);
   }, [products, category, query, sortMode]);
 
+  const featuredProducts = displayedProducts.filter((product) => product.isFeatured);
+  const newArrivals = displayedProducts.filter((product) => product.isNewArrival);
   const coachProducts = useMemo(
     () =>
       products.filter((product) => {
@@ -154,8 +159,22 @@ export default function StorePage() {
     }
   }, [coachProducts, selectedCoachProductId]);
 
-  function toggleSaved(productId: string) {
-    setSavedIds((current) => (current.includes(productId) ? current.filter((x) => x !== productId) : [...current, productId]));
+  async function toggleSaved(productId: string) {
+    const isSaved = savedIds.includes(productId);
+    setError(null);
+    try {
+      if (isSaved) {
+        await removeStoreWishlistItem(api, productId);
+        setSavedIds((current) => current.filter((id) => id !== productId));
+        setCartMessage('Removed from your wishlist.');
+      } else {
+        await addStoreWishlistItem(api, productId);
+        setSavedIds((current) => current.includes(productId) ? current : [...current, productId]);
+        setCartMessage('Saved to your wishlist.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update your wishlist.');
+    }
   }
 
   function toggleCompare(productId: string) {
@@ -203,14 +222,34 @@ export default function StorePage() {
     }
   }
 
+  async function addToCart(productId: string) {
+    setAddingProductId(productId);
+    setCartMessage(null);
+    setError(null);
+    try {
+      await addStoreCartItem(api, productId);
+      const cart = await getStoreCart(api);
+      setCartCount(cart.items.reduce((count, item) => count + item.quantity, 0));
+      setCartMessage('Added to your cart.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not add that item to your cart.');
+    } finally {
+      setAddingProductId(null);
+    }
+  }
+
   return (
     <main className="flex min-h-screen w-full flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold text-gray-900">Store</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
-          Browse practical resources at your own pace. This page avoids countdowns or urgency prompts and is meant to help you
-          choose what fits your current routine.
-        </p>
+      <header className="rounded-3xl border border-[#ead9ca] bg-[#fffaf5] p-6 shadow-sm sm:p-9">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a4b22]">Thoughtful tools for your routine</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#1d140d] sm:text-4xl">Wellness, made practical</h1>
+            <p className="mt-3 text-sm leading-6 text-[#5f5145]">Explore carefully chosen nutrition, movement, recovery, and everyday wellness essentials at your own pace.</p>
+            <p className="mt-3 text-xs font-medium text-[#7a4b28]">Demo checkout only · No payment is processed</p>
+          </div>
+          <Link href="/store/cart" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1d140d] px-5 py-3 text-sm font-semibold text-white hover:bg-[#7a4b28]">Cart <span className="rounded-full bg-white/[0.15] px-2 py-0.5">{cartCount}</span></Link>
+        </div>
       </header>
 
       <section className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-3">
@@ -227,16 +266,16 @@ export default function StorePage() {
           <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Sort</span>
           <select
             value={sortMode}
-            onChange={(event) => setSortMode(event.target.value as 'relevance' | 'a-z' | 'for-new-users')}
+            onChange={(event) => setSortMode(event.target.value as typeof sortMode)}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
           >
-            <option value="relevance">Relevance</option>
-            <option value="a-z">Name A-Z</option>
-            <option value="for-new-users">New user friendly</option>
+            <option value="popular">Popularity</option>
+            <option value="price-low">Price: low to high</option>
+            <option value="price-high">Price: high to low</option>
           </select>
         </label>
         <div className="md:col-span-3 flex flex-wrap gap-2">
-          {(['ALL', 'NUTRITION', 'HABITS', 'COMMUNITY', 'TRAINING'] as const).map((item) => (
+          {(['ALL', 'NUTRITION', 'HYDRATION', 'FITNESS_EQUIPMENT', 'WELLNESS_ESSENTIALS', 'HEALTHY_LIFESTYLE', 'RECOVERY_SELF_CARE'] as const).map((item) => (
             <button
               key={item}
               type="button"
@@ -245,7 +284,7 @@ export default function StorePage() {
                 category === item ? 'border-black bg-black text-white' : 'border-gray-300 text-gray-700'
               }`}
             >
-              {item}
+              {item === 'ALL' ? 'All categories' : item.replaceAll('_', ' ').toLowerCase()}
             </button>
           ))}
         </div>
@@ -272,24 +311,33 @@ export default function StorePage() {
 
       {!isLoading && error ? <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{error}</p> : null}
 
-      {!isLoading && usingDummyData ? (
-        <p className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
-          Showing demo catalog data so you can explore the store experience interactively.
+      {cartMessage ? (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          {cartMessage}{cartMessage === 'Added to your cart.' ? <> <Link href="/store/cart" className="font-semibold underline">View cart</Link></> : null}
         </p>
       ) : null}
 
       {!isLoading && displayedProducts.length === 0 ? (
-        <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">No products are available right now.</p>
+        <p className="rounded-md border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">{error ? 'The catalog could not be loaded.' : 'No products match your filters. Try another category or search.'}</p>
       ) : null}
 
+      {!isLoading && featuredProducts.length > 0 ? (
+        <section className="space-y-4">
+          <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a4b22]">Curated for you</p><h2 className="mt-1 text-2xl font-bold text-[#1d140d]">Featured picks</h2></div>
+          <ProductList items={featuredProducts.slice(0, 3)} savedIds={savedIds} compareIds={compareIds} addingProductId={addingProductId} onToggleSaved={toggleSaved} onToggleCompare={toggleCompare} onAddToCart={(id) => void addToCart(id)} />
+        </section>
+      ) : null}
+      {!isLoading && newArrivals.length > 0 ? (
+        <section className="space-y-4">
+          <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a4b22]">Just arrived</p><h2 className="mt-1 text-2xl font-bold text-[#1d140d]">New arrivals</h2></div>
+          <ProductList items={newArrivals.slice(0, 3)} savedIds={savedIds} compareIds={compareIds} addingProductId={addingProductId} onToggleSaved={toggleSaved} onToggleCompare={toggleCompare} onAddToCart={(id) => void addToCart(id)} />
+        </section>
+      ) : null}
       {!isLoading && displayedProducts.length > 0 ? (
-        <ProductList
-          items={displayedProducts}
-          savedIds={savedIds}
-          compareIds={compareIds}
-          onToggleSaved={toggleSaved}
-          onToggleCompare={toggleCompare}
-        />
+        <section className="space-y-4">
+          <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a4b22]">Explore the catalog</p><h2 className="mt-1 text-2xl font-bold text-[#1d140d]">Popular products</h2></div>
+          <ProductList items={displayedProducts} savedIds={savedIds} compareIds={compareIds} addingProductId={addingProductId} onToggleSaved={toggleSaved} onToggleCompare={toggleCompare} onAddToCart={(id) => void addToCart(id)} />
+        </section>
       ) : null}
 
       <section className="rounded-xl border border-gray-200 bg-white p-5">

@@ -4,12 +4,14 @@ import { AgentEventType, MealType, NutritionInputType } from '@prisma/client';
 import { steadyAiInternalRuntime } from '../agents/runtime/steadyai-internal.runtime';
 import type { AgentCapabilityId } from '../agents/runtime/types';
 import { getPrismaClient } from '../db/prisma';
-import { optionalAuthenticateRequest } from '../middleware/auth';
+import { authenticateRequest, optionalAuthenticateRequest } from '../middleware/auth';
 import type { AgentChatType } from '../services/agent-chat.service';
 import { generateAgentChatReply } from '../services/agent-chat.service';
 import { generateEducatorLesson } from '../services/educator.service';
 import { attachExerciseMedia } from '../services/exercise-media.service';
 import { ingestNutrition } from '../services/nutrition.service';
+import { generateMcpUserSummary } from '../services/mcp-user-summary.service';
+import type { McpUserSummary } from '../mcp/userSummary';
 import {
   getLatestWorkoutSessionInsight,
   getWorkoutHistorySummary,
@@ -18,6 +20,7 @@ import {
 
 interface AssistantMessageBody {
   message: string;
+  conversationId?: string;
 }
 
 type AssistantRoute =
@@ -774,13 +777,20 @@ function jsonStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
-async function buildMealPlan(prompt: string): Promise<AssistantMealPlan> {
+async function buildMealPlan(prompt: string, userId?: string): Promise<AssistantMealPlan> {
   const fallback = buildFallbackMealPlan(prompt);
   const normalized = prompt.toLowerCase();
   const mealType = mealTypeFromPrompt(prompt);
   const prisma = getPrismaClient();
 
   try {
+    const user = userId
+      ? await prisma.user.findUnique({
+          where: { id: userId },
+          select: { dietaryPreferences: true, personalizedRecommendations: true }
+        })
+      : null;
+    const dietaryPreferences = user?.personalizedRecommendations ? user.dietaryPreferences.map((item) => item.toLowerCase()) : [];
     const templates = await prisma.mealTemplate.findMany({
       where: {
         isActive: true,
@@ -810,6 +820,9 @@ async function buildMealPlan(prompt: string): Promise<AssistantMealPlan> {
         if (/\b(vegan)\b/.test(normalized) && template.dietTags.includes('vegan')) score += 5;
         if (/\b(gluten[-\s]?free)\b/.test(normalized) && template.dietTags.includes('gluten-free')) score += 4;
         if (/\b(quick|fast|easy)\b/.test(normalized) && template.prepTimeMin <= 15) score += 3;
+        for (const preference of dietaryPreferences) {
+          if (template.dietTags.some((tag) => tag.toLowerCase() === preference)) score += 5;
+        }
 
         return { template, score };
       })
@@ -926,7 +939,192 @@ async function getNutritionSummaryToday(userId: string): Promise<AssistantNutrit
   };
 }
 
+async function buildAssistantContext(userId: string): Promise<McpUserSummary | undefined> {
+  const prisma = getPrismaClient();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      onboardingCompleted: true,
+      primaryGoal: true,
+      experienceLevel: true,
+      dietaryPreferences: true,
+      timeAvailability: true,
+      personalizedRecommendations: true
+    }
+  });
+  if (!user) return undefined;
+  const usePersonalization = user.personalizedRecommendations;
+  if (!usePersonalization) {
+    return generateMcpUserSummary({
+      profile: {
+        userId: user.id,
+        onboardingCompleted: user.onboardingCompleted,
+        primaryGoal: null,
+        experienceLevel: null,
+        dietaryPreferences: [],
+        timeAvailability: null
+      }
+    });
+  }
+
+  const [participation, community, purchaseStats, latestPurchase, recentPurchases] = await Promise.all([
+    prisma.challengeParticipation.findFirst({
+      where: { userId, status: 'JOINED', challenge: { status: 'ACTIVE' } },
+      include: { checkIns: { orderBy: { checkInDate: 'desc' }, select: { checkInDate: true, participationStatus: true } } },
+      orderBy: { createdAt: 'desc' }
+    }),
+    Promise.all([
+      prisma.post.count({ where: { authorId: userId } }),
+      prisma.reaction.count({ where: { userId } }),
+      prisma.reaction.count({ where: { post: { authorId: userId } } }),
+      prisma.post.findFirst({ where: { authorId: userId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
+    ]),
+    prisma.purchase.aggregate({ where: { buyerId: userId }, _count: { _all: true }, _sum: { totalCents: true } }),
+    prisma.purchase.findFirst({ where: { buyerId: userId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.purchase.findMany({ where: { buyerId: userId }, orderBy: { createdAt: 'desc' }, take: 10, select: { productId: true } })
+  ]);
+  const checkIns = participation?.checkIns ?? [];
+  const completed = checkIns.filter((item) => item.participationStatus === 'COMPLETED').length;
+  const partial = checkIns.filter((item) => item.participationStatus === 'PARTIAL').length;
+  const skipped = checkIns.filter((item) => item.participationStatus === 'SKIPPED').length;
+
+  return generateMcpUserSummary({
+    profile: {
+      userId: user.id,
+      onboardingCompleted: user.onboardingCompleted,
+      primaryGoal: usePersonalization ? user.primaryGoal : null,
+      experienceLevel: usePersonalization ? user.experienceLevel : null,
+      dietaryPreferences: usePersonalization ? user.dietaryPreferences : [],
+      timeAvailability: usePersonalization ? user.timeAvailability : null
+    },
+    challengeActivity: usePersonalization ? {
+      activeChallengeId: participation?.challengeId ?? null,
+      participationStatus: participation?.status ?? null,
+      totalCheckIns: checkIns.length,
+      completedCheckIns: completed,
+      partialCheckIns: partial,
+      skippedCheckIns: skipped,
+      lastCheckInAt: checkIns[0]?.checkInDate.toISOString() ?? null
+    } : undefined,
+    communityEngagement: usePersonalization ? {
+      postsCount: community[0],
+      reactionsGivenCount: community[1],
+      reactionsReceivedCount: community[2],
+      lastPostAt: community[3]?.createdAt.toISOString() ?? null
+    } : undefined,
+    purchaseHistory: usePersonalization ? {
+      totalPurchases: purchaseStats._count._all,
+      totalSpentCents: purchaseStats._sum.totalCents ?? 0,
+      lastPurchaseAt: latestPurchase?.createdAt.toISOString() ?? null,
+      topProductIds: recentPurchases.map((purchase) => purchase.productId)
+    } : undefined
+  });
+}
+
+async function saveAssistantConversation(options: {
+  userId: string;
+  conversationId?: string;
+  prompt: string;
+  response: string;
+}): Promise<string> {
+  const prisma = getPrismaClient();
+  if (options.conversationId) {
+    const conversation = await prisma.assistantConversation.findFirst({
+      where: { id: options.conversationId, userId: options.userId },
+      select: { id: true }
+    });
+    if (!conversation) throw new Error('Conversation not found.');
+
+    const userMessageAt = new Date();
+    const assistantMessageAt = new Date(userMessageAt.getTime() + 1);
+    await prisma.$transaction([
+      prisma.assistantMessage.create({
+        data: { conversationId: conversation.id, role: 'USER', content: options.prompt, createdAt: userMessageAt }
+      }),
+      prisma.assistantMessage.create({
+        data: { conversationId: conversation.id, role: 'ASSISTANT', content: options.response, createdAt: assistantMessageAt }
+      }),
+      prisma.assistantConversation.update({
+        where: { id: conversation.id },
+        data: { updatedAt: new Date() }
+      })
+    ]);
+    return conversation.id;
+  }
+
+  const userMessageAt = new Date();
+  const assistantMessageAt = new Date(userMessageAt.getTime() + 1);
+  const conversation = await prisma.assistantConversation.create({
+    data: {
+      userId: options.userId,
+      title: options.prompt.slice(0, 100),
+      messages: {
+        create: [
+          { role: 'USER', content: options.prompt, createdAt: userMessageAt },
+          { role: 'ASSISTANT', content: options.response, createdAt: assistantMessageAt }
+        ]
+      }
+    },
+    select: { id: true }
+  });
+  return conversation.id;
+}
+
 export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
+  fastify.get('/assistant/history', { preHandler: authenticateRequest }, async (request, reply) => {
+    if (!request.userId) return reply.status(401).send({ error: 'Unauthorized' });
+
+    const conversation = await getPrismaClient().assistantConversation.findFirst({
+      where: { userId: request.userId },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        messages: {
+          orderBy: { createdAt: 'desc' },
+          take: 30,
+          select: { id: true, role: true, content: true, createdAt: true }
+        }
+      }
+    });
+
+    return reply.send({
+      conversation: conversation ? { ...conversation, messages: conversation.messages.reverse() } : null
+    });
+  });
+
+  fastify.get('/assistant/conversations', { preHandler: authenticateRequest }, async (request, reply) => {
+    if (!request.userId) return reply.status(401).send({ error: 'Unauthorized' });
+
+    const conversations = await getPrismaClient().assistantConversation.findMany({
+      where: { userId: request.userId },
+      orderBy: { updatedAt: 'desc' },
+      take: 5,
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        messages: {
+          orderBy: { createdAt: 'desc' },
+          take: 2,
+          select: { role: true, content: true }
+        }
+      }
+    });
+
+    return reply.send({
+      conversations: conversations.map((conversation) => ({
+        id: conversation.id,
+        title: conversation.title,
+        updatedAt: conversation.updatedAt,
+        preview: conversation.messages.find((message) => message.role === 'ASSISTANT')?.content
+          ?? conversation.messages[0]?.content
+          ?? ''
+      }))
+    });
+  });
+
   fastify.post<{ Body: AssistantMessageBody }>(
     '/assistant/message',
     { preHandler: optionalAuthenticateRequest },
@@ -937,8 +1135,28 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
     }
 
     try {
+      const respond = async (payload: Record<string, unknown>) => {
+        if (!request.userId) return reply.status(200).send(payload);
+        try {
+          const conversationId = await saveAssistantConversation({
+            userId: request.userId,
+            conversationId: request.body.conversationId,
+            prompt: message,
+            response: String(payload.reply ?? '')
+          });
+          return reply.status(200).send({ ...payload, conversationId });
+        } catch (error) {
+          request.log.error({ err: error }, 'Failed to persist assistant conversation');
+          return reply.status(200).send({
+            ...payload,
+            persistenceWarning: 'This response could not be saved to conversation history.'
+          });
+        }
+      };
+
       const route = pickAssistantRoute(message);
       const intent = detectAssistantIntent(message);
+      const assistantContext = request.userId ? await buildAssistantContext(request.userId) : undefined;
 
       if (route.type === 'WORKOUT') {
         const run = await steadyAiInternalRuntime.runAgent<
@@ -994,7 +1212,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
-        return reply.status(200).send({
+        return respond({
           reply: responseText,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
           routedTo: 'WORKOUT_COACH',
@@ -1033,7 +1251,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           route,
           intent
         });
-        return reply.status(200).send({
+        return respond({
           reply: lesson.lesson,
           disclaimer: lesson.disclaimer,
           routedTo: 'EDUCATOR',
@@ -1087,7 +1305,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
             intent
           });
 
-          return reply.status(200).send({
+          return respond({
             reply: responseText,
             disclaimer: 'SteadyAI nutrition estimates are educational and approximate, not medical advice.',
             routedTo: 'NUTRITION_LOG',
@@ -1111,7 +1329,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
               intent,
               agentType: route.agentType
             });
-            return await buildMealPlan(message);
+            return await buildMealPlan(message, request.userId);
           }
         });
 
@@ -1128,7 +1346,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
-        return reply.status(200).send({
+        return respond({
           reply: responseText,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
           routedTo: route.agentType,
@@ -1153,7 +1371,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
             intent,
             agentType: route.agentType
           });
-          return generateAgentChatReply(route.agentType, message);
+          return generateAgentChatReply(route.agentType, message, assistantContext);
         }
       });
       const result = run.output;
@@ -1164,7 +1382,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
         intent
       });
 
-      return reply.status(200).send({
+      return respond({
         reply: result.text,
         disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
         routedTo: route.agentType,

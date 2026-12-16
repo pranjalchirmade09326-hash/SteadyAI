@@ -1,6 +1,15 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
+const StoreCategory = {
+  NUTRITION: 'NUTRITION',
+  HYDRATION: 'HYDRATION',
+  FITNESS_EQUIPMENT: 'FITNESS_EQUIPMENT',
+  WELLNESS_ESSENTIALS: 'WELLNESS_ESSENTIALS',
+  HEALTHY_LIFESTYLE: 'HEALTHY_LIFESTYLE',
+  RECOVERY_SELF_CARE: 'RECOVERY_SELF_CARE'
+} as const;
+type StoreCategory = typeof StoreCategory[keyof typeof StoreCategory];
 
 const STORE_OWNER = {
   email: 'store-owner@steadyai.local',
@@ -14,6 +23,10 @@ const STARTER_CATALOG: Array<{
   description: string;
   priceCents: number;
   currency: string;
+  category?: StoreCategory;
+  imageUrl?: string;
+  benefits?: string[];
+  materials?: string;
 }> = [
   {
     id: 'a6f31a95-0460-4627-98e0-8e6f20b2f001',
@@ -154,49 +167,149 @@ const STARTER_CATALOG: Array<{
     description: 'Combined planning templates for workouts, meals, check-ins, and reflection in one flow.',
     priceCents: 3200,
     currency: 'USD'
+  },
+  {
+    id: 'a6f31a95-0460-4627-98e0-8e6f20b2f015',
+    name: 'Everyday Insulated Bottle',
+    description: 'A reusable stainless-steel bottle to make hydration easy at home, work, or on the move.',
+    priceCents: 2800,
+    currency: 'USD',
+    category: StoreCategory.HYDRATION,
+    imageUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=960&q=85',
+    benefits: ['Insulated for daily use', 'Reusable and easy to carry', 'Supports a hydration routine'],
+    materials: 'Stainless steel; BPA-free lid'
+  },
+  {
+    id: 'a6f31a95-0460-4627-98e0-8e6f20b2f016',
+    name: 'Natural Cork Yoga Mat',
+    description: 'A supportive, easy-to-clean mat for stretching, yoga, and mindful movement at home.',
+    priceCents: 5800,
+    currency: 'USD',
+    category: StoreCategory.FITNESS_EQUIPMENT,
+    imageUrl: 'https://images.unsplash.com/photo-1592432678016-e910b452f9a2?auto=format&fit=crop&w=960&q=85',
+    benefits: ['Cushioned support for movement', 'Suitable for home practice', 'Made for everyday sessions'],
+    materials: 'Natural cork surface; non-slip backing'
+  },
+  {
+    id: 'a6f31a95-0460-4627-98e0-8e6f20b2f017',
+    name: 'Recovery Foam Roller',
+    description: 'A textured roller for a simple self-massage routine before or after a workout.',
+    priceCents: 3400,
+    currency: 'USD',
+    category: StoreCategory.RECOVERY_SELF_CARE,
+    imageUrl: 'https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?auto=format&fit=crop&w=960&q=85',
+    benefits: ['Compact recovery tool', 'Textured surface for self-massage', 'Easy to use at home'],
+    materials: 'High-density EVA foam'
+  },
+  {
+    id: 'a6f31a95-0460-4627-98e0-8e6f20b2f018',
+    name: 'Glass Meal Prep Set',
+    description: 'Reusable glass containers to make balanced meals and weekday planning more convenient.',
+    priceCents: 4200,
+    currency: 'USD',
+    category: StoreCategory.NUTRITION,
+    imageUrl: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=960&q=85',
+    benefits: ['Supports practical meal prep', 'Reusable containers for weekly planning', 'Easy to portion and pack'],
+    materials: 'Borosilicate glass; BPA-free lids'
+  },
+  {
+    id: 'a6f31a95-0460-4627-98e0-8e6f20b2f019',
+    name: 'Calm Evening Journal',
+    description: 'A guided paper journal with gentle prompts for winding down and reflecting on the day.',
+    priceCents: 2400,
+    currency: 'USD',
+    category: StoreCategory.WELLNESS_ESSENTIALS,
+    imageUrl: 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=960&q=85',
+    benefits: ['Encourages a short reflection practice', 'Undated pages for flexible use', 'Gentle prompts for evening routines'],
+    materials: 'Recycled paper; linen-style cover'
   }
 ];
 
 async function main(): Promise<void> {
-  const owner = await prisma.user.upsert({
-    where: { email: STORE_OWNER.email },
-    update: {
-      username: STORE_OWNER.username,
-      displayName: STORE_OWNER.displayName
-    },
-    create: {
+  let owner = await prisma.user.findUnique({ where: { email: STORE_OWNER.email }, select: { id: true } });
+  if (!owner) {
+    owner = await prisma.user.create({
+      data: {
       email: STORE_OWNER.email,
       username: STORE_OWNER.username,
       displayName: STORE_OWNER.displayName,
       onboardingCompleted: true
-    },
-    select: { id: true }
-  });
-
-  for (const product of STARTER_CATALOG) {
-    await prisma.product.upsert({
-      where: { id: product.id },
-      update: {
-        creatorId: owner.id,
-        name: product.name,
-        description: product.description,
-        priceCents: product.priceCents,
-        currency: product.currency,
-        isActive: true
       },
-      create: {
+      select: { id: true }
+    });
+  }
+
+  let created = 0;
+  for (const [index, product] of STARTER_CATALOG.entries()) {
+    const category = product.category ?? inferCategory(product.name);
+    const imageUrl = product.imageUrl ?? imageFor(category);
+    const benefits = product.benefits ?? ['Practical wellness support', 'Designed for everyday routines', 'Flexible to fit your lifestyle'];
+    const existing = await prisma.product.findUnique({ where: { id: product.id } });
+    if (existing) {
+      if (existing.creatorId === owner.id) {
+        await prisma.product.update({
+          where: { id: existing.id },
+          data: {
+            category: existing.imageUrl ? existing.category : category,
+            imageUrl: existing.imageUrl ?? imageUrl,
+            imageGallery: existing.imageGallery.length ? existing.imageGallery : [imageUrl],
+            rating: existing.reviewCount > 0 ? existing.rating : 4.6 + (index % 4) * 0.1,
+            reviewCount: existing.reviewCount || 36 + index * 17,
+            benefits: existing.benefits.length ? existing.benefits : benefits,
+            materials: existing.materials ?? product.materials ?? (category === StoreCategory.FITNESS_EQUIPMENT ? 'Durable materials for regular home use' : 'Digital wellness resource'),
+            isFeatured: existing.isFeatured || index < 3,
+            isNewArrival: existing.isNewArrival || index >= 14
+          }
+        });
+      }
+      continue;
+    }
+    await prisma.product.create({
+      data: {
         id: product.id,
         creatorId: owner.id,
         name: product.name,
         description: product.description,
         priceCents: product.priceCents,
         currency: product.currency,
+        category,
+        imageUrl,
+        imageGallery: [imageUrl],
+        rating: 4.6 + (index % 4) * 0.1,
+        reviewCount: 36 + index * 17,
+        benefits,
+        materials: product.materials ?? (category === StoreCategory.FITNESS_EQUIPMENT ? 'Durable materials for regular home use' : 'Digital wellness resource'),
+        isFeatured: index < 3,
+        isNewArrival: index >= 14,
         isActive: true
       }
     });
+    created += 1;
   }
 
-  console.log(`Seeded ${STARTER_CATALOG.length} store products.`);
+  console.log(`Added ${created} sample store products; existing products were preserved.`);
+}
+
+function inferCategory(name: string): StoreCategory {
+  const value = name.toLowerCase();
+  if (value.includes('bottle') || value.includes('water')) return StoreCategory.HYDRATION;
+  if (value.includes('meal') || value.includes('nutrition') || value.includes('grocery') || value.includes('recipe')) return StoreCategory.NUTRITION;
+  if (value.includes('strength') || value.includes('workout') || value.includes('training')) return StoreCategory.FITNESS_EQUIPMENT;
+  if (value.includes('recovery') || value.includes('mobility')) return StoreCategory.RECOVERY_SELF_CARE;
+  if (value.includes('journal') || value.includes('reflection') || value.includes('calm')) return StoreCategory.WELLNESS_ESSENTIALS;
+  return StoreCategory.HEALTHY_LIFESTYLE;
+}
+
+function imageFor(category: StoreCategory): string {
+  const images: Record<StoreCategory, string> = {
+    NUTRITION: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=960&q=85',
+    HYDRATION: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=960&q=85',
+    FITNESS_EQUIPMENT: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=960&q=85',
+    WELLNESS_ESSENTIALS: 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=960&q=85',
+    HEALTHY_LIFESTYLE: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=960&q=85',
+    RECOVERY_SELF_CARE: 'https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?auto=format&fit=crop&w=960&q=85'
+  };
+  return images[category];
 }
 
 void main()

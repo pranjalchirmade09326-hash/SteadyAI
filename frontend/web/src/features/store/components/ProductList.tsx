@@ -7,11 +7,13 @@ interface ProductListProps {
   items: StoreProduct[];
   savedIds: string[];
   compareIds: string[];
+  addingProductId: string | null;
   onToggleSaved: (productId: string) => void;
   onToggleCompare: (productId: string) => void;
+  onAddToCart: (productId: string) => void;
 }
 
-export function ProductList({ items, savedIds, compareIds, onToggleSaved, onToggleCompare }: ProductListProps) {
+export function ProductList({ items, savedIds, compareIds, addingProductId, onToggleSaved, onToggleCompare, onAddToCart }: ProductListProps) {
   return (
     <>
       <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -21,8 +23,10 @@ export function ProductList({ items, savedIds, compareIds, onToggleSaved, onTogg
             product={product}
             isSaved={savedIds.includes(product.id)}
             inCompare={compareIds.includes(product.id)}
+            isAdding={addingProductId === product.id}
             onToggleSaved={onToggleSaved}
             onToggleCompare={onToggleCompare}
+            onAddToCart={onAddToCart}
           />
         ))}
       </section>

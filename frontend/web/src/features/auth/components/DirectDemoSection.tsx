@@ -37,10 +37,10 @@ const DEMO_OPTIONS: DemoRoleOption[] = [
   },
   {
     role: UserRole.COACH,
-    label: 'Doctor / Coach Demo',
-    badge: 'Doctor & Coach Command',
+    label: 'Coach Demo',
+    badge: 'Coach Workspace',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    description: 'Manage 38 assigned clients, review pending check-ins, medical & dietary progress.',
+    description: 'Manage sample clients, review check-ins, and follow nutrition and wellness progress.',
     path: '/coach',
     icon: ({ className }) => (
       <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -95,7 +95,7 @@ export function DirectDemoSection({ className = '', variant = 'dark' }: DirectDe
           <span
             className={`text-[11px] font-bold uppercase tracking-[0.2em] px-2.5 py-1 rounded-full border ${
               isDark
-                ? 'bg-[#f3c99f]/15 text-[#f3c99f] border-[#f3c99f]/30'
+                ? 'bg-[#f3c99f]/[0.15] text-[#f3c99f] border-[#f3c99f]/30'
                 : 'bg-[#8a4b22]/10 text-[#8a4b22] border-[#8a4b22]/20'
             }`}
           >

@@ -15,6 +15,11 @@ enum ChallengeStatus {
   ARCHIVED
 }
 
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
 enum ParticipationStatus {
   JOINED
   COMPLETED
@@ -44,6 +49,14 @@ enum PurchaseStatus {
   PAID
   FAILED
   REFUNDED
+}
+
+enum StoreOrderStatus {
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
 }
 
 enum CoachFeedbackStatus {
@@ -174,42 +187,60 @@ enum AgentEventType {
 }
 
 model User {
-  id                  String                   @id @default(uuid()) @db.Uuid
-  email               String                   @unique
-  username            String                   @unique
-  displayName         String?
-  primaryGoal         String?
-  experienceLevel     String?
-  dietaryPreferences  String[]                 @default([])
-  timeAvailability    String?
-  onboardingCompleted Boolean                  @default(false)
-  createdAt           DateTime                 @default(now())
-  updatedAt           DateTime                 @updatedAt
-  ownedGroups         CommunityGroup[]
-  challenges          Challenge[]              @relation("ChallengeCreator")
-  participations      ChallengeParticipation[]
-  posts               Post[]
-  reactions           Reaction[]
-  products            Product[]
-  purchases           Purchase[]
-  coachFeedbackRequests CoachFeedbackRequest[]
-  notificationSettings UserNotificationSettings?
-  notificationDispatchLogs NotificationDispatchLog[]
-  healthConnections   UserHealthConnection[]
-  healthRecords       HealthRecord[]
-  nutritionEntries    NutritionEntry[]
-  workspaceMemberships WorkspaceMember[]
-  ownedWorkspaces      Workspace[]
-  agentRuns            AgentRun[]
-  nutritionGoal        UserNutritionGoal?
-  waterIntakeLogs      WaterIntakeLog[]
-  apiKeys              UserApiKeys?
-  nutritionDailySummaries NutritionDailySummary[]
+  id                          String                       @id @default(uuid()) @db.Uuid
+  email                       String                       @unique
+  username                    String                       @unique
+  displayName                 String?
+  avatarUrl                   String?
+  age                         Int?
+  primaryGoal                 String?
+  experienceLevel             String?
+  activityLevel               String?
+  wellnessInterests           String[]                     @default([])
+  dietaryPreferences          String[]                     @default([])
+  shareHealthData             Boolean                      @default(false)
+  personalizedRecommendations Boolean                      @default(true)
+  deactivatedAt               DateTime?
+  timeAvailability            String?
+  onboardingCompleted         Boolean                      @default(false)
+  createdAt                   DateTime                     @default(now())
+  updatedAt                   DateTime                     @updatedAt
+  ownedGroups                 CommunityGroup[]
+  challenges                  Challenge[]                  @relation("ChallengeCreator")
+  participations              ChallengeParticipation[]
+  posts                       Post[]
+  reactions                   Reaction[]
+  products                    Product[]
+  purchases                   Purchase[]
+  cartItems                   StoreCartItem[]
+  assistantConversations      AssistantConversation[]
+  coachFeedbackRequests       CoachFeedbackRequest[]
+  notificationSettings        UserNotificationSettings?
+  notificationDispatchLogs    NotificationDispatchLog[]
+  dailyWellnessCheckIns       DailyWellnessCheckIn[]
+  healthConnections           UserHealthConnection[]
+  healthRecords               HealthRecord[]
+  nutritionEntries            NutritionEntry[]
+  workspaceMemberships        WorkspaceMember[]
+  ownedWorkspaces             Workspace[]
+  agentRuns                   AgentRun[]
+  nutritionGoal               UserNutritionGoal?
+  waterIntakeLogs             WaterIntakeLog[]
+  apiKeys                     UserApiKeys?
+  nutritionDailySummaries     NutritionDailySummary[]
   nutritionHealthCorrelations NutritionHealthCorrelation[]
-  coachAssignments    CoachAssignment[]        @relation("CoachAssignments")
-  memberAssignments   CoachAssignment[]        @relation("MemberAssignments")
-  passwordHash        String?
-  role                UserRole                 @default(MEMBER)
+  coachAssignments            CoachAssignment[]            @relation("CoachAssignments")
+  memberAssignments           CoachAssignment[]            @relation("MemberAssignments")
+  passwordHash                String?
+  role                        UserRole                     @default(MEMBER)
+  appearanceSettings          Json?
+  bio                         String?
+  fitnessGoals                String[]                     @default([])
+  nutritionPreferences        String[]                     @default([])
+  privacySettings             Json?
+  securitySettings            Json?
+  storeOrders                 StoreOrder[]
+  wishlistItems               WishlistItem[]
 }
 
 model Workspace {
@@ -256,8 +287,8 @@ model CoachAssignment {
 }
 
 model ExerciseMedia {
-  id             String   @id @default(uuid()) @db.Uuid
-  normalizedName String   @unique
+  id             String            @id @default(uuid()) @db.Uuid
+  normalizedName String            @unique
   displayName    String
   thumbnailLabel String?
   mediaUrl       String?
@@ -265,8 +296,8 @@ model ExerciseMedia {
   gifUrl         String?
   videoUrl       String?
   demoUrl        String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 }
 
 model CommunityGroup {
@@ -282,22 +313,30 @@ model CommunityGroup {
 }
 
 model Challenge {
-  id             String                   @id @default(uuid()) @db.Uuid
-  groupId        String                   @db.Uuid
-  creatorId      String                   @db.Uuid
-  title          String
-  description    String?
+  id                   String                   @id @default(uuid()) @db.Uuid
+  groupId              String                   @db.Uuid
+  creatorId            String                   @db.Uuid
+  title                String
+  description          String?
   dailyTaskDescription String?
-  startsAt       DateTime?
-  endsAt         DateTime?
-  status         ChallengeStatus          @default(DRAFT)
-  createdAt      DateTime                 @default(now())
-  updatedAt      DateTime                 @updatedAt
-  group          CommunityGroup           @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  creator        User                     @relation("ChallengeCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  participations ChallengeParticipation[]
-  checkIns       ChallengeCheckIn[]
-  posts          Post[]
+  category             String                   @default("Daily Consistency")
+  difficulty           String                   @default("Beginner")
+  durationDays         Int                      @default(30)
+  reward               String?
+  imageUrl             String?
+  dailyTasks           Json?
+  rewardBadge          String?
+  rewardPoints         Int                      @default(150)
+  startsAt             DateTime?
+  endsAt               DateTime?
+  status               ChallengeStatus          @default(DRAFT)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  group                CommunityGroup           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator              User                     @relation("ChallengeCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  participations       ChallengeParticipation[]
+  checkIns             ChallengeCheckIn[]
+  posts                Post[]
 }
 
 model ChallengeParticipation {
@@ -323,6 +362,8 @@ model ChallengeCheckIn {
   participationStatus DailyParticipationStatus
   createdAt           DateTime                 @default(now())
   updatedAt           DateTime                 @updatedAt
+  completedTaskIds    String[]                 @default([])
+  note                String?
   challenge           Challenge                @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   participation       ChallengeParticipation   @relation(fields: [participationId], references: [id], onDelete: Cascade)
 
@@ -330,22 +371,49 @@ model ChallengeCheckIn {
   @@index([challengeId, checkInDate])
 }
 
+model DailyWellnessCheckIn {
+  id               String                   @id @default(uuid()) @db.Uuid
+  userId           String                   @db.Uuid
+  checkInDate      DateTime                 @db.Date
+  entryDate        DateTime                 @db.Date
+  mood             String
+  habits           Json                     @default("{}")
+  waterIntakeMl    Int                      @default(0)
+  physicalActivity Boolean                  @default(false)
+  healthyEating    Boolean                  @default(false)
+  sleepQuality     Boolean                  @default(false)
+  mindfulness      Boolean                  @default(false)
+  consistency      DailyParticipationStatus
+  reflection       String?                  @db.VarChar(500)
+  reflectionPrompt String?
+  reflectionText   String?
+  encouragement    String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entryDate])
+  @@unique([userId, checkInDate])
+  @@index([userId, entryDate])
+  @@index([userId, checkInDate])
+}
+
 model Post {
-  id          String         @id @default(uuid()) @db.Uuid
-  authorId    String         @db.Uuid
-  groupId     String         @db.Uuid
-  challengeId String?        @db.Uuid
-  parentPostId String?       @db.Uuid
-  type        PostType
-  content     String
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  group       CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  challenge   Challenge?     @relation(fields: [challengeId], references: [id], onDelete: SetNull)
-  parentPost  Post?          @relation("PostReplies", fields: [parentPostId], references: [id], onDelete: SetNull)
-  replies     Post[]         @relation("PostReplies")
-  reactions   Reaction[]
+  id           String         @id @default(uuid()) @db.Uuid
+  authorId     String         @db.Uuid
+  groupId      String         @db.Uuid
+  challengeId  String?        @db.Uuid
+  parentPostId String?        @db.Uuid
+  type         PostType
+  content      String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  author       User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  group        CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  challenge    Challenge?     @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  parentPost   Post?          @relation("PostReplies", fields: [parentPostId], references: [id], onDelete: SetNull)
+  replies      Post[]         @relation("PostReplies")
+  reactions    Reaction[]
 
   @@index([parentPostId])
 }
@@ -364,33 +432,155 @@ model Reaction {
 }
 
 model Product {
-  id          String     @id @default(uuid()) @db.Uuid
-  creatorId   String     @db.Uuid
-  name        String
-  description String?
-  priceCents  Int
-  currency    String     @default("USD")
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  creator     User       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  purchases   Purchase[]
-  coachFeedbackRequests CoachFeedbackRequest[]
+  id                     String                 @id @default(uuid()) @db.Uuid
+  creatorId              String                 @db.Uuid
+  name                   String
+  description            String?
+  priceCents             Int
+  currency               String                 @default("USD")
+  category               String                 @default("Wellness Essentials")
+  galleryUrls            String[]               @default([])
+  imageUrl               String?
+  imageGallery           String[]               @default([])
+  rating                 Float                  @default(4.8)
+  reviewCount            Int                    @default(0)
+  benefits               String[]               @default([])
+  materials              String?
+  ingredientsOrMaterials String?
+  shortDescription       String?
+  stockCount             Int                    @default(50)
+  isFeatured             Boolean                @default(false)
+  isNewArrival           Boolean                @default(false)
+  isPopular              Boolean                @default(false)
+  isRecommended          Boolean                @default(false)
+  isActive               Boolean                @default(true)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  creator                User                   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  purchases              Purchase[]
+  cartItems              StoreCartItem[]
+  storeOrderItems        StoreOrderItem[]
+  wishlistItems          WishlistItem[]
+  coachFeedbackRequests  CoachFeedbackRequest[]
+}
+
+model StoreCartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@map("CartItem")
+}
+
+model AssistantConversation {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @db.Uuid
+  title     String             @default("New wellness chat")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  AssistantMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AssistantMessage {
+  id             String                @id @default(uuid()) @db.Uuid
+  conversationId String                @db.Uuid
+  role           AssistantMessageRole
+  content        String                @db.Text
+  routedTo       String?
+  intent         String?
+  metadata       Json?
+  createdAt      DateTime              @default(now())
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }
 
 model Purchase {
-  id          String         @id @default(uuid()) @db.Uuid
-  buyerId     String         @db.Uuid
-  productId   String         @db.Uuid
-  quantity    Int            @default(1)
-  totalCents  Int
-  status      PurchaseStatus @default(PENDING)
-  purchasedAt DateTime       @default(now())
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  buyer       User           @relation(fields: [buyerId], references: [id], onDelete: Cascade)
-  product     Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  id                    String                 @id @default(uuid()) @db.Uuid
+  orderId               String                 @db.Uuid
+  buyerId               String                 @db.Uuid
+  productId             String                 @db.Uuid
+  quantity              Int                    @default(1)
+  totalCents            Int
+  status                PurchaseStatus         @default(PENDING)
+  customerName          String?
+  customerEmail         String?
+  deliveryAddress       String?
+  deliveryCity          String?
+  deliveryPostalCode    String?
+  deliveryCountry       String?
+  purchasedAt           DateTime               @default(now())
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  buyer                 User                   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  product               Product                @relation(fields: [productId], references: [id], onDelete: Restrict)
   coachFeedbackRequests CoachFeedbackRequest[]
+
+  @@index([buyerId, orderId])
+}
+
+model StoreOrder {
+  id                 String           @id @db.Uuid
+  userId             String           @db.Uuid
+  orderNumber        String           @unique
+  status             StoreOrderStatus @default(CONFIRMED)
+  subtotalCents      Int
+  shippingCents      Int              @default(0)
+  totalCents         Int
+  currency           String           @default("USD")
+  customerName       String
+  customerEmail      String
+  customerPhone      String?
+  shippingAddress    String
+  city               String
+  state              String
+  postalCode         String
+  country            String           @default("United States")
+  paymentMethodLabel String           @default("Demo Checkout (No Charge)")
+  isDemoOrder        Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items              StoreOrderItem[]
+
+  @@index([userId, createdAt])
+}
+
+model StoreOrderItem {
+  id              String     @id @db.Uuid
+  orderId         String     @db.Uuid
+  productId       String     @db.Uuid
+  productName     String
+  productImageUrl String?
+  unitPriceCents  Int
+  quantity        Int
+  totalCents      Int
+  order           StoreOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product    @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model WishlistItem {
+  id        String   @id @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
 }
 
 model CoachFeedbackRequest {
@@ -415,37 +605,41 @@ model CoachFeedbackRequest {
 }
 
 model UserNotificationSettings {
-  id                           String   @id @default(uuid()) @db.Uuid
-  userId                       String   @unique @db.Uuid
-  dailyCheckInReminder         Boolean  @default(false)
-  weeklyReflection             Boolean  @default(false)
-  communityReplies             Boolean  @default(false)
-  timezone                     String   @default("UTC")
-  dailyReminderHourLocal       Int      @default(9)
-  weeklyReflectionDayLocal     Int      @default(1)
-  weeklyReflectionHourLocal    Int      @default(18)
-  communityReplyCooldownMinutes Int     @default(30)
-  createdAt                    DateTime @default(now())
-  updatedAt                    DateTime @updatedAt
-  user                         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                            String   @id @default(uuid()) @db.Uuid
+  userId                        String   @unique @db.Uuid
+  dailyCheckInReminder          Boolean  @default(false)
+  weeklyReflection              Boolean  @default(false)
+  communityReplies              Boolean  @default(false)
+  emailNotifications            Boolean  @default(true)
+  pushNotifications             Boolean  @default(false)
+  challengeUpdates              Boolean  @default(true)
+  aiRecommendations             Boolean  @default(true)
+  timezone                      String   @default("UTC")
+  dailyReminderHourLocal        Int      @default(9)
+  weeklyReflectionDayLocal      Int      @default(1)
+  weeklyReflectionHourLocal     Int      @default(18)
+  communityReplyCooldownMinutes Int      @default(30)
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
+  user                          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([timezone])
 }
 
 model NotificationDispatchLog {
-  id             String                     @id @default(uuid()) @db.Uuid
-  userId         String                     @db.Uuid
-  type           NotificationType
-  status         NotificationDeliveryStatus @default(SENT)
-  channel        String                     @default("IN_APP")
-  scheduledAtUtc DateTime
-  dispatchedAtUtc DateTime                  @default(now())
-  dedupeKey      String?
-  payload        Json?
-  reason         String?
-  createdAt      DateTime                   @default(now())
-  updatedAt      DateTime                   @updatedAt
-  user           User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String                     @id @default(uuid()) @db.Uuid
+  userId          String                     @db.Uuid
+  type            NotificationType
+  status          NotificationDeliveryStatus @default(SENT)
+  channel         String                     @default("IN_APP")
+  scheduledAtUtc  DateTime
+  dispatchedAtUtc DateTime                   @default(now())
+  dedupeKey       String?
+  payload         Json?
+  reason          String?
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  user            User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([dedupeKey])
   @@index([userId, type, dispatchedAtUtc])
@@ -552,30 +746,30 @@ model NutritionImage {
 }
 
 model NutritionItem {
-  id             String         @id @default(uuid()) @db.Uuid
-  entryId        String         @db.Uuid
-  name           String
-  quantity       Decimal?       @db.Decimal(10, 2)
-  unit           String?
-  calories       Int
-  proteinG       Decimal?       @db.Decimal(8, 2)
-  carbsG         Decimal?       @db.Decimal(8, 2)
-  fatG           Decimal?       @db.Decimal(8, 2)
-  confidence     Decimal?       @db.Decimal(5, 4)
-  fiberG         Decimal?       @db.Decimal(8, 2)
-  sodiumMg       Decimal?       @db.Decimal(10, 2)
+  id            String         @id @default(uuid()) @db.Uuid
+  entryId       String         @db.Uuid
+  name          String
+  quantity      Decimal?       @db.Decimal(10, 2)
+  unit          String?
+  calories      Int
+  proteinG      Decimal?       @db.Decimal(8, 2)
+  carbsG        Decimal?       @db.Decimal(8, 2)
+  fatG          Decimal?       @db.Decimal(8, 2)
+  confidence    Decimal?       @db.Decimal(5, 4)
+  fiberG        Decimal?       @db.Decimal(8, 2)
+  sodiumMg      Decimal?       @db.Decimal(10, 2)
   // Extended micronutrients (PHIA-inspired rich nutrition data)
-  sugarG         Decimal?       @db.Decimal(8, 2)
-  saturatedFatG  Decimal?       @db.Decimal(8, 2)
-  cholesterolMg  Decimal?       @db.Decimal(10, 2)
-  potassiumMg    Decimal?       @db.Decimal(10, 2)
-  vitaminCMg     Decimal?       @db.Decimal(8, 2)
-  ironMg         Decimal?       @db.Decimal(8, 2)
-  calciumMg      Decimal?       @db.Decimal(10, 2)
-  glycemicIndex  Int?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  entry          NutritionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  sugarG        Decimal?       @db.Decimal(8, 2)
+  saturatedFatG Decimal?       @db.Decimal(8, 2)
+  cholesterolMg Decimal?       @db.Decimal(10, 2)
+  potassiumMg   Decimal?       @db.Decimal(10, 2)
+  vitaminCMg    Decimal?       @db.Decimal(8, 2)
+  ironMg        Decimal?       @db.Decimal(8, 2)
+  calciumMg     Decimal?       @db.Decimal(10, 2)
+  glycemicIndex Int?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  entry         NutritionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
   @@index([entryId])
 }
@@ -598,30 +792,30 @@ model NutritionAiAnalysis {
 }
 
 model MealTemplate {
-  id          String             @id @default(uuid()) @db.Uuid
-  slug        String             @unique
-  name        String
-  description String?
-  mealType    MealType
-  calories    Int
-  proteinG    Decimal?           @db.Decimal(8, 2)
-  carbsG      Decimal?           @db.Decimal(8, 2)
-  fatG        Decimal?           @db.Decimal(8, 2)
-  fiberG      Decimal?           @db.Decimal(8, 2)
-  prepTimeMin Int
-  servings    Int                @default(1)
-  goalTags    String[]
-  dietTags    String[]
-  cuisineTags String[]
-  ingredients Json
-  steps       Json
-  imageUrl    String?
+  id                 String             @id @default(uuid()) @db.Uuid
+  slug               String             @unique
+  name               String
+  description        String?
+  mealType           MealType
+  calories           Int
+  proteinG           Decimal?           @db.Decimal(8, 2)
+  carbsG             Decimal?           @db.Decimal(8, 2)
+  fatG               Decimal?           @db.Decimal(8, 2)
+  fiberG             Decimal?           @db.Decimal(8, 2)
+  prepTimeMin        Int
+  servings           Int                @default(1)
+  goalTags           String[]
+  dietTags           String[]
+  cuisineTags        String[]
+  ingredients        Json
+  steps              Json
+  imageUrl           String?
   youtubeSearchQuery String?
-  videoUrls   String[]           @default([])
-  source      MealTemplateSource @default(CURATED)
-  isActive    Boolean            @default(true)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  videoUrls          String[]           @default([])
+  source             MealTemplateSource @default(CURATED)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@index([mealType, isActive])
   @@index([calories])
@@ -630,44 +824,44 @@ model MealTemplate {
 }
 
 model UserNutritionGoal {
-  id                    String   @id @default(uuid()) @db.Uuid
-  userId                String   @unique @db.Uuid
-  dailyCalorieTarget    Int      @default(2000)
-  dailyProteinG         Decimal? @db.Decimal(8, 2)
-  dailyCarbsG           Decimal? @db.Decimal(8, 2)
-  dailyFatG             Decimal? @db.Decimal(8, 2)
-  dailyFiberG           Decimal? @db.Decimal(8, 2)
-  dailyWaterMl          Int      @default(2000)
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @db.Uuid
+  dailyCalorieTarget Int      @default(2000)
+  dailyProteinG      Decimal? @db.Decimal(8, 2)
+  dailyCarbsG        Decimal? @db.Decimal(8, 2)
+  dailyFatG          Decimal? @db.Decimal(8, 2)
+  dailyFiberG        Decimal? @db.Decimal(8, 2)
+  dailyWaterMl       Int      @default(2000)
   // Extended targets (PHIA-inspired comprehensive goals)
-  dailySugarG           Decimal? @db.Decimal(8, 2)
-  dailySodiumMg         Decimal? @db.Decimal(10, 2)
-  dailyCholesterolMg    Decimal? @db.Decimal(10, 2)
-  trackingMode          String   @default("basic") // "basic" | "detailed" | "advanced"
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailySugarG        Decimal? @db.Decimal(8, 2)
+  dailySodiumMg      Decimal? @db.Decimal(10, 2)
+  dailyCholesterolMg Decimal? @db.Decimal(10, 2)
+  trackingMode       String   @default("basic") // "basic" | "detailed" | "advanced"
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // PHIA-inspired: aggregated daily nutrition summary for quick dashboard access
 model NutritionDailySummary {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @db.Uuid
-  date          DateTime @db.Date
-  totalCalories Int      @default(0)
-  totalProteinG Decimal  @default(0) @db.Decimal(8, 2)
-  totalCarbsG   Decimal  @default(0) @db.Decimal(8, 2)
-  totalFatG     Decimal  @default(0) @db.Decimal(8, 2)
-  totalFiberG   Decimal? @db.Decimal(8, 2)
-  totalSodiumMg Decimal? @db.Decimal(10, 2)
-  totalSugarG   Decimal? @db.Decimal(8, 2)
-  waterMl       Int      @default(0)
-  entryCount    Int      @default(0)
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  date          DateTime  @db.Date
+  totalCalories Int       @default(0)
+  totalProteinG Decimal   @default(0) @db.Decimal(8, 2)
+  totalCarbsG   Decimal   @default(0) @db.Decimal(8, 2)
+  totalFatG     Decimal   @default(0) @db.Decimal(8, 2)
+  totalFiberG   Decimal?  @db.Decimal(8, 2)
+  totalSodiumMg Decimal?  @db.Decimal(10, 2)
+  totalSugarG   Decimal?  @db.Decimal(8, 2)
+  waterMl       Int       @default(0)
+  entryCount    Int       @default(0)
   calorieGoal   Int?
-  proteinGoalG  Decimal? @db.Decimal(8, 2)
+  proteinGoalG  Decimal?  @db.Decimal(8, 2)
   goalMetAt     DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
   @@index([userId, date])
@@ -675,43 +869,43 @@ model NutritionDailySummary {
 
 // PHIA-inspired: links nutrition data to health/activity records for correlation analysis
 model NutritionHealthCorrelation {
-  id               String   @id @default(uuid()) @db.Uuid
-  userId           String   @db.Uuid
-  nutritionDate    DateTime @db.Date
-  healthRecordId   String?  @db.Uuid
-  activityType     String?
-  caloriesBurned   Int?
-  netCalories      Int?
-  proteinAdequacy  Decimal? @db.Decimal(5, 2) // % of daily protein goal met
-  hydrationScore   Decimal? @db.Decimal(5, 2) // % of daily water goal met
-  notes            String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  nutritionDate   DateTime @db.Date
+  healthRecordId  String?  @db.Uuid
+  activityType    String?
+  caloriesBurned  Int?
+  netCalories     Int?
+  proteinAdequacy Decimal? @db.Decimal(5, 2) // % of daily protein goal met
+  hydrationScore  Decimal? @db.Decimal(5, 2) // % of daily water goal met
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, nutritionDate])
 }
 
 model WaterIntakeLog {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @db.Uuid
-  amountMl    Int
-  loggedAt    DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  amountMl  Int
+  loggedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, loggedAt])
 }
 
 model UserApiKeys {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @unique @db.Uuid
-  geminiApiKey  String?
-  groqApiKey    String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  geminiApiKey String?
+  groqApiKey   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model AgentDefinition {

@@ -50,7 +50,7 @@ export default function NutritionPage() {
 
   return (
     <div className="w-full min-h-screen px-4 pb-28 pt-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-      <header className="mb-5 rounded-[34px] border border-white/80 bg-[#fffaf5]/84 p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_70px_rgba(0,0,0,0.28)] sm:p-7">
+      <header className="mb-5 rounded-[34px] border border-white/80 bg-[#fffaf5]/[0.84] p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_70px_rgba(0,0,0,0.28)] sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.26em] text-[#8a4b22] dark:text-[#f3c99f]">Nutrition expert</p>
         <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -74,14 +74,14 @@ export default function NutritionPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[0.95fr_1.05fr] 2xl:grid-cols-[1fr_1.1fr]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[0.95fr_1.05fr] 2xl:grid-cols-[1fr_1.1fr]">
+        <div className="min-w-0 space-y-5">
           <div className="hidden md:block">
             <MealLogger onMealLogged={handleMealLogged} />
           </div>
           <DailySummary entries={entries} />
         </div>
-        <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
+        <section className="min-w-0 rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
           <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#8a4b22] dark:text-[#f3c99f]">Meal history</p>
