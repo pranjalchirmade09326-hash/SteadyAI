@@ -2,9 +2,9 @@
 
 Generated directly from `uv run python -m tools.diff_servers --include-error-text --json-out ...` against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after extending probes to Phase 6A routes (`POST /api/agents/respond`, `POST /api/educator`, `POST /api/mcp/user-summary`) with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
 
-- **Routes probed:** `59` | **Total probes:** `714` | **Total diff rows:** `518` | **Undocumented:** `0`
-- **Breakdown by kind:** `STATUS_DIFF`: `160`, `ERROR_TEXT_DIFF`: `151`, `SHAPE_TYPE_DIFF`: `93`, `VALUE_DIFF`: `77`, `SHAPE_KEY_DIFF`: `37`
-- **Non-determinism note (`DIVERGENCES #33`):** `POST /api/community/posts/{postId}/reactions` exhibits `0`–`16` `VALUE_DIFF` rows depending on PostgreSQL heap-scan ordering of Node's unsorted reaction rows (this run produced `0` rows; the earlier `audit.8` baseline produced `16` rows, and Phase 6A added exactly `9` rows across the 3 new routes: `1` on `/api/agents/respond`, `7` on `/api/educator`, and `1` on `/api/mcp/user-summary`).
+- **Routes probed:** `59` | **Total probes:** `714` | **Total diff rows:** `517` | **Undocumented:** `0`
+- **Breakdown by kind:** `STATUS_DIFF`: `160`, `ERROR_TEXT_DIFF`: `150`, `SHAPE_TYPE_DIFF`: `93`, `VALUE_DIFF`: `77`, `SHAPE_KEY_DIFF`: `37`
+- **Non-determinism note (`DIVERGENCES #33`):** `POST /api/community/posts/{postId}/reactions` exhibits `0`–`16` `VALUE_DIFF` rows depending on PostgreSQL heap-scan ordering of Node's unsorted reaction rows (this run produced `0` rows; the earlier `audit.8` baseline produced `16` rows, and Phase 6A added `8` rows after `6a.fix`: `1` on `/api/agents/respond` and `7` on `/api/educator`, with `0` rows on `/api/mcp/user-summary`).
 
 ## Classifier Rule Narrowing Summary
 
@@ -52,7 +52,7 @@ Generated directly from `uv run python -m tools.diff_servers --include-error-tex
 | `POST /mcp` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `invalid_json` |
 | `POST /mcp` | `401 -> 200` | `n/a` | `4` (`4`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:method:empty_str`, `field:method:str_10k`, `unknown_extra_field` (+1 more) |
 
-## ERROR_TEXT_DIFF (`151` rows across `23` groups)
+## ERROR_TEXT_DIFF (`150` rows across `22` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
@@ -67,7 +67,6 @@ Generated directly from `uv run python -m tools.diff_servers --include-error-tex
 | `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `400 -> 400` | `validation_wording_diff` | `5` (`5`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:type:array`, `field:type:empty_str`, `field:type:number_for_str` (+2 more) |
 | `POST /api/health/connect/summary` | `400 -> 400` | `node_prisma_stack_leak` | `6` (`6`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:deviceInstallId:array`, `field:deviceInstallId:number_for_str`, `field:deviceInstallId:object` (+3 more) |
 | `POST /api/health/connect/summary` | `400 -> 400` | `validation_wording_diff` | `16` (`16`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:activityMinutes:array`, `field:activityMinutes:null`, `field:activityMinutes:object` (+13 more) |
-| `POST /api/mcp/user-summary` | `400 -> 400` | `validation_wording_diff` | `1` (`1`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:profile:array` |
 | `POST /api/nutrition/61000000-0000-4000-8000-000000000001/images` | `400 -> 400` | `validation_wording_diff` | `2` (`2`) | `DIVERGENCES #24` | No (JSON `{}` harness probe on multipart route) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `missing_file_json_body`, `valid` |
 | `POST /api/nutrition/ingest` | `400 -> 400` | `node_js_typeerror_leak` | `6` (`6`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:items:num_for_list`, `field:items:object`, `field:items:str_for_list` (+3 more) |
 | `POST /api/nutrition/ingest` | `400 -> 400` | `validation_wording_diff` | `13` (`13`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:consumedAt:array`, `field:consumedAt:object`, `field:imageUrls:num_for_list` (+10 more) |
@@ -106,7 +105,7 @@ Generated directly from `uv run python -m tools.diff_servers --include-error-tex
 | `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `12` (`12`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+9 more) |
 | `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `11` (`11`) | `DIVERGENCES #31` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+8 more) |
 
-## SHAPE_KEY_DIFF (Envelope & RBAC Keys — Full 518-Row Accounting) (`37` rows across `5` groups)
+## SHAPE_KEY_DIFF (Envelope & RBAC Keys — Full 517-Row Accounting) (`37` rows across `5` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|

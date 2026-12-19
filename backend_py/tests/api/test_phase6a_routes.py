@@ -103,6 +103,14 @@ async def test_phase6a_routes_with_fake_llm_and_rate_limit(phase6a_db_env: None)
             assert r_edu.json()["provider"] == "llm"
             assert "Sleep consistently" in r_edu.json()["lesson"]
 
+            r_mcp_arr = await client.post(
+                "/api/mcp/user-summary",
+                json={"profile": []},
+                headers=headers,
+            )
+            assert r_mcp_arr.status_code == 400
+            assert r_mcp_arr.json() == {"error": "profile.userId is required"}
+
             # Rate limit: 21st call to /api/agents/respond hits 429
             last_status = 0
             last_body: Any = None

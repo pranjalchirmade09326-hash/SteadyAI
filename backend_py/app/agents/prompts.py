@@ -40,7 +40,7 @@ def build_meal_planning_prompt(user_summary: dict[str, Any]) -> str:
     profile = user_summary.get("profile")
     profile_dict = profile if isinstance(profile, dict) else {}
     raw_goal = profile_dict.get("primaryGoal")
-    goal = raw_goal if isinstance(raw_goal, str) and raw_goal else "balanced wellness"
+    goal = raw_goal if isinstance(raw_goal, str) else "balanced wellness"
     dietary_raw = profile_dict.get("dietaryPreferences")
     if isinstance(dietary_raw, list) and len(dietary_raw) > 0:
         dietary = f"Dietary constraints: {', '.join(str(x) for x in dietary_raw)}."

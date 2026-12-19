@@ -23,6 +23,9 @@ async def mcp_user_summary_route(
 ) -> McpUserSummaryResponse:
     """Build a sanitized, biometric-free MCP user summary payload."""
     profile = payload.profile
+    if isinstance(profile, list):
+        # Match Node src/routes/mcp.ts where JS `typeof [] === 'object'` falls through to the userId check.
+        raise AppError(400, "profile.userId is required")
     if not isinstance(profile, dict):
         raise AppError(400, "profile is required")
 

@@ -1654,7 +1654,6 @@ _VALIDATION_400_TEXT_ROUTES: dict[str, str] = {
     "POST /api/community/posts": "DIVERGENCES #24 (validation error envelope/wording)",
     f"POST /api/community/posts/{SEED_POST_ID}/reactions": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/health/connect/summary": "DIVERGENCES #24 (validation error envelope/wording)",
-    "POST /api/mcp/user-summary": "DIVERGENCES #24 (validation error envelope/wording)",
     f"POST /api/nutrition/{SEED_ENTRY_ID}/images": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/nutrition/ingest": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/onboarding": "DIVERGENCES #24 (validation error envelope/wording)",

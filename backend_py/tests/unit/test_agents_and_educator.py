@@ -90,6 +90,11 @@ def test_prompts_match_stored_snapshot() -> None:
     expected = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
     actual = _sample_prompts()
     assert actual == expected
+    # Nullish-coalescing parity with Node mealPlanning.prompt.ts (?? 'balanced wellness').
+    empty_goal_prompt = build_meal_planning_prompt({"profile": {"primaryGoal": "", "dietaryPreferences": []}})
+    assert "\nUser goal: .\n" in empty_goal_prompt
+    none_goal_prompt = build_meal_planning_prompt({"profile": {"primaryGoal": None, "dietaryPreferences": []}})
+    assert "\nUser goal: balanced wellness.\n" in none_goal_prompt
 
 
 @pytest.mark.asyncio
