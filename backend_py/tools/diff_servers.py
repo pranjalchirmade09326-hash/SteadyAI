@@ -64,6 +64,8 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "member2": "member_2",
     "member3": "member_3",
     "member4": "member_4",
+    "deactivated": "deactivated_1",
+    "deleted": "deleted_1",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -81,7 +83,18 @@ RATE_LIMITED_PATHS: frozenset[str] = frozenset(
 )
 
 FieldKind = Literal["str", "num", "bool", "list", "dict", "rpe"]
-RoleKind = Literal["public", "optional", "member", "member4", "coach", "coach2", "admin"]
+RoleKind = Literal[
+    "public",
+    "optional",
+    "member",
+    "member2",
+    "member4",
+    "coach",
+    "coach2",
+    "admin",
+    "deactivated",
+    "deleted",
+]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
 _ISO_OR_UUID_DYNAMIC_VALUES = frozenset({"token", "id", "createdAt", "updatedAt", "generatedAt"})
@@ -102,6 +115,7 @@ class ProbeCase:
     files: dict[str, tuple[str, bytes, str]] | None = None
     query: dict[str, str] | None = None
     mutating: bool = False
+    empty_products: bool = False
     date_sensitive_fields: frozenset[str] = frozenset()
     auth_header: str | None = None
 
@@ -720,7 +734,17 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ),
             ),
         ),
-        RouteProbeSpec("GET", "/api/auth/me", "/api/auth/me", "GET /api/auth/me", "member"),
+        RouteProbeSpec(
+            "GET",
+            "/api/auth/me",
+            "/api/auth/me",
+            "GET /api/auth/me",
+            "member",
+            extra_probes=(
+                ProbeCase("deactivated_user_bearer", "GET", "/api/auth/me", "deactivated"),
+                ProbeCase("deleted_user_bearer", "GET", "/api/auth/me", "deleted"),
+            ),
+        ),
         RouteProbeSpec(
             "POST",
             "/api/auth/google/callback",
@@ -784,6 +808,8 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             extra_probes=(
                 ProbeCase("authed", "GET", "/api/challenges", "member"),
                 ProbeCase("unauth", "GET", "/api/challenges", None),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/challenges", "deactivated"),
+                ProbeCase("deleted_user_bearer", "GET", "/api/challenges", "deleted"),
             ),
         ),
         RouteProbeSpec(
@@ -808,7 +834,7 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             mutating=True,
             valid_body={"status": "COMPLETED"},
             required_fields=("status",),
-            field_types={"status": "str"},
+            field_types={"status": "str", "challengeId": "str"},
             wrong_roles=("member4",),
             test_other_user_id=True,
             extra_probes=(
@@ -818,6 +844,38 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                     "/api/challenges/check-in",
                     "member",
                     body={"status": "INVALID_ENUM"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "valid_with_challenge_id",
+                    "POST",
+                    "/api/challenges/check-in",
+                    "member2",
+                    body={"status": "COMPLETED", "challengeId": SEED_CHALLENGE_ID},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "unknown_challenge_id",
+                    "POST",
+                    "/api/challenges/check-in",
+                    "member2",
+                    body={"status": "COMPLETED", "challengeId": RANDOM_UUID},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "malformed_challenge_id",
+                    "POST",
+                    "/api/challenges/check-in",
+                    "member",
+                    body={"status": "COMPLETED", "challengeId": "not-a-uuid"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "null_challenge_id",
+                    "POST",
+                    "/api/challenges/check-in",
+                    "member",
+                    body={"status": "COMPLETED", "challengeId": None},
                     mutating=True,
                 ),
             ),
@@ -1199,7 +1257,17 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("days_invalid", "GET", "/api/reports/overview", "member", query={"days": "abc"}, date_sensitive_fields=frozenset({"period", "trends"})),
             ),
         ),
-        RouteProbeSpec("GET", "/api/coach/roster", "/api/coach/roster", "GET /api/coach/roster", "coach", wrong_roles=("member",)),
+        RouteProbeSpec(
+            "GET",
+            "/api/coach/roster",
+            "/api/coach/roster",
+            "GET /api/coach/roster",
+            "coach",
+            wrong_roles=("member",),
+            extra_probes=(
+                ProbeCase("deactivated_user_bearer", "GET", "/api/coach/roster", "deactivated"),
+            ),
+        ),
         RouteProbeSpec("GET", "/api/coach/review-queue", "/api/coach/review-queue", "GET /api/coach/review-queue", "coach", wrong_roles=("member",)),
         RouteProbeSpec("GET", "/api/coach/feedback-queue", "/api/coach/feedback-queue", "GET /api/coach/feedback-queue", "coach", wrong_roles=("member",)),
         RouteProbeSpec(
@@ -1276,7 +1344,24 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("malformed_id", "GET", "/api/coach/members/not-a-uuid/reports", "admin"),
             ),
         ),
-        RouteProbeSpec("GET", "/api/store/products", "/api/store/products", "GET /api/store/products", None, test_unauth=False),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/products",
+            "/api/store/products",
+            "GET /api/store/products",
+            None,
+            test_unauth=False,
+            extra_probes=(
+                ProbeCase(
+                    "empty_catalog",
+                    "GET",
+                    "/api/store/products",
+                    None,
+                    mutating=True,
+                    empty_products=True,
+                ),
+            ),
+        ),
         RouteProbeSpec(
             "POST",
             "/api/store/recommendations",
@@ -1295,6 +1380,25 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             required_fields=("userId", "profile"),
             field_types={"userId": "str", "profile": "dict"},
             test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "empty_catalog_rec",
+                    "POST",
+                    "/api/store/recommendations",
+                    "member",
+                    body={
+                        "userId": PRIMARY_MEMBER_ID,
+                        "profile": {
+                            "primaryGoal": "Consistency",
+                            "experienceLevel": "beginner",
+                            "timeAvailability": "30 min",
+                            "dietaryPreferences": ["high-protein"],
+                        },
+                    },
+                    mutating=True,
+                    empty_products=True,
+                ),
+            ),
         ),
         RouteProbeSpec("GET", "/api/store/coach-feedback/my", "/api/store/coach-feedback/my", "GET /api/store/coach-feedback/my", "member"),
         RouteProbeSpec(
@@ -2097,6 +2201,14 @@ async def _reset_both(
     )
 
 
+async def _clear_products_both(verify_engine: AsyncEngine, test_engine: AsyncEngine) -> None:
+    truncate_sql = 'TRUNCATE TABLE "Product" RESTART IDENTITY CASCADE;'
+    await asyncio.gather(
+        _exec_batch_sql(verify_engine, truncate_sql),
+        _exec_batch_sql(test_engine, truncate_sql),
+    )
+
+
 async def _clear_both(verify_engine: AsyncEngine, test_engine: AsyncEngine) -> None:
     quoted = ", ".join(f'"{t}"' for t in seed_loader.ALL_DOMAIN_TABLES)
     truncate_sql = f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE;"
@@ -2187,6 +2299,8 @@ async def run_differential_audit(
                                 await _wait_for_server(client, py_base, py_proc, py_log, "FastAPI")
                                 rl_counter.clear()
 
+                        if case.empty_products:
+                            await _clear_products_both(verify_engine, test_engine)
                         if verbose:
                             print(f"    -> {case.name} (start)", flush=True)
                         total_probes += 1
@@ -2208,8 +2322,9 @@ async def run_differential_audit(
                         )
                         all_diffs.extend(diffs)
 
-                        if case.mutating and (
-                            n_status < 400 or p_status < 400 or n_status >= 500 or p_status >= 500
+                        if case.empty_products or (
+                            case.mutating
+                            and (n_status < 400 or p_status < 400 or n_status >= 500 or p_status >= 500)
                         ):
                             await _reset_both(verify_engine, test_engine, batch_sql)
 
