@@ -278,7 +278,7 @@ async def _wait_for_server(
     log_file: IO[str],
     name: str,
 ) -> None:
-    deadline = time.monotonic() + 45.0
+    deadline = time.monotonic() + 120.0
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             log_file.seek(0)

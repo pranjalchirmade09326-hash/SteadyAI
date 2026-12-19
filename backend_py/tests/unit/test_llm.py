@@ -232,14 +232,20 @@ async def test_user_api_keys_encrypted_and_legacy_plaintext_fallback(caplog: pyt
 
 
 @pytest.mark.asyncio
-async def test_fallback_privacy_scenarios_a_b_c() -> None:
+async def test_fallback_privacy_scenarios_a_b_c(caplog: pytest.LogCaptureFixture) -> None:
     fernet = Fernet(_TEST_FERNET_KEY.encode("utf-8"))
     enc_user_gemini = fernet.encrypt(b"user-only-gemini-key").decode("utf-8")
+    enc_user_groq = fernet.encrypt(b"user-only-groq-key").decode("utf-8")
     uid = uuid.uuid4()
-    user_row = UserApiKeys(id=uuid.uuid4(), user_id=uid, gemini_api_key=enc_user_gemini, groq_api_key=None)
+    gemini_only_row = UserApiKeys(id=uuid.uuid4(), user_id=uid, gemini_api_key=enc_user_gemini, groq_api_key=None)
+    both_user_row = UserApiKeys(
+        id=uuid.uuid4(), user_id=uid, gemini_api_key=enc_user_gemini, groq_api_key=enc_user_groq
+    )
 
-    def _record_and_fail_gemini(
+    def _make_handler(
         calls: list[tuple[str, str | None, str | None]],
+        *,
+        fail_hosts: frozenset[str] = frozenset(),
     ) -> Any:
         def _handler(request: httpx.Request) -> httpx.Response:
             calls.append(
@@ -249,70 +255,78 @@ async def test_fallback_privacy_scenarios_a_b_c() -> None:
                     request.headers.get("authorization"),
                 )
             )
+            if request.url.host in fail_hosts:
+                return httpx.Response(500, text="provider error")
             if request.url.host == "generativelanguage.googleapis.com":
-                return httpx.Response(503, text="gemini down")
+                return httpx.Response(
+                    200,
+                    json={"candidates": [{"content": {"parts": [{"text": "from-gemini"}]}}]},
+                )
             if request.url.host == "api.openai.com":
                 return httpx.Response(
                     200,
-                    json={"choices": [{"message": {"content": "from-server-openai"}}]},
+                    json={"choices": [{"message": {"content": "from-openai"}}]},
                 )
             return httpx.Response(
                 200,
-                json={"choices": [{"message": {"content": "from-server-groq"}}]},
+                json={"choices": [{"message": {"content": "from-groq"}}]},
             )
 
         return _handler
 
-    # (a) User has own key for Gemini, server has NO keys; Gemini fails -> LlmError, no other provider called.
+    # (a) User has only Gemini key, no server keys, Gemini returns 500 -> LlmError, only Gemini host contacted.
     calls_a: list[tuple[str, str | None, str | None]] = []
     settings_a = Settings(_env_file=None, APP_ENV="test", API_KEY_ENCRYPTION_KEY=_TEST_FERNET_KEY)
-    async with httpx.AsyncClient(transport=httpx.MockTransport(_record_and_fail_gemini(calls_a))) as http_client:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            _make_handler(calls_a, fail_hosts=frozenset({"generativelanguage.googleapis.com"}))
+        )
+    ) as http_client:
         client_a = await create_llm_client_for_user(
-            _SingleRowSession(user_row),  # type: ignore[arg-type]
+            _SingleRowSession(gemini_only_row),  # type: ignore[arg-type]
             user_id=str(uid),
             settings=settings_a,
             http_client=http_client,
         )
         assert client_a.configured_providers == ["gemini"]
-        with pytest.raises(LlmError, match="503"):
+        with pytest.raises(LlmError, match="500"):
             await client_a.generate_text(prompt="private user prompt")
-    assert calls_a == [("generativelanguage.googleapis.com", "user-only-gemini-key", None)]
+    assert [host for host, _, _ in calls_a] == ["generativelanguage.googleapis.com"]
 
-    # (b) User has own Gemini key and server also has OpenAI/Groq keys:
-    # user's key is never sent to OpenAI/Groq, BUT current code falls back to server-keyed OpenAI after Gemini fails.
+    # (b) Strict BYOK: user has Gemini key, server has OpenAI & Groq keys, LLM_PROVIDER="openai", Gemini returns 500
+    # -> LlmError; first request goes to Gemini; OpenAI and Groq hosts are NEVER contacted.
     calls_b: list[tuple[str, str | None, str | None]] = []
     settings_b = Settings(
         _env_file=None,
         APP_ENV="test",
         API_KEY_ENCRYPTION_KEY=_TEST_FERNET_KEY,
-        LLM_PROVIDER="gemini",
+        LLM_PROVIDER="openai",
         OPENAI_API_KEY="server-openai-key",
         GROQ_API_KEY="server-groq-key",
     )
-    async with httpx.AsyncClient(transport=httpx.MockTransport(_record_and_fail_gemini(calls_b))) as http_client:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            _make_handler(calls_b, fail_hosts=frozenset({"generativelanguage.googleapis.com"}))
+        )
+    ) as http_client:
         client_b = await create_llm_client_for_user(
-            _SingleRowSession(user_row),  # type: ignore[arg-type]
+            _SingleRowSession(gemini_only_row),  # type: ignore[arg-type]
             user_id=str(uid),
             settings=settings_b,
             http_client=http_client,
         )
-        assert client_b.configured_providers == ["gemini", "openai", "groq"]
-        out_b = await client_b.generate_text(prompt="private user prompt")
-    assert out_b == "from-server-openai"
-    assert calls_b == [
-        ("generativelanguage.googleapis.com", "user-only-gemini-key", None),
-        ("api.openai.com", None, "Bearer server-openai-key"),
-    ]
-    assert all(
-        "user-only-gemini-key" not in (auth or "")
-        for host, _gem, auth in calls_b
-        if host != "generativelanguage.googleapis.com"
-    )
+        assert client_b.configured_providers == ["gemini"]
+        with pytest.raises(LlmError, match="500"):
+            await client_b.generate_text(prompt="private user prompt")
+    assert [host for host, _, _ in calls_b] == ["generativelanguage.googleapis.com"]
+    assert calls_b[0][1] == "user-only-gemini-key"
+    assert "api.openai.com" not in [host for host, _, _ in calls_b]
+    assert "api.groq.com" not in [host for host, _, _ in calls_b]
 
-    # (c) User has NO key -> blank server keys raise not-configured; configured server keys serve the request.
+    # (c) User has NO key -> blank server keys raise not-configured; configured server keys keep chain order.
     calls_c_blank: list[tuple[str, str | None, str | None]] = []
     settings_c_blank = Settings(_env_file=None, APP_ENV="test", API_KEY_ENCRYPTION_KEY=_TEST_FERNET_KEY)
-    async with httpx.AsyncClient(transport=httpx.MockTransport(_record_and_fail_gemini(calls_c_blank))) as http_client:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_make_handler(calls_c_blank))) as http_client:
         client_c_blank = await create_llm_client_for_user(
             _SingleRowSession(None),  # type: ignore[arg-type]
             user_id=str(uid),
@@ -330,15 +344,72 @@ async def test_fallback_privacy_scenarios_a_b_c() -> None:
         APP_ENV="test",
         API_KEY_ENCRYPTION_KEY=_TEST_FERNET_KEY,
         LLM_PROVIDER="gemini",
+        GEMINI_API_KEY="server-gemini-key",
         OPENAI_API_KEY="server-openai-key",
+        GROQ_API_KEY="server-groq-key",
     )
-    async with httpx.AsyncClient(transport=httpx.MockTransport(_record_and_fail_gemini(calls_c_server))) as http_client:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            _make_handler(
+                calls_c_server,
+                fail_hosts=frozenset({"generativelanguage.googleapis.com", "api.openai.com"}),
+            )
+        )
+    ) as http_client:
         client_c_server = await create_llm_client_for_user(
             _SingleRowSession(None),  # type: ignore[arg-type]
             user_id=str(uid),
             settings=settings_c_server,
             http_client=http_client,
         )
-        assert client_c_server.configured_providers == ["openai"]
-        assert await client_c_server.generate_text(prompt="server-key prompt") == "from-server-openai"
-    assert calls_c_server == [("api.openai.com", None, "Bearer server-openai-key")]
+        assert client_c_server.configured_providers == ["gemini", "openai", "groq"]
+        assert await client_c_server.generate_text(prompt="server-key prompt") == "from-groq"
+    assert [host for host, _, _ in calls_c_server] == [
+        "generativelanguage.googleapis.com",
+        "api.openai.com",
+        "api.groq.com",
+    ]
+
+    # (d) Stored key fails to decrypt -> server chain is used, warning logged, no stored key material leaked.
+    calls_d: list[tuple[str, str | None, str | None]] = []
+    bad_marker = "legacy-unencrypted-secret-998877"
+    bad_row = UserApiKeys(id=uuid.uuid4(), user_id=uid, gemini_api_key=bad_marker, groq_api_key=None)
+    caplog.clear()
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(_make_handler(calls_d, fail_hosts=frozenset({"generativelanguage.googleapis.com"})))
+    ) as http_client:
+        with caplog.at_level("WARNING"):
+            client_d = await create_llm_client_for_user(
+                _SingleRowSession(bad_row),  # type: ignore[arg-type]
+                user_id=str(uid),
+                settings=settings_c_server,
+                http_client=http_client,
+            )
+        assert client_d.configured_providers == ["gemini", "openai", "groq"]
+        assert await client_d.generate_text(prompt="fallback after decrypt fail") == "from-openai"
+    assert [host for host, _, _ in calls_d] == ["generativelanguage.googleapis.com", "api.openai.com"]
+    assert any("could not be decrypted" in rec.message for rec in caplog.records)
+    assert "legacy-unencrypted" not in caplog.text
+    assert "998877" not in caplog.text
+    assert bad_marker not in caplog.text
+
+    # (e) User has both Gemini and Groq keys; server also has OpenAI; Gemini fails -> Groq succeeds, OpenAI never called.
+    calls_e: list[tuple[str, str | None, str | None]] = []
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            _make_handler(calls_e, fail_hosts=frozenset({"generativelanguage.googleapis.com"}))
+        )
+    ) as http_client:
+        client_e = await create_llm_client_for_user(
+            _SingleRowSession(both_user_row),  # type: ignore[arg-type]
+            user_id=str(uid),
+            settings=settings_b,
+            http_client=http_client,
+        )
+        assert client_e.configured_providers == ["gemini", "groq"]
+        assert await client_e.generate_text(prompt="multi-byok prompt") == "from-groq"
+    assert calls_e == [
+        ("generativelanguage.googleapis.com", "user-only-gemini-key", None),
+        ("api.groq.com", None, "Bearer user-only-groq-key"),
+    ]
+    assert "api.openai.com" not in [host for host, _, _ in calls_e]

@@ -144,6 +144,7 @@ def create_llm_client_from_settings(
     gemini_api_key: str | None = None,
     openai_api_key: str | None = None,
     groq_api_key: str | None = None,
+    default_provider: LlmProviderName | None = None,
     fake_adapter: FakeLlmAdapter | None = None,
 ) -> LlmClient:
     """Build an LlmClient using settings, optional key overrides, and the shared httpx.AsyncClient."""
@@ -161,9 +162,10 @@ def create_llm_client_from_settings(
         "openai": (openai_api_key if openai_api_key is not None else settings.openai_api_key).strip(),
         "groq": (groq_api_key if groq_api_key is not None else settings.groq_api_key).strip(),
     }
+    primary = default_provider if default_provider is not None else settings.llm_provider
 
     ordered_names: list[LlmProviderName] = []
-    for candidate in (settings.llm_provider, "gemini", "openai", "groq"):
+    for candidate in (primary, "gemini", "openai", "groq"):
         if candidate not in ordered_names and eff_keys.get(candidate):
             ordered_names.append(candidate)
 
@@ -198,7 +200,7 @@ def create_llm_client_from_settings(
             )
 
     return LlmClient(
-        default_provider=settings.llm_provider,
+        default_provider=primary,
         default_timeout_ms=settings.llm_timeout_ms,
         adapters=adapters,
     )
@@ -245,10 +247,27 @@ async def create_llm_client_for_user(
                 user_gemini = _safe_decrypt_user_key(row.gemini_api_key, "gemini", settings)
                 user_groq = _safe_decrypt_user_key(row.groq_api_key, "groq", settings)
 
+    # Strict BYOK (DIVERGENCES #38): if any user key decrypts cleanly, never include server keys.
+    if user_gemini is not None or user_groq is not None:
+        if settings.llm_provider == "gemini" and user_gemini is not None:
+            preferred: LlmProviderName = "gemini"
+        elif settings.llm_provider == "groq" and user_groq is not None:
+            preferred = "groq"
+        else:
+            preferred = "gemini" if user_gemini is not None else "groq"
+        return create_llm_client_from_settings(
+            settings,
+            http_client=http_client,
+            gemini_api_key=user_gemini or "",
+            openai_api_key="",
+            groq_api_key=user_groq or "",
+            default_provider=preferred,
+        )
+
     return create_llm_client_from_settings(
         settings,
         http_client=http_client,
-        gemini_api_key=user_gemini if user_gemini is not None else settings.gemini_api_key,
+        gemini_api_key=settings.gemini_api_key,
         openai_api_key=settings.openai_api_key,
-        groq_api_key=user_groq if user_groq is not None else settings.groq_api_key,
+        groq_api_key=settings.groq_api_key,
     )
