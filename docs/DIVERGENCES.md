@@ -75,6 +75,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   When decrypting a stored per-user Gemini or Groq key fails (e.g., an unmigrated plaintext row written by legacy Node or missing `API_KEY_ENCRYPTION_KEY`), Python logs a warning without key material and falls back to the server environment key (or no-key deterministic fallback) instead of crashing the request. One-off encryption of legacy rows remains required before Phase 9 cutover.
 - **36. `compact_prompt` Unicode code-point slicing (`POST /api/agents/respond`):**
   JavaScript `.slice(0, 500)` slices UTF-16 code units, whereas Python `[:500]` slices Unicode code points. When a multi-unit emoji sequence straddles position `500` (e.g., 498 ASCII characters followed by `"💪🏽🥗🔥"`), Node cuts after `"💪"` while Python preserves `"💪🏽"` (never splitting surrogate pairs).
+- **37. Rate limiting on LLM-backed routes (`POST /api/agents/respond`, `POST /api/educator`):**
+  Per Plan Section 1.6, Python applies `slowapi` rate limiting (`20/minute` per authenticated user ID, returning `429 {"error": "Rate limit exceeded"}`) on LLM-backed routes. Legacy Node has no rate limiter on these endpoints.
 
 ## Phase 9 Cutover Checklist
 

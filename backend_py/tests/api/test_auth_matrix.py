@@ -107,6 +107,10 @@ AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
         ("POST", "/api/store/recommendations"),
         ("GET", "/api/store/coach-feedback/my"),
         ("POST", "/api/store/coach-feedback"),
+        # Phase 6A agents, educator, MCP user summary
+        ("POST", "/api/agents/respond"),
+        ("POST", "/api/educator"),
+        ("POST", "/api/mcp/user-summary"),
     }
 )
 
@@ -238,6 +242,22 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
             )
             assert resp.json() == {"error": "Missing Bearer token"}, (
                 f"Authenticated route {method} {path} returned non-Node 401 payload: {resp.json()}"
+            )
+
+        for method, path in (
+            ("POST", "/api/agents/respond"),
+            ("POST", "/api/educator"),
+            ("POST", "/api/mcp/user-summary"),
+        ):
+            bad_resp = await client.request(
+                method,
+                path,
+                headers={"Authorization": "Bearer invalid-token"},
+                json={},
+            )
+            assert bad_resp.status_code == 401, f"{method} {path} bad token returned {bad_resp.status_code}"
+            assert bad_resp.json() == {"error": "Unauthorized"}, (
+                f"{method} {path} bad token returned unexpected body: {bad_resp.json()}"
             )
 
         for method, path in sorted(PUBLIC_ROUTES | OPTIONAL_AUTH_ROUTES):
