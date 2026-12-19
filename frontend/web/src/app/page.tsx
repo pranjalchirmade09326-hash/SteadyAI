@@ -516,8 +516,6 @@ export default function MarketingLandingPage() {
         )}
       </header>
 
-<<<<<<< HEAD
-=======
       {/* Active Session Notification Banner if Logged In */}
       {isAuthenticated && (
         <div className="bg-[#1d140d] text-white px-4 py-2.5 border-b border-[#f3c99f]/30">
@@ -558,8 +556,6 @@ export default function MarketingLandingPage() {
           </div>
         </div>
       )}
-
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
       {/* ========================================================
           HERO SECTION (High-Converting SaaS Presentation)
       ======================================================== */}
@@ -1475,13 +1471,8 @@ export default function MarketingLandingPage() {
               </h5>
               <ul className="mt-3 space-y-2">
                 <li>
-<<<<<<< HEAD
-                  <Link href="/coach" className="hover:text-[#1d140d] dark:hover:text-white transition">
-                    🧭 Coach Workspace
-=======
                   <Link href={getProtectedHref('/coach')} className="hover:text-[#1d140d] dark:hover:text-white transition">
                     🩺 Doctor / Coach Center
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
                   </Link>
                 </li>
                 <li>

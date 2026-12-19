@@ -362,53 +362,6 @@ function SignUpPageContent() {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-<<<<<<< HEAD
-            {/* Account Role Selector (Member vs Coach - Strictly No Admin) */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1.5">
-                Select Your Role
-              </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole('MEMBER')}
-                  className={`rounded-2xl border p-3 text-left transition ${
-                    selectedRole === 'MEMBER'
-                      ? 'border-[#f3c99f] bg-[#f3c99f]/[0.15] text-white ring-1 ring-[#f3c99f]'
-                      : 'border-white/[0.15] bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">🏃</span>
-                    <span className="text-xs font-bold text-white">Member</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
-                    Workouts, food vision &amp; daily tracking
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole('COACH')}
-                  className={`rounded-2xl border p-3 text-left transition ${
-                    selectedRole === 'COACH'
-                      ? 'border-[#f3c99f] bg-[#f3c99f]/[0.15] text-white ring-1 ring-[#f3c99f]'
-                      : 'border-white/[0.15] bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">🧭</span>
-                    <span className="text-xs font-bold text-white">Coach</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
-                    Client progress, nutrition insights &amp; coaching tools
-                  </p>
-                </button>
-              </div>
-            </div>
-
-=======
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1">
                 Full Name
