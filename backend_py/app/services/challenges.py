@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +33,8 @@ from app.schemas.challenges import (
     CheckInCountsSchema,
     CheckInResponse,
     EnrollChallengeResponse,
+    JoinChallengeResponse,
+    JoinParticipationSchema,
     LatestCheckInSchema,
     ParticipationDetailSchema,
     WeeklyReflectionMetricsSchema,
@@ -570,3 +572,89 @@ def generate_weekly_reflection(payload: WeeklyReflectionRequest) -> WeeklyReflec
         insights=[consistency_insight, wins_insight, recovery_insight],
         suggestion=suggestion,
     )
+
+
+def is_valid_challenge_uuid(value: str) -> bool:
+    """Validate UUID v1-v8 format matching Node isUuid in src/routes/challenges.ts."""
+    return bool(_UUID_V1_8_RE.match(value))
+
+
+async def join_challenge(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    challenge_id: str,
+) -> JoinChallengeResponse:
+    """Join an ACTIVE challenge (idempotent upsert setting status to JOINED)."""
+    if not is_valid_challenge_uuid(challenge_id):
+        raise AppError(400, "Invalid challenge id")
+    challenge_uuid = uuid.UUID(challenge_id)
+
+    active = (
+        await session.execute(
+            select(Challenge.id).where(
+                Challenge.id == challenge_uuid,
+                Challenge.status == ChallengeStatus.ACTIVE,
+            )
+        )
+    ).scalar_one_or_none()
+    if active is None:
+        raise AppError(404, "Active challenge not found")
+
+    now = utcnow()
+    stmt = (
+        pg_insert(ChallengeParticipation)
+        .values(
+            id=uuid.uuid4(),
+            challenge_id=challenge_uuid,
+            user_id=user_id,
+            status=ParticipationStatus.JOINED,
+            created_at=now,
+            updated_at=now,
+        )
+        .on_conflict_do_update(
+            index_elements=[ChallengeParticipation.challenge_id, ChallengeParticipation.user_id],
+            set_={"status": ParticipationStatus.JOINED, "updated_at": now},
+        )
+    )
+    await session.execute(stmt)
+    await session.commit()
+
+    participation = (
+        await session.execute(
+            select(ChallengeParticipation).where(
+                ChallengeParticipation.challenge_id == challenge_uuid,
+                ChallengeParticipation.user_id == user_id,
+            )
+        )
+    ).scalar_one()
+    return JoinChallengeResponse(
+        participation=JoinParticipationSchema(
+            id=participation.id,
+            challenge_id=participation.challenge_id,
+            user_id=participation.user_id,
+            status=participation.status,
+            created_at=participation.created_at,
+            updated_at=participation.updated_at,
+        )
+    )
+
+
+async def leave_challenge(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    challenge_id: str,
+) -> None:
+    """Leave a challenge by setting JOINED participation to DROPPED."""
+    if not is_valid_challenge_uuid(challenge_id):
+        raise AppError(400, "Invalid challenge id")
+    challenge_uuid = uuid.UUID(challenge_id)
+    await session.execute(
+        update(ChallengeParticipation)
+        .where(
+            ChallengeParticipation.challenge_id == challenge_uuid,
+            ChallengeParticipation.user_id == user_id,
+            ChallengeParticipation.status == ParticipationStatus.JOINED,
+        )
+        .values(status=ParticipationStatus.DROPPED, updated_at=utcnow())
+    )
+    await session.commit()
