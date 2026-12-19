@@ -1,0 +1,20 @@
+{
+  "order": 236,
+  "group": "c2a_user_delete",
+  "name": "no_auth_401",
+  "method": "POST",
+  "route": "/api/user/account/delete",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "confirmation": "DELETE MY ACCOUNT"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

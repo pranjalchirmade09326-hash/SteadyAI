@@ -1,0 +1,20 @@
+{
+  "order": 203,
+  "group": "c2a_user_settings",
+  "name": "patch_text_field_121_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "primaryGoal": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "primaryGoal must be 120 characters or fewer."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

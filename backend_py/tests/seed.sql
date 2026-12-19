@@ -132,6 +132,54 @@ INSERT INTO "User" (
     '2026-12-06 00:00:00.000',
     '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
     'MEMBER'::"UserRole"
+  ),
+  (
+    '39000000-0000-4000-8000-000000000010',
+    'c2apw@seed.steadyai.test',
+    'seed_c2a_pw',
+    'Seed C2A Password User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  ),
+  (
+    '39000000-0000-4000-8000-000000000011',
+    'c2anopw@seed.steadyai.test',
+    'seed_c2a_nopw',
+    'Seed C2A OAuth User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    NULL,
+    'MEMBER'::"UserRole"
+  ),
+  (
+    '39000000-0000-4000-8000-000000000012',
+    'c2adel@seed.steadyai.test',
+    'seed_c2a_del',
+    'Seed C2A Delete User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  ),
+  (
+    '39000000-0000-4000-8000-000000000013',
+    'c2aci@seed.steadyai.test',
+    'seed_c2a_ci',
+    'Seed C2A CheckIn User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
   );
 
 INSERT INTO "Workspace" ("id", "name", "ownerId", "createdAt", "updatedAt") VALUES
@@ -177,6 +225,19 @@ INSERT INTO "Challenge" (
     'ACTIVE'::"ChallengeStatus",
     '2026-12-01 00:00:00.000',
     '2026-12-01 00:00:00.000'
+  ),
+  (
+    '50000000-0000-4000-8000-000000000002',
+    '40000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    'Completed Archive Challenge',
+    'Inactive challenge for join 404 testing.',
+    'Archived daily habit.',
+    '2026-10-01 00:00:00.000',
+    '2026-10-31 00:00:00.000',
+    'COMPLETED'::"ChallengeStatus",
+    '2026-10-01 00:00:00.000',
+    '2026-10-31 00:00:00.000'
   );
 
 INSERT INTO "ChallengeParticipation" ("id", "challengeId", "userId", "status", "createdAt", "updatedAt") VALUES
@@ -396,3 +457,50 @@ INSERT INTO "AgentRun" ("id", "agentDefinitionId", "userId", "status", "input", 
 
 INSERT INTO "AgentEvent" ("id", "runId", "type", "payload", "createdAt") VALUES
   ('agent-evt-1', 'agent-run-1', 'INFO'::"AgentEventType", '{"step":"complete"}'::jsonb, '2026-12-07 09:00:02.000');
+
+-- C2A DailyWellnessCheckIn fixtures for c2a_ci_1 (anchor 2026-12-07) and c2a_del_1
+INSERT INTO "DailyWellnessCheckIn" (
+  "id", "userId", "checkInDate", "entryDate", "mood", "habits",
+  "waterIntakeMl", "physicalActivity", "healthyEating", "sleepQuality", "mindfulness",
+  "consistency", "reflection", "reflectionText", "createdAt", "updatedAt"
+) VALUES
+  ('c2a00000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000013', '2026-12-06', '2026-12-06', 'HAPPY', '{"waterIntakeMl":2000,"physicalActivity":true,"healthyEating":true,"sleepQuality":true,"mindfulness":false}'::jsonb, 2000, true, true, true, false, 'COMPLETED'::"DailyParticipationStatus", 'Solid day', 'Solid day', '2026-12-06 08:00:00.000', '2026-12-06 08:00:00.000'),
+  ('c2a00000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000013', '2026-12-01', '2026-12-01', 'energetic', '{"waterIntakeMl":1800,"physicalActivity":true,"healthyEating":false,"sleepQuality":true,"mindfulness":true}'::jsonb, 1800, true, false, true, true, 'PARTIAL'::"DailyParticipationStatus", NULL, NULL, '2026-12-01 08:00:00.000', '2026-12-01 08:00:00.000'),
+  ('c2a00000-0000-4000-8000-000000000003', '39000000-0000-4000-8000-000000000013', '2026-11-30', '2026-11-30', 'NEUTRAL', '{"waterIntakeMl":1500,"physicalActivity":false,"healthyEating":true,"sleepQuality":false,"mindfulness":false}'::jsonb, 1500, false, true, false, false, 'PARTIAL'::"DailyParticipationStatus", NULL, NULL, '2026-11-30 08:00:00.000', '2026-11-30 08:00:00.000'),
+  ('c2a00000-0000-4000-8000-000000000004', '39000000-0000-4000-8000-000000000013', '2026-11-08', '2026-11-08', 'TIRED', '{"waterIntakeMl":1200,"physicalActivity":false,"healthyEating":false,"sleepQuality":false,"mindfulness":true}'::jsonb, 1200, false, false, false, true, 'SKIPPED'::"DailyParticipationStatus", NULL, NULL, '2026-11-08 08:00:00.000', '2026-11-08 08:00:00.000'),
+  ('c2a00000-0000-4000-8000-000000000005', '39000000-0000-4000-8000-000000000013', '2026-11-07', '2026-11-07', 'LOW', '{"waterIntakeMl":900,"physicalActivity":false,"healthyEating":false,"sleepQuality":false,"mindfulness":false}'::jsonb, 900, false, false, false, false, 'SKIPPED'::"DailyParticipationStatus", NULL, NULL, '2026-11-07 08:00:00.000', '2026-11-07 08:00:00.000'),
+  ('c2a00000-0000-4000-8000-000000000006', '39000000-0000-4000-8000-000000000012', '2026-12-06', '2026-12-06', 'NEUTRAL', '{"waterIntakeMl":1000,"physicalActivity":true,"healthyEating":false,"sleepQuality":false,"mindfulness":false}'::jsonb, 1000, true, false, false, false, 'COMPLETED'::"DailyParticipationStatus", 'To be deleted', 'To be deleted', '2026-12-06 08:00:00.000', '2026-12-06 08:00:00.000');
+
+-- C2A delete-account verification records for c2a_del_1
+INSERT INTO "UserNotificationSettings" (
+  "id", "userId", "dailyCheckInReminder", "weeklyReflection", "communityReplies",
+  "emailNotifications", "pushNotifications", "challengeUpdates", "aiRecommendations",
+  "createdAt", "updatedAt"
+) VALUES
+  ('c2a10000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', true, true, true, true, false, true, true, '2026-12-01 00:00:00.000', '2026-12-01 00:00:00.000');
+
+INSERT INTO "Purchase" (
+  "id", "orderId", "buyerId", "productId", "quantity", "totalCents", "status",
+  "customerName", "customerEmail", "deliveryAddress", "deliveryCity", "deliveryPostalCode", "deliveryCountry",
+  "purchasedAt", "createdAt", "updatedAt"
+) VALUES
+  ('c2a20000-0000-4000-8000-000000000001', 'c2a20000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', '90000000-0000-4000-8000-000000000001', 1, 2900, 'PENDING'::"PurchaseStatus", 'Delete Me', 'c2adel@seed.steadyai.test', '123 Main St', 'Austin', '78701', 'US', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
+
+INSERT INTO "StoreOrder" (
+  "id", "userId", "orderNumber", "status", "subtotalCents", "shippingCents", "totalCents", "currency",
+  "customerName", "customerEmail", "customerPhone", "shippingAddress", "city", "state", "postalCode", "country",
+  "createdAt", "updatedAt"
+) VALUES
+  ('c2a30000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', 'ORD-C2A-0001', 'CONFIRMED'::"StoreOrderStatus", 2900, 0, 2900, 'USD', 'Delete Me', 'c2adel@seed.steadyai.test', '555-0100', '123 Main St', 'Austin', 'TX', '78701', 'United States', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
+
+INSERT INTO "CartItem" ("id", "userId", "productId", "quantity", "createdAt", "updatedAt") VALUES
+  ('c2a40000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', '90000000-0000-4000-8000-000000000001', 1, '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
+
+INSERT INTO "WishlistItem" ("id", "userId", "productId", "createdAt") VALUES
+  ('c2a50000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', '90000000-0000-4000-8000-000000000002', '2026-12-05 00:00:00.000');
+
+INSERT INTO "AssistantConversation" ("id", "userId", "title", "createdAt", "updatedAt") VALUES
+  ('c2a60000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000012', 'Private Chat', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
+
+INSERT INTO "AssistantMessage" ("id", "conversationId", "role", "content", "createdAt") VALUES
+  ('c2a70000-0000-4000-8000-000000000001', 'c2a60000-0000-4000-8000-000000000001', 'USER'::"AssistantMessageRole", 'Hello', '2026-12-05 00:00:00.000');

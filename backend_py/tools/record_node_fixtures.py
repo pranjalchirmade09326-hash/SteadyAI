@@ -84,6 +84,30 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-deleted-1",
     },
+    "c2a_pw_1": {
+        "sub": "39000000-0000-4000-8000-000000000010",
+        "email": "c2apw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-pw-1",
+    },
+    "c2a_nopw_1": {
+        "sub": "39000000-0000-4000-8000-000000000011",
+        "email": "c2anopw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-nopw-1",
+    },
+    "c2a_del_1": {
+        "sub": "39000000-0000-4000-8000-000000000012",
+        "email": "c2adel@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-del-1",
+    },
+    "c2a_ci_1": {
+        "sub": "39000000-0000-4000-8000-000000000013",
+        "email": "c2aci@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-ci-1",
+    },
 }
 
 
@@ -1255,6 +1279,158 @@ async def _record_all(
                 "/api/challenges",
                 user_key="deleted_1",
             )
+
+            # Group: c2a_challenge_join (C2A.1 - challenge join & leave)
+            recorded_date = await reset_db("c2a_challenge_join")
+            active_challenge_id = "50000000-0000-4000-8000-000000000001"
+            inactive_challenge_id = "50000000-0000-4000-8000-000000000002"
+            missing_challenge_id = "99999999-0000-4000-8000-000000000099"
+            await step("c2a_challenge_join", "join_new_member4", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_twice_idempotent", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_member4_204", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_twice_204", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "rejoin_after_dropped", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_unknown_key_ignored", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4", body={"extra": True})
+            await step("c2a_challenge_join", "join_invalid_uuid_400", "POST", "/api/challenges/not-a-uuid/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_not_found_404", "POST", f"/api/challenges/{missing_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_inactive_404", "POST", f"/api/challenges/{inactive_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_invalid_uuid_400", "DELETE", "/api/challenges/not-a-uuid/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_not_found_204", "DELETE", f"/api/challenges/{missing_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_no_auth_401", "POST", f"/api/challenges/{active_challenge_id}/join")
+            await step("c2a_challenge_join", "join_bad_auth_401", "POST", f"/api/challenges/{active_challenge_id}/join", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_challenge_join", "join_deactivated_401", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="deactivated_1")
+            await step("c2a_challenge_join", "leave_no_auth_401", "DELETE", f"/api/challenges/{active_challenge_id}/join")
+            await step("c2a_challenge_join", "leave_bad_auth_401", "DELETE", f"/api/challenges/{active_challenge_id}/join", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_challenge_join", "leave_deactivated_401", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="deactivated_1")
+
+            # Group: c2a_checkins (C2A.1 - daily wellness check-ins)
+            recorded_date = await reset_db("c2a_checkins")
+            d_today = recorded_date
+            d_m35 = (d_today - dt.timedelta(days=35)).isoformat()
+            d_m10 = (d_today - dt.timedelta(days=10)).isoformat()
+            d_m365 = (d_today - dt.timedelta(days=365)).isoformat()
+            d_m366 = (d_today - dt.timedelta(days=366)).isoformat()
+            d_m364 = (d_today - dt.timedelta(days=364)).isoformat()
+            d_plus1 = (d_today + dt.timedelta(days=1)).isoformat()
+            d_plus5 = (d_today + dt.timedelta(days=5)).isoformat()
+            await step("c2a_checkins", "get_empty_member4", "GET", "/api/check-ins", user_key="member_4", date_sensitive_fields=["today"])
+            await step("c2a_checkins", "get_seeded_default_ci1", "GET", "/api/check-ins", user_key="c2a_ci_1", date_sensitive_fields=["today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_from_only", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m35}, date_sensitive_fields=["from", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_to_only", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"to": d_m10}, date_sensitive_fields=["to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_from_gt_to_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_today.isoformat(), "to": d_m10}, date_sensitive_fields=["from", "to"])
+            await step("c2a_checkins", "get_span_365_days_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m364, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_span_366_days_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m365, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_span_367_days_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m366, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to"])
+            await step("c2a_checkins", "get_malformed_date_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": "not-a-date"})
+            await step("c2a_checkins", "get_impossible_date_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": "2026-02-30"})
+            await step("c2a_checkins", "get_future_dates_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_plus1, "to": d_plus5}, date_sensitive_fields=["from", "to", "today"])
+            await step("c2a_checkins", "get_no_auth_401", "GET", "/api/check-ins")
+            await step("c2a_checkins", "get_bad_auth_401", "GET", "/api/check-ins", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_checkins", "get_deactivated_401", "GET", "/api/check-ins", user_key="deactivated_1")
+            valid_ci = {
+                "mood": "HAPPY",
+                "waterIntakeMl": 2200,
+                "physicalActivity": True,
+                "healthyEating": True,
+                "sleepQuality": False,
+                "mindfulness": True,
+                "consistency": "COMPLETED",
+                "reflection": "  Strong focus today! \U0001f4aa  ",
+            }
+            await step("c2a_checkins", "post_valid_ci1_today", "POST", "/api/check-ins", user_key="c2a_ci_1", body=valid_ci, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_duplicate_today_409", "POST", "/api/check-ins", user_key="c2a_ci_1", body=valid_ci)
+            await step("c2a_checkins", "get_after_post_ci1", "GET", "/api/check-ins", user_key="c2a_ci_1", date_sensitive_fields=["today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "post_mood_energetic_water_0", "POST", "/api/check-ins", user_key="member_4", body={**valid_ci, "mood": "ENERGETIC", "waterIntakeMl": 0, "consistency": "PARTIAL", "reflection": "   "}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_neutral_water_20000", "POST", "/api/check-ins", user_key="member_3", body={**valid_ci, "mood": "NEUTRAL", "waterIntakeMl": 20000, "consistency": "SKIPPED", "reflection": "x" * 500}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_stressed", "POST", "/api/check-ins", user_key="member_2", body={**valid_ci, "mood": "STRESSED", "unknownKey": "ignored"}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_tired_no_reflection", "POST", "/api/check-ins", user_key="member_1", body={k: v for k, v in {**valid_ci, "mood": "TIRED"}.items() if k != "reflection"}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_low", "POST", "/api/check-ins", user_key="coach_1", body={**valid_ci, "mood": "LOW", "reflection": ""}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_invalid_mood_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "mood": "AMAZING"})
+            await step("c2a_checkins", "post_lowercase_mood_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "mood": "happy"})
+            await step("c2a_checkins", "post_water_20001_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": 20001})
+            await step("c2a_checkins", "post_water_negative_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": -1})
+            await step("c2a_checkins", "post_water_float_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": 1.5})
+            await step("c2a_checkins", "post_water_string_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": "100"})
+            await step("c2a_checkins", "post_reflection_501_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "reflection": "x" * 501})
+            await step("c2a_checkins", "post_reflection_null_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "reflection": None})
+            await step("c2a_checkins", "post_missing_habits_400", "POST", "/api/check-ins", user_key="coach_2", body={"mood": "HAPPY", "waterIntakeMl": 500, "consistency": "COMPLETED"})
+            await step("c2a_checkins", "post_empty_body_400", "POST", "/api/check-ins", user_key="coach_2", body={})
+            await step("c2a_checkins", "post_no_auth_401", "POST", "/api/check-ins", body=valid_ci)
+            await step("c2a_checkins", "post_bad_auth_401", "POST", "/api/check-ins", headers={"Authorization": "Bearer invalid-token"}, body=valid_ci)
+            await step("c2a_checkins", "post_deactivated_401", "POST", "/api/check-ins", user_key="deactivated_1", body=valid_ci)
+
+            # Group: c2a_user_settings (C2A.1 - GET & PATCH /api/user/settings)
+            recorded_date = await reset_db("c2a_user_settings")
+            await step("c2a_user_settings", "get_default_no_notif_row_member4", "GET", "/api/user/settings", user_key="member_4")
+            await step("c2a_user_settings", "get_no_auth_401", "GET", "/api/user/settings")
+            await step("c2a_user_settings", "get_bad_auth_401", "GET", "/api/user/settings", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_user_settings", "get_deactivated_401", "GET", "/api/user/settings", user_key="deactivated_1")
+            await step("c2a_user_settings", "patch_empty_body_member4", "PATCH", "/api/user/settings", user_key="member_4", body={})
+            await step("c2a_user_settings", "patch_display_name_80_emoji", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "  " + ("A" * 77) + " \U0001f4aa  "})
+            await step("c2a_user_settings", "patch_display_name_empty_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "   "})
+            await step("c2a_user_settings", "patch_display_name_81_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "A" * 81})
+            await step("c2a_user_settings", "patch_display_name_null_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": None})
+            await step("c2a_user_settings", "patch_age_13", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 13})
+            await step("c2a_user_settings", "patch_age_120", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 120})
+            await step("c2a_user_settings", "patch_age_12_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 12})
+            await step("c2a_user_settings", "patch_age_121_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 121})
+            await step("c2a_user_settings", "patch_age_float_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 25.5})
+            await step("c2a_user_settings", "patch_age_str_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": "25"})
+            await step("c2a_user_settings", "patch_age_null", "PATCH", "/api/user/settings", user_key="member_4", body={"age": None})
+            await step("c2a_user_settings", "patch_avatar_https", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "https://cdn.example.com/avatar.png"})
+            await step("c2a_user_settings", "patch_avatar_https_2050_chars", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "https://cdn.example.com/" + ("a" * 2030)})
+            await step("c2a_user_settings", "patch_avatar_http_400", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "http://cdn.example.com/avatar.png"})
+            await step("c2a_user_settings", "patch_avatar_js_400", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "javascript:alert(1)"})
+            await step("c2a_user_settings", "patch_avatar_null", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": None})
+            await step("c2a_user_settings", "patch_text_fields_120", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": "g" * 120, "experienceLevel": "e" * 120, "activityLevel": "a" * 120, "timeAvailability": "t" * 120})
+            await step("c2a_user_settings", "patch_text_field_121_400", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": "g" * 121})
+            await step("c2a_user_settings", "patch_text_fields_null", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": None, "experienceLevel": None, "activityLevel": None, "timeAvailability": None})
+            await step("c2a_user_settings", "patch_lists_20_items", "PATCH", "/api/user/settings", user_key="member_4", body={"dietaryPreferences": [f"diet-{i}" for i in range(20)], "wellnessInterests": ["  sleep  ", "", "sleep", "x" * 50]})
+            await step("c2a_user_settings", "patch_lists_21_items_400", "PATCH", "/api/user/settings", user_key="member_4", body={"dietaryPreferences": [f"d{i}" for i in range(21)]})
+            await step("c2a_user_settings", "patch_lists_item_51_400", "PATCH", "/api/user/settings", user_key="member_4", body={"wellnessInterests": ["w" * 51]})
+            await step("c2a_user_settings", "patch_bool_prefs", "PATCH", "/api/user/settings", user_key="member_4", body={"shareHealthData": True, "personalizedRecommendations": False})
+            await step("c2a_user_settings", "patch_bool_pref_invalid_400", "PATCH", "/api/user/settings", user_key="member_4", body={"shareHealthData": "yes"})
+            await step("c2a_user_settings", "patch_notifications_all_7", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"dailyCheckInReminder": True, "weeklyReflection": True, "communityReplies": False, "emailNotifications": False, "pushNotifications": True, "challengeUpdates": False, "aiRecommendations": False}})
+            await step("c2a_user_settings", "patch_notifications_partial", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"pushNotifications": False}})
+            await step("c2a_user_settings", "patch_notifications_unknown_key_400", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"bogusKey": True}})
+            await step("c2a_user_settings", "patch_notifications_non_bool_400", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"pushNotifications": "true"}})
+            await step("c2a_user_settings", "patch_email_duplicate_409", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "member1@seed.steadyai.test"})
+            await step("c2a_user_settings", "patch_email_same_case_ws", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "  MEMBER4@seed.steadyai.test  "})
+            await step("c2a_user_settings", "patch_email_invalid_400", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "not-an-email"})
+            await step("c2a_user_settings", "patch_unknown_top_key", "PATCH", "/api/user/settings", user_key="member_4", body={"unknownExtra": 123, "displayName": "Member Four Updated"})
+            await step("c2a_user_settings", "patch_no_auth_401", "PATCH", "/api/user/settings", body={"displayName": "Anon"})
+            await step("c2a_user_settings", "patch_bad_auth_401", "PATCH", "/api/user/settings", headers={"Authorization": "Bearer invalid-token"}, body={"displayName": "Bad"})
+            await step("c2a_user_settings", "patch_deactivated_401", "PATCH", "/api/user/settings", user_key="deactivated_1", body={"displayName": "Ghost"})
+            await step("c2a_user_settings", "get_after_patch_member4", "GET", "/api/user/settings", user_key="member_4")
+
+            # Group: c2a_user_password (C2A.1 - keep <= 4 calls per user so 5/min limiter in Python passes)
+            recorded_date = await reset_db("c2a_user_password")
+            await step("c2a_user_password", "no_auth_401", "POST", "/api/user/password", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "bad_auth_401", "POST", "/api/user/password", headers={"Authorization": "Bearer invalid-token"}, body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "deactivated_401", "POST", "/api/user/password", user_key="deactivated_1", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "oauth_no_hash_409", "POST", "/api/user/password", user_key="c2a_nopw_1", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "missing_fields_400", "POST", "/api/user/password", user_key="member_4", body={})
+            await step("c2a_user_password", "wrong_current_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "WrongPassword!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "new_7_chars_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "SteadyPass123!", "newPassword": "1234567"})
+            await step("c2a_user_password", "new_129_chars_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "SteadyPass123!", "newPassword": "x" * 129})
+            await step("c2a_user_password", "new_8_chars_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "SteadyPass123!", "newPassword": "12345678"})
+            await step("c2a_user_password", "new_128_chars_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "12345678", "newPassword": "x" * 128})
+            await step("c2a_user_password", "new_same_as_current_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "x" * 128, "newPassword": "x" * 128})
+            await step("c2a_user_password", "change_to_new_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "x" * 128, "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "login_old_401", "POST", "/api/auth/login", body={"email": "c2apw@seed.steadyai.test", "password": "SteadyPass123!"})
+            await step("c2a_user_password", "login_new_200", "POST", "/api/auth/login", body={"email": "c2apw@seed.steadyai.test", "password": "NewStrongPass99!"})
+
+            # Group: c2a_user_delete (C2A.1 - account deletion + follow-ups)
+            recorded_date = await reset_db("c2a_user_delete")
+            await step("c2a_user_delete", "no_auth_401", "POST", "/api/user/account/delete", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "bad_auth_401", "POST", "/api/user/account/delete", headers={"Authorization": "Bearer invalid-token"}, body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "deactivated_401", "POST", "/api/user/account/delete", user_key="deactivated_1", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "missing_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={})
+            await step("c2a_user_delete", "lowercase_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "delete my account"})
+            await step("c2a_user_delete", "wrong_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "DELETE"})
+            await step("c2a_user_delete", "correct_delete_200", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "me_after_delete_401", "GET", "/api/auth/me", user_key="c2a_del_1")
+            await step("c2a_user_delete", "login_after_delete_401", "POST", "/api/auth/login", body={"email": "c2adel@seed.steadyai.test", "password": "SteadyPass123!"})
 
         return counts
     finally:

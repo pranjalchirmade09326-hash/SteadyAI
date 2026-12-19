@@ -1,0 +1,22 @@
+{
+  "order": 244,
+  "group": "c2a_user_delete",
+  "name": "login_after_delete_401",
+  "method": "POST",
+  "route": "/api/auth/login",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "email": "c2adel@seed.steadyai.test",
+    "password": "SteadyPass123!"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized",
+    "message": "Invalid email or password"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,27 @@
+{
+  "order": 161,
+  "group": "c2a_checkins",
+  "name": "post_duplicate_today_409",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2a_ci_1",
+  "requestBody": {
+    "mood": "HAPPY",
+    "waterIntakeMl": 2200,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "COMPLETED",
+    "reflection": "  Strong focus today! \ud83d\udcaa  "
+  },
+  "status": 409,
+  "responseBody": {
+    "error": "You already completed today\u2019s check-in."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

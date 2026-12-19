@@ -1,0 +1,18 @@
+{
+  "order": 135,
+  "group": "c2a_challenge_join",
+  "name": "join_invalid_uuid_400",
+  "method": "POST",
+  "route": "/api/challenges/not-a-uuid/join",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": null,
+  "status": 400,
+  "responseBody": {
+    "error": "Invalid challenge id"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

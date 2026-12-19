@@ -1,0 +1,83 @@
+{
+  "order": 210,
+  "group": "c2a_user_settings",
+  "name": "patch_notifications_all_7",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "notifications": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": false,
+      "emailNotifications": false,
+      "pushNotifications": true,
+      "challengeUpdates": false,
+      "aiRecommendations": false
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "id": "30000000-0000-4000-8000-000000000004",
+    "email": "member4@seed.steadyai.test",
+    "displayName": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \ud83d\udcaa",
+    "avatarUrl": null,
+    "age": null,
+    "primaryGoal": null,
+    "experienceLevel": null,
+    "activityLevel": null,
+    "timeAvailability": null,
+    "dietaryPreferences": [
+      "diet-0",
+      "diet-1",
+      "diet-2",
+      "diet-3",
+      "diet-4",
+      "diet-5",
+      "diet-6",
+      "diet-7",
+      "diet-8",
+      "diet-9",
+      "diet-10",
+      "diet-11",
+      "diet-12",
+      "diet-13",
+      "diet-14",
+      "diet-15",
+      "diet-16",
+      "diet-17",
+      "diet-18",
+      "diet-19"
+    ],
+    "wellnessInterests": [
+      "sleep",
+      "sleep",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "shareHealthData": true,
+    "personalizedRecommendations": false,
+    "notificationSettings": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": false,
+      "emailNotifications": false,
+      "pushNotifications": true,
+      "challengeUpdates": false,
+      "aiRecommendations": false
+    },
+    "notifications": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": false,
+      "emailNotifications": false,
+      "pushNotifications": true,
+      "challengeUpdates": false,
+      "aiRecommendations": false
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,20 @@
+{
+  "order": 187,
+  "group": "c2a_user_settings",
+  "name": "patch_display_name_empty_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "displayName": "   "
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Name must be between 1 and 80 characters."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

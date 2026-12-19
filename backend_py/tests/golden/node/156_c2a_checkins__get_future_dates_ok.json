@@ -1,0 +1,36 @@
+{
+  "order": 156,
+  "group": "c2a_checkins",
+  "name": "get_future_dates_ok",
+  "method": "GET",
+  "route": "/api/check-ins",
+  "query": {
+    "from": "2026-12-20",
+    "to": "2026-12-24"
+  },
+  "requestHeaders": {},
+  "userKey": "c2a_ci_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [],
+    "today": "2026-12-19",
+    "weekly": {
+      "checkIns": 0,
+      "days": 7,
+      "percentage": 0
+    },
+    "monthly": {
+      "checkIns": 0,
+      "days": 30,
+      "percentage": 0
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "from",
+    "to",
+    "today"
+  ]
+}
