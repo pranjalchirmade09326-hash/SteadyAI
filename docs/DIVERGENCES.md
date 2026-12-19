@@ -6,6 +6,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Node's Prisma `where` object placed a second `OR` key for cursor pagination that overwrote the `{ challengeId }, { challengeId: null }` `OR` filter on page 2+. Python combines both conditions with `and_(or_(challengeId == active, challengeId IS NULL), or_(cursor))` so posts from other challenges never leak onto paginated pages.
 - **2. Extended micronutrients persisted on `NutritionItem` (`POST /api/nutrition/ingest`):**
   Node's `toItemCreateInput` dropped `fiberG`, `sodiumMg`, `sugarG`, and `saturatedFatG` returned by the nutrition estimation prompt (`nutrition-v2`). Python persists all four micronutrient columns on `NutritionItem`.
+- **4. LLM provider fallback chain and strict JSON object validation (`app/services/llm/`):**
+  Legacy Node `src/services/llm/client.ts` only attempts the single configured provider and calls raw `JSON.parse` without JSON mode or schema validation. Python tries the configured primary provider first and falls back across the remaining configured providers (`gemini` -> `openai` -> `groq`), and `generate_object` enforces JSON mode (`responseMimeType: "application/json"` / `response_format: {"type": "json_object"}`) plus Pydantic model validation (`F17`).
 - **5. `NotificationType.COACH_FEEDBACK` enum matching (`GET /api/member/dashboard`, `GET /api/member/coach-feedback`):**
   Python matches both the native `NotificationType.COACH_FEEDBACK` enum column and legacy `payload->>'type' = 'COACH_FEEDBACK'` rows on dispatched coach notifications.
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
@@ -67,6 +69,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Python sorts `reactions` deterministically by `(createdAt ASC, id ASC)`, whereas Node omits explicit reaction ordering so updated reactions reorder in PostgreSQL heap scans.
 - **34. Missing Supabase configuration status (`POST /api/nutrition/{entryId}/images`):**
   Python raises `500` when `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is unconfigured (`AppError(500, ...)`), whereas Node catches the error generically as `400`.
+- **35. Legacy plaintext `UserApiKeys` decrypt fallback (`app/services/llm/client.py`):**
+  When decrypting a stored per-user Gemini or Groq key fails (e.g., an unmigrated plaintext row written by legacy Node or missing `API_KEY_ENCRYPTION_KEY`), Python logs a warning without key material and falls back to the server environment key (or no-key deterministic fallback) instead of crashing the request. One-off encryption of legacy rows remains required before Phase 9 cutover.
 
 ## Phase 9 Cutover Checklist
 

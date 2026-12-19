@@ -7,6 +7,7 @@ from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from typing import Annotated, Any
 
+import httpx
 from fastapi import Depends, HTTPException, Request
 from jwt import PyJWTError
 from sqlalchemy import select
@@ -27,6 +28,14 @@ def get_app_settings(request: Request) -> Settings:
     if isinstance(state_settings, Settings):
         return state_settings
     return get_settings()
+
+
+def get_http_client(request: Request) -> httpx.AsyncClient | None:
+    """Return the lifespan-managed shared httpx.AsyncClient if initialized."""
+    app_obj = request.scope.get("app")
+    app_state = getattr(app_obj, "state", None)
+    client = getattr(app_state, "http_client", None)
+    return client if isinstance(client, httpx.AsyncClient) else None
 
 logger = logging.getLogger(__name__)
 
