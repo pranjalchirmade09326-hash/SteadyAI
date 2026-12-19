@@ -222,7 +222,11 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
             "method": method,
             "route": route,
             "query": query or {},
-            "requestHeaders": {k: v for k, v in req_headers.items() if k.lower() != "authorization"},
+            "requestHeaders": {
+                k: v
+                for k, v in req_headers.items()
+                if k.lower() != "authorization" or (user_key is None and v == "Bearer invalid-token")
+            },
             "userKey": user_key,
             "requestBody": body,
             "status": response.status_code,
@@ -854,6 +858,355 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
                 "POST",
                 "/api/auth/google/callback",
                 body={},
+            )
+
+            # Group: 6a_agents (POST /api/agents/respond — blank LLM keys fallback + edges)
+            recorded_date = await reset_db("6a_agents")
+            long_prompt = "Build a realistic routine for busy weekdays " * 16  # 704 chars (> 500 cap)
+            emoji_boundary_prompt = ("a" * 498) + "💪🏽🥗🔥"
+            await step(
+                "6a_agents",
+                "meal_planner_valid",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "MEAL_PLANNER", "prompt": "High protein vegan meals for 30 minute lunches"},
+            )
+            await step(
+                "6a_agents",
+                "habit_coach_valid",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": "I keep skipping evening workouts when tired"},
+            )
+            await step(
+                "6a_agents",
+                "community_guide_valid",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "COMMUNITY_GUIDE", "prompt": "How can I share small wins around sleep and mobility?"},
+            )
+            await step(
+                "6a_agents",
+                "prompt_truncated_long",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": long_prompt},
+            )
+            await step(
+                "6a_agents",
+                "prompt_unicode_emoji",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "COMMUNITY_GUIDE", "prompt": "Consistency over perfection! 💪🏽🥗🔥 sleep & strength"},
+            )
+            await step(
+                "6a_agents",
+                "prompt_emoji_boundary_500",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": emoji_boundary_prompt},
+            )
+            await step(
+                "6a_agents",
+                "extra_user_id_and_bad_history",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={
+                    "agentType": "MEAL_PLANNER",
+                    "prompt": "Quick breakfast ideas",
+                    "userId": "30000000-0000-4000-8000-000000000002",
+                    "history": [{"role": "evil-role", "content": "ignored"}],
+                },
+            )
+            await step(
+                "6a_agents",
+                "empty_prompt_400",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": ""},
+            )
+            await step(
+                "6a_agents",
+                "whitespace_prompt_400",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": "   \t\n  "},
+            )
+            await step(
+                "6a_agents",
+                "unknown_agent_400",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "UNKNOWN_AGENT", "prompt": "Hello"},
+            )
+            await step(
+                "6a_agents",
+                "missing_fields_400",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={},
+            )
+            await step(
+                "6a_agents",
+                "wrong_types_400",
+                "POST",
+                "/api/agents/respond",
+                user_key="member_1",
+                body={"agentType": "HABIT_COACH", "prompt": 12345},
+            )
+            await step(
+                "6a_agents",
+                "unauth_401",
+                "POST",
+                "/api/agents/respond",
+                body={"agentType": "HABIT_COACH", "prompt": "Hello"},
+            )
+            await step(
+                "6a_agents",
+                "bad_auth_401",
+                "POST",
+                "/api/agents/respond",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"agentType": "HABIT_COACH", "prompt": "Hello"},
+            )
+
+            # Group: 6a_educator (POST /api/educator — blank LLM keys fallback + truncateToWords edges)
+            recorded_date = await reset_db("6a_educator")
+            long_question = " ".join(f"word{i}" for i in range(1, 321))  # 320 words (> 250 cap)
+            await step(
+                "6a_educator",
+                "lesson_valid",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": "How much protein should I eat for muscle recovery and better sleep?"},
+            )
+            await step(
+                "6a_educator",
+                "lesson_with_context",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={
+                    "userQuestion": "Why do rest days matter for habit consistency?",
+                    "threadContext": "Member trained 6 days straight and feels sore",
+                },
+            )
+            await step(
+                "6a_educator",
+                "lesson_long_over_250_words",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": long_question},
+            )
+            await step(
+                "6a_educator",
+                "myth_correction_valid",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={
+                    "communityPostText": "Eating carbs after 6pm guarantees fat gain, that is wrong for everyone.",
+                    "threadContext": "Nutrition Q&A thread",
+                },
+            )
+            await step(
+                "6a_educator",
+                "myth_precedence_and_emoji",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={
+                    "communityPostText": "No sleep needed for strength 💪🔥 — myth or fact?",
+                    "userQuestion": "Should I lift every day?",
+                    "history": [{"role": "invalid", "content": "ignored"}],
+                },
+            )
+            await step(
+                "6a_educator",
+                "missing_both_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={},
+            )
+            await step(
+                "6a_educator",
+                "empty_question_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": ""},
+            )
+            await step(
+                "6a_educator",
+                "whitespace_question_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": "   \t  "},
+            )
+            await step(
+                "6a_educator",
+                "whitespace_post_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"communityPostText": "  \n "},
+            )
+            await step(
+                "6a_educator",
+                "wrong_type_context_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": "Valid question", "threadContext": 42},
+            )
+            await step(
+                "6a_educator",
+                "wrong_type_question_400",
+                "POST",
+                "/api/educator",
+                user_key="member_1",
+                body={"userQuestion": ["bad"]},
+            )
+            await step(
+                "6a_educator",
+                "unauth_401",
+                "POST",
+                "/api/educator",
+                body={"userQuestion": "What is protein?"},
+            )
+            await step(
+                "6a_educator",
+                "bad_auth_401",
+                "POST",
+                "/api/educator",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"userQuestion": "What is protein?"},
+            )
+
+            # Group: 6a_mcp_summary (POST /api/mcp/user-summary)
+            recorded_date = await reset_db("6a_mcp_summary")
+            many_prefs = [f"Pref-{i:02d}" for i in range(25, 0, -1)]
+            await step(
+                "6a_mcp_summary",
+                "valid_full",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={
+                    "profile": {
+                        "userId": "30000000-0000-4000-8000-000000000001",
+                        "onboardingCompleted": True,
+                        "primaryGoal": "  Build   consistency 💪  ",
+                        "experienceLevel": "beginner",
+                        "dietaryPreferences": ["Vegan", "  ", "  High   Protein  ", *many_prefs],
+                        "timeAvailability": "30 min",
+                    },
+                    "challengeActivity": {
+                        "activeChallengeId": "50000000-0000-4000-8000-000000000001",
+                        "participationStatus": "JOINED",
+                        "totalCheckIns": 7,
+                        "completedCheckIns": 5,
+                        "partialCheckIns": 1,
+                        "skippedCheckIns": 1,
+                        "lastCheckInAt": "2026-12-01T10:15:30Z",
+                    },
+                    "communityEngagement": {
+                        "postsCount": 4,
+                        "reactionsGivenCount": 10,
+                        "reactionsReceivedCount": 6,
+                        "lastPostAt": "not-a-date",
+                    },
+                    "purchaseHistory": {
+                        "totalPurchases": 2,
+                        "totalSpentCents": 1005,
+                        "lastPurchaseAt": "2026-11-20T08:00:00.000Z",
+                        "topProductIds": [f"p-{i}" for i in range(1, 14)],
+                    },
+                },
+            )
+            await step(
+                "6a_mcp_summary",
+                "valid_minimal_other_user_id",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={
+                    "profile": {"userId": "30000000-0000-4000-8000-000000000002"},
+                    "history": [{"role": "bad-role", "content": "ignored"}],
+                },
+            )
+            await step(
+                "6a_mcp_summary",
+                "raw_health_data_blocked_400",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={
+                    "profile": {"userId": "30000000-0000-4000-8000-000000000001"},
+                    "communityEngagement": {"nested": [{"biometrics": {"hr": 65}}]},
+                },
+            )
+            await step(
+                "6a_mcp_summary",
+                "missing_profile_400",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={},
+            )
+            await step(
+                "6a_mcp_summary",
+                "empty_user_id_400",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={"profile": {"userId": "   "}},
+            )
+            await step(
+                "6a_mcp_summary",
+                "wrong_type_profile_400",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={"profile": "not-an-object"},
+            )
+            await step(
+                "6a_mcp_summary",
+                "wrong_type_user_id_400",
+                "POST",
+                "/api/mcp/user-summary",
+                user_key="member_1",
+                body={"profile": {"userId": 123}},
+            )
+            await step(
+                "6a_mcp_summary",
+                "unauth_401",
+                "POST",
+                "/api/mcp/user-summary",
+                body={"profile": {"userId": "30000000-0000-4000-8000-000000000001"}},
+            )
+            await step(
+                "6a_mcp_summary",
+                "bad_auth_401",
+                "POST",
+                "/api/mcp/user-summary",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"profile": {"userId": "30000000-0000-4000-8000-000000000001"}},
             )
 
         return counts

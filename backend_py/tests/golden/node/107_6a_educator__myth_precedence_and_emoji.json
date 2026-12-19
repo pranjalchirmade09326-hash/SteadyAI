@@ -1,0 +1,45 @@
+{
+  "order": 107,
+  "group": "6a_educator",
+  "name": "myth_precedence_and_emoji",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "communityPostText": "No sleep needed for strength \ud83d\udcaa\ud83d\udd25 \u2014 myth or fact?",
+    "userQuestion": "Should I lift every day?",
+    "history": [
+      {
+        "role": "invalid",
+        "content": "ignored"
+      }
+    ]
+  },
+  "status": 200,
+  "responseBody": {
+    "mode": "myth-correction",
+    "suggestedCorrection": "Thanks for sharing this perspective. A gentle clarification is that results usually come from consistent habits, progressive training, and overall nutrition patterns rather than one single rule.",
+    "context": "Community context: \"No sleep needed for strength \ud83d\udcaa\ud83d\udd25 \u2014 common misconception or fact?\". A supportive response can acknowledge effort first, then offer practical evidence-aligned guidance and invite discussion.",
+    "citations": [
+      {
+        "title": "ACSM Position Stand on Progression Models in Resistance Training",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/19204579/"
+      },
+      {
+        "title": "WHO Physical Activity Guidelines",
+        "url": "https://www.who.int/publications/i/item/9789240015128"
+      },
+      {
+        "title": "CDC Sleep and Sleep Disorders",
+        "url": "https://www.cdc.gov/sleep/"
+      }
+    ],
+    "disclaimer": "Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician.",
+    "provider": "fallback"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

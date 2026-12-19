@@ -1,0 +1,161 @@
+{
+  "order": 116,
+  "group": "6a_mcp_summary",
+  "name": "valid_full",
+  "method": "POST",
+  "route": "/api/mcp/user-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "profile": {
+      "userId": "30000000-0000-4000-8000-000000000001",
+      "onboardingCompleted": true,
+      "primaryGoal": "  Build   consistency \ud83d\udcaa  ",
+      "experienceLevel": "beginner",
+      "dietaryPreferences": [
+        "Vegan",
+        "  ",
+        "  High   Protein  ",
+        "Pref-25",
+        "Pref-24",
+        "Pref-23",
+        "Pref-22",
+        "Pref-21",
+        "Pref-20",
+        "Pref-19",
+        "Pref-18",
+        "Pref-17",
+        "Pref-16",
+        "Pref-15",
+        "Pref-14",
+        "Pref-13",
+        "Pref-12",
+        "Pref-11",
+        "Pref-10",
+        "Pref-09",
+        "Pref-08",
+        "Pref-07",
+        "Pref-06",
+        "Pref-05",
+        "Pref-04",
+        "Pref-03",
+        "Pref-02",
+        "Pref-01"
+      ],
+      "timeAvailability": "30 min"
+    },
+    "challengeActivity": {
+      "activeChallengeId": "50000000-0000-4000-8000-000000000001",
+      "participationStatus": "JOINED",
+      "totalCheckIns": 7,
+      "completedCheckIns": 5,
+      "partialCheckIns": 1,
+      "skippedCheckIns": 1,
+      "lastCheckInAt": "2026-12-01T10:15:30Z"
+    },
+    "communityEngagement": {
+      "postsCount": 4,
+      "reactionsGivenCount": 10,
+      "reactionsReceivedCount": 6,
+      "lastPostAt": "not-a-date"
+    },
+    "purchaseHistory": {
+      "totalPurchases": 2,
+      "totalSpentCents": 1005,
+      "lastPurchaseAt": "2026-11-20T08:00:00.000Z",
+      "topProductIds": [
+        "p-1",
+        "p-2",
+        "p-3",
+        "p-4",
+        "p-5",
+        "p-6",
+        "p-7",
+        "p-8",
+        "p-9",
+        "p-10",
+        "p-11",
+        "p-12",
+        "p-13"
+      ]
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "schemaVersion": "v1",
+    "generatedAt": "2026-12-19T08:22:13.722Z",
+    "userId": "30000000-0000-4000-8000-000000000001",
+    "profile": {
+      "onboardingCompleted": true,
+      "primaryGoal": "Build consistency \ud83d\udcaa",
+      "experienceLevel": "beginner",
+      "dietaryPreferences": [
+        "high protein",
+        "pref-08",
+        "pref-09",
+        "pref-10",
+        "pref-11",
+        "pref-12",
+        "pref-13",
+        "pref-14",
+        "pref-15",
+        "pref-16",
+        "pref-17",
+        "pref-18",
+        "pref-19",
+        "pref-20",
+        "pref-21",
+        "pref-22",
+        "pref-23",
+        "pref-24",
+        "pref-25",
+        "vegan"
+      ],
+      "timeAvailability": "30 min"
+    },
+    "challengeActivity": {
+      "activeChallengeId": "50000000-0000-4000-8000-000000000001",
+      "participationStatus": "JOINED",
+      "checkIns": {
+        "total": 7,
+        "completed": 5,
+        "partial": 1,
+        "skipped": 1,
+        "completionRate": 0.7143,
+        "lastCheckInAt": "2026-12-01T10:15:30.000Z"
+      }
+    },
+    "communityEngagement": {
+      "postsCount": 4,
+      "reactionsGivenCount": 10,
+      "reactionsReceivedCount": 6,
+      "lastPostAt": null
+    },
+    "purchaseHistory": {
+      "totalPurchases": 2,
+      "totalSpentCents": 1005,
+      "averageOrderValueCents": 503,
+      "lastPurchaseAt": "2026-11-20T08:00:00.000Z",
+      "topProductIds": [
+        "p-1",
+        "p-2",
+        "p-3",
+        "p-4",
+        "p-5",
+        "p-6",
+        "p-7",
+        "p-8",
+        "p-9",
+        "p-10"
+      ]
+    },
+    "safety": {
+      "piiIncluded": false,
+      "rawHealthDataIncluded": false
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

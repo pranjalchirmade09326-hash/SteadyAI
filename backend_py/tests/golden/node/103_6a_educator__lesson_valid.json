@@ -1,0 +1,29 @@
+{
+  "order": 103,
+  "group": "6a_educator",
+  "name": "lesson_valid",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userQuestion": "How much protein should I eat for muscle recovery and better sleep?"
+  },
+  "status": 200,
+  "responseBody": {
+    "mode": "lesson",
+    "lesson": "You asked: \"How much protein should I eat for muscle recovery and better sleep?\". A practical evidence-based approach is to pick one small action you can repeat daily, measure it, and adjust weekly. Focus first on consistency before intensity: repeated moderate effort usually produces better long-term results than short bursts of extreme effort. Use a simple loop: plan one action, complete it, log the result, and review patterns every 7 days. Evidence lens: sleep regularity and recovery principles, basic sports nutrition and energy balance principles, progressive overload and training consistency principles.... Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician....",
+    "wordCount": 108,
+    "disclaimer": "Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician.",
+    "evidenceBasis": [
+      "sleep regularity and recovery principles",
+      "basic sports nutrition and energy balance principles",
+      "progressive overload and training consistency principles"
+    ],
+    "provider": "fallback"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

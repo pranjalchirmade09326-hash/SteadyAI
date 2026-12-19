@@ -1,0 +1,29 @@
+{
+  "order": 104,
+  "group": "6a_educator",
+  "name": "lesson_with_context",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userQuestion": "Why do rest days matter for habit consistency?",
+    "threadContext": "Member trained 6 days straight and feels sore"
+  },
+  "status": 200,
+  "responseBody": {
+    "mode": "lesson",
+    "lesson": "You asked: \"Why do rest days matter for habit consistency?\". Context considered: Member trained 6 days straight and feels sore. A practical evidence-based approach is to pick one small action you can repeat daily, measure it, and adjust weekly. Focus first on consistency before intensity: repeated moderate effort usually produces better long-term results than short bursts of extreme effort. Use a simple loop: plan one action, complete it, log the result, and review patterns every 7 days. Evidence lens: sleep regularity and recovery principles, behavior-change consistency and cue-based habit formation.... Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician....",
+    "wordCount": 107,
+    "disclaimer": "Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician.",
+    "evidenceBasis": [
+      "sleep regularity and recovery principles",
+      "behavior-change consistency and cue-based habit formation"
+    ],
+    "provider": "fallback"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

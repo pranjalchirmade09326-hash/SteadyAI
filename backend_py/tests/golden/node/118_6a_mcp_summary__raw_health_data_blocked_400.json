@@ -1,0 +1,31 @@
+{
+  "order": 118,
+  "group": "6a_mcp_summary",
+  "name": "raw_health_data_blocked_400",
+  "method": "POST",
+  "route": "/api/mcp/user-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "profile": {
+      "userId": "30000000-0000-4000-8000-000000000001"
+    },
+    "communityEngagement": {
+      "nested": [
+        {
+          "biometrics": {
+            "hr": 65
+          }
+        }
+      ]
+    }
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Raw health data is not allowed in MCP summary input"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

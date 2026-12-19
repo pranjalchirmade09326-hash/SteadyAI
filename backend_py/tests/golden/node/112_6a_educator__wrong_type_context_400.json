@@ -1,0 +1,21 @@
+{
+  "order": 112,
+  "group": "6a_educator",
+  "name": "wrong_type_context_400",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "userQuestion": "Valid question",
+    "threadContext": 42
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "threadContext must be a string when provided"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,39 @@
+{
+  "order": 91,
+  "group": "6a_agents",
+  "name": "community_guide_valid",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "COMMUNITY_GUIDE",
+    "prompt": "How can I share small wins around sleep and mobility?"
+  },
+  "status": 200,
+  "responseBody": {
+    "text": "Encourage small, regular interactions and simple post prompts to build consistency.\n\n**Post idea \u2014 Weekly check-in**: Share one update about your share and one next step for tomorrow. (A structured prompt makes posting easier and more consistent.)\n\n**Peer outreach**: Send one supportive check-in to a community member today.",
+    "reasoning": [
+      {
+        "title": "Intent",
+        "detail": "Used your context to shape community suggestions: \"How can I share small wins around sleep and mobility?\"."
+      },
+      {
+        "title": "Fairness",
+        "detail": "No popularity ranking was used in recommendations."
+      },
+      {
+        "title": "Quick win",
+        "detail": "One fast action identified for immediate engagement."
+      },
+      {
+        "title": "Execution",
+        "detail": "Selected one post prompt and one outreach prompt for low-friction action."
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

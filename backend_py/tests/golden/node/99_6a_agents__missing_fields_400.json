@@ -1,0 +1,18 @@
+{
+  "order": 99,
+  "group": "6a_agents",
+  "name": "missing_fields_400",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {},
+  "status": 400,
+  "responseBody": {
+    "error": "agentType must be one of MEAL_PLANNER, HABIT_COACH, COMMUNITY_GUIDE"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

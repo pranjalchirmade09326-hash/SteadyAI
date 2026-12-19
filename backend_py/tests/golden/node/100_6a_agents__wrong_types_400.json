@@ -1,0 +1,21 @@
+{
+  "order": 100,
+  "group": "6a_agents",
+  "name": "wrong_types_400",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "HABIT_COACH",
+    "prompt": 12345
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "prompt is required"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
