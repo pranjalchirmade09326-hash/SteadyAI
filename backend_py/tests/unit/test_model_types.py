@@ -23,36 +23,68 @@ DATE_ONLY_COLUMNS = frozenset(
     {
         ("NutritionDailySummary", "date"),
         ("NutritionHealthCorrelation", "nutritionDate"),
+        ("DailyWellnessCheckIn", "checkInDate"),
+        ("DailyWellnessCheckIn", "entryDate"),
     }
 )
 
 
-def _parse_prisma_tables(sql_text: str) -> dict[str, dict[str, tuple[str, bool, bool]]]:
-    """Parse CREATE TABLE columns -> {table: {col: (sql_type, not_null, has_default)}}."""
+def _parse_column_def(rest: str) -> tuple[str, bool, bool]:
+    not_null = "NOT NULL" in rest
+    has_default = " DEFAULT " in f" {rest} "
+    sql_type = rest.split(" NOT NULL")[0].split(" DEFAULT ")[0].strip()
+    return sql_type, not_null, has_default
+
+
+def _parse_prisma_tables(migration_dir: Path) -> dict[str, dict[str, tuple[str, bool, bool]]]:
+    """Replay Prisma migration SQL files -> {table: {col: (sql_type, not_null, has_default)}}."""
     tables: dict[str, dict[str, tuple[str, bool, bool]]] = {}
-    pattern = re.compile(r'CREATE TABLE "([^"]+)" \((.*?)\n\);', re.DOTALL)
-    for match in pattern.finditer(sql_text):
-        table_name = match.group(1)
-        body = match.group(2)
-        cols: dict[str, tuple[str, bool, bool]] = {}
-        for raw_line in body.splitlines():
-            line = raw_line.strip().rstrip(",")
-            if not line.startswith('"'):
+    create_pat = re.compile(r'CREATE TABLE (?:IF NOT EXISTS )?"([^"]+)" \((.*?)\n\);', re.DOTALL)
+    alter_pat = re.compile(r'ALTER TABLE "([^"]+)"\s+(.*?);', re.DOTALL)
+
+    for sql_file in sorted(migration_dir.glob("*/migration.sql")):
+        sql_text = sql_file.read_text(encoding="utf-8")
+        for match in create_pat.finditer(sql_text):
+            table_name, body = match.group(1), match.group(2)
+            cols: dict[str, tuple[str, bool, bool]] = {}
+            for raw_line in body.splitlines():
+                line = raw_line.strip().rstrip(",")
+                if not line.startswith('"'):
+                    continue
+                col_match = re.match(r'^"([^"]+)"\s+(.+)$', line)
+                if col_match:
+                    cols[col_match.group(1)] = _parse_column_def(col_match.group(2))
+            tables[table_name] = cols
+
+        for match in alter_pat.finditer(sql_text):
+            table_name, body = match.group(1), match.group(2)
+            if table_name not in tables:
                 continue
-            col_match = re.match(r'^"([^"]+)"\s+(.+)$', line)
-            if not col_match:
-                continue
-            col_name, rest = col_match.group(1), col_match.group(2)
-            not_null = "NOT NULL" in rest
-            has_default = " DEFAULT " in f" {rest} "
-            sql_type = rest.split(" NOT NULL")[0].split(" DEFAULT ")[0].strip()
-            cols[col_name] = (sql_type, not_null, has_default)
-        tables[table_name] = cols
+            for raw_clause in body.splitlines():
+                clause = raw_clause.strip().rstrip(",")
+                add_m = re.match(r'^ADD COLUMN (?:IF NOT EXISTS )?"([^"]+)"\s+(.+)$', clause)
+                if add_m:
+                    col_name = add_m.group(1)
+                    if col_name not in tables[table_name]:
+                        tables[table_name][col_name] = _parse_column_def(add_m.group(2))
+                    continue
+                alt_m = re.match(r'^ALTER COLUMN "([^"]+)"\s+(.+)$', clause)
+                if alt_m and alt_m.group(1) in tables[table_name]:
+                    col_name, action = alt_m.group(1), alt_m.group(2)
+                    cur_type, cur_nn, cur_def = tables[table_name][col_name]
+                    if "SET NOT NULL" in action:
+                        cur_nn = True
+                    if "SET DEFAULT" in action:
+                        cur_def = True
+                    type_m = re.match(r'^TYPE\s+(.+?)\s+USING\b', action)
+                    if type_m:
+                        cur_type = type_m.group(1).strip()
+                    tables[table_name][col_name] = (cur_type, cur_nn, cur_def)
     return tables
 
 
 def test_text_vs_uuid_primary_and_foreign_keys() -> None:
-    assert len(Base.metadata.tables) == 32
+    assert len(Base.metadata.tables) == 39
     for table_name, table in Base.metadata.tables.items():
         id_col = table.c["id"]
         if table_name in TEXT_PK_TABLES:
@@ -82,6 +114,7 @@ def test_date_vs_utc_naive_columns() -> None:
                 "startsAt",
                 "endsAt",
                 "checkInDate",
+                "deactivatedAt",
                 "purchasedAt",
                 "respondedAt",
                 "scheduledAtUtc",
@@ -101,14 +134,14 @@ def test_date_vs_utc_naive_columns() -> None:
                 assert isinstance(col.type, UtcNaive), f"{key} must use UtcNaive"
 
 
-def test_all_columns_match_prisma_baseline_sql() -> None:
-    baseline_path = Path(__file__).resolve().parents[3] / "prisma" / "migrations" / "20261205000000_baseline" / "migration.sql"
-    prisma_tables = _parse_prisma_tables(baseline_path.read_text(encoding="utf-8"))
+def test_all_columns_match_prisma_migrations_sql() -> None:
+    migration_dir = Path(__file__).resolve().parents[3] / "prisma" / "migrations"
+    prisma_tables = _parse_prisma_tables(migration_dir)
     assert set(Base.metadata.tables.keys()) == set(prisma_tables.keys())
 
     for table_name, expected_cols in prisma_tables.items():
         sa_table = Base.metadata.tables[table_name]
-        assert list(sa_table.columns.keys()) == list(expected_cols.keys()), f"Column mismatch on {table_name}"
+        assert set(sa_table.columns.keys()) == set(expected_cols.keys()), f"Column mismatch on {table_name}"
         for col_name, (sql_type, not_null, has_default) in expected_cols.items():
             col = sa_table.c[col_name]
             assert (not col.nullable) is not_null, f"Nullability mismatch on {table_name}.{col_name}"
@@ -121,8 +154,12 @@ def test_all_columns_match_prisma_baseline_sql() -> None:
                 assert isinstance(col.type, sa.Uuid), f"{table_name}.{col_name}"
             elif sql_type == "TEXT":
                 assert isinstance(col.type, sa.Text), f"{table_name}.{col_name}"
+            elif sql_type == "VARCHAR(500)":
+                assert isinstance(col.type, sa.String) and col.type.length == 500, f"{table_name}.{col_name}"
             elif sql_type == "INTEGER":
                 assert isinstance(col.type, sa.Integer), f"{table_name}.{col_name}"
+            elif sql_type == "DOUBLE PRECISION":
+                assert isinstance(col.type, sa.Double), f"{table_name}.{col_name}"
             elif sql_type == "BOOLEAN":
                 assert isinstance(col.type, sa.Boolean), f"{table_name}.{col_name}"
             elif sql_type == "JSONB":

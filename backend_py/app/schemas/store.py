@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
 from app.schemas.common import CamelModel, JsDatetime
 
 
@@ -11,6 +13,15 @@ class StoreProductSchema(CamelModel):
     description: str
     price_cents: int
     currency: str = "USD"
+    category: str = "HEALTHY_LIFESTYLE"
+    image_url: str | None = None
+    image_gallery: list[str] = Field(default_factory=list)
+    rating: float = 4.8
+    review_count: int = 0
+    benefits: list[str] = Field(default_factory=list)
+    materials: str | None = None
+    is_featured: bool = False
+    is_new_arrival: bool = False
     who_its_for: str
     who_its_not_for: str
 

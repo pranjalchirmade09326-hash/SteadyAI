@@ -230,3 +230,126 @@ async def test_enroll_ignores_spoofed_user_id_and_creates_default_challenge(chal
             group_ids=created_group_ids,
             challenge_ids=created_challenge_ids,
         )
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping challenges catch-up DB tests")
+async def test_challenges_catalog_serialization_counts_and_targeted_checkin(challenges_db_env: None) -> None:
+    del challenges_db_env
+    tag = uuid.uuid4().hex[:8]
+    user_id = uuid.uuid4()
+    group_id = uuid.uuid4()
+    challenge_a = uuid.uuid4()
+    challenge_b = uuid.uuid4()
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(User(id=user_id, email=f"cc_{tag}@example.com", username=f"cc_{tag}", display_name="Cat"))
+        await session.flush()
+        session.add(CommunityGroup(id=group_id, name=f"Grp {tag}", owner_id=user_id))
+        await session.flush()
+        starts = utc_day_start()
+        session.add_all(
+            [
+                Challenge(
+                    id=challenge_a,
+                    group_id=group_id,
+                    creator_id=user_id,
+                    title=f"Challenge A {tag}",
+                    category="unknown category",
+                    difficulty="intermediate",
+                    duration_days=14,
+                    reward=None,
+                    reward_badge="Gold Badge",
+                    reward_points=250,
+                    status=ChallengeStatus.ACTIVE,
+                    starts_at=starts,
+                ),
+                Challenge(
+                    id=challenge_b,
+                    group_id=group_id,
+                    creator_id=user_id,
+                    title=f"Challenge B {tag}",
+                    category="mental wellness",
+                    difficulty="bogus",
+                    reward=None,
+                    reward_badge=None,
+                    reward_points=180,
+                    status=ChallengeStatus.ACTIVE,
+                    starts_at=starts,
+                ),
+            ]
+        )
+        await session.flush()
+        session.add_all(
+            [
+                ChallengeParticipation(
+                    id=uuid.uuid4(),
+                    challenge_id=challenge_a,
+                    user_id=user_id,
+                    status=ParticipationStatus.JOINED,
+                ),
+                ChallengeParticipation(
+                    id=uuid.uuid4(),
+                    challenge_id=challenge_b,
+                    user_id=user_id,
+                    status=ParticipationStatus.JOINED,
+                ),
+            ]
+        )
+        await session.commit()
+
+    token = sign_jwt(str(user_id), email=f"cc_{tag}@example.com", role=UserRole.MEMBER.value, secret=TEST_JWT_SECRET)
+    app = _make_app()
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            headers = {"Authorization": f"Bearer {token}"}
+            # Invalid or null challengeId matches Node exact 400 error message (Decision D3)
+            for bad_body in (
+                {"status": "COMPLETED", "challengeId": "not-a-uuid"},
+                {"status": "COMPLETED", "challengeId": None},
+            ):
+                bad_res = await client.post("/api/challenges/check-in", json=bad_body, headers=headers)
+                assert bad_res.status_code == 400
+                assert bad_res.json() == {"error": "status must be one of COMPLETED, PARTIAL, SKIPPED"}
+
+            # Unknown UUID challengeId -> 403
+            missing_res = await client.post(
+                "/api/challenges/check-in",
+                json={"status": "COMPLETED", "challengeId": str(uuid.uuid4())},
+                headers=headers,
+            )
+            assert missing_res.status_code == 403
+
+            # Target challenge_a specifically
+            ok_res = await client.post(
+                "/api/challenges/check-in",
+                json={"status": "PARTIAL", "challengeId": str(challenge_a)},
+                headers=headers,
+            )
+            assert ok_res.status_code == 201
+            assert ok_res.json()["challengeId"] == str(challenge_a)
+
+            get_a = await client.get(f"/api/challenges/{challenge_a}", headers=headers)
+            assert get_a.status_code == 200
+            a_json = get_a.json()
+            assert a_json["category"] == "DAILY_CONSISTENCY"
+            assert a_json["difficulty"] == "INTERMEDIATE"
+            assert a_json["reward"] == "Gold Badge"
+            assert a_json["durationDays"] == 14
+            assert a_json["_count"] == {"participations": 1}
+            assert len(a_json["participations"]) == 1
+            assert "createdAt" in a_json["participations"][0]
+            assert len(a_json["participations"][0]["checkIns"]) == 1
+            assert a_json["participations"][0]["checkIns"][0]["participationStatus"] == "PARTIAL"
+
+            get_b_anon = await client.get(f"/api/challenges/{challenge_b}")
+            assert get_b_anon.status_code == 200
+            b_json = get_b_anon.json()
+            assert b_json["category"] == "MENTAL_WELLNESS"
+            assert b_json["difficulty"] == "BEGINNER"
+            assert b_json["reward"] == "180 points"
+            assert b_json["_count"] == {"participations": 1}
+            assert "participations" not in b_json
+    finally:
+        await _cleanup(user_ids=[user_id], group_ids=[group_id], challenge_ids=[challenge_a, challenge_b])

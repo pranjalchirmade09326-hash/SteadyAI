@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 import uuid
 from datetime import timedelta
 
@@ -23,8 +24,10 @@ from app.models.enums import ChallengeStatus, DailyParticipationStatus, Particip
 from app.models.user import User
 from app.schemas.challenges import (
     ChallengeAuthResponse,
+    ChallengeCountSchema,
     ChallengeCreatorSchema,
     ChallengeGroupSchema,
+    ChallengeParticipationCheckInSchema,
     ChallengeParticipationStatusSchema,
     ChallengePublicResponse,
     CheckInCountsSchema,
@@ -44,11 +47,32 @@ ALLOWED_DAILY_STATUSES = frozenset(
         DailyParticipationStatus.SKIPPED.value,
     }
 )
+_UUID_V1_8_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
+_VALID_CHALLENGE_CATEGORIES = frozenset(
+    {"FITNESS", "NUTRITION", "HYDRATION", "MENTAL_WELLNESS", "DAILY_CONSISTENCY"}
+)
+_VALID_CHALLENGE_DIFFICULTIES = frozenset({"BEGINNER", "INTERMEDIATE", "ADVANCED"})
+
+
+def normalize_challenge_category(value: str) -> str:
+    """Mirror Node challengeCategory normalization in src/routes/challenges.ts."""
+    normalized = re.sub(r"[\s-]+", "_", value.strip().upper())
+    return normalized if normalized in _VALID_CHALLENGE_CATEGORIES else "DAILY_CONSISTENCY"
+
+
+def normalize_challenge_difficulty(value: str) -> str:
+    """Mirror Node challengeDifficulty normalization in src/routes/challenges.ts."""
+    normalized = value.strip().upper()
+    return normalized if normalized in _VALID_CHALLENGE_DIFFICULTIES else "BEGINNER"
 
 
 def _to_challenge_response(
     challenge: Challenge,
     participations: list[ChallengeParticipationStatusSchema] | None,
+    participation_count: int,
 ) -> ChallengeAuthResponse | ChallengePublicResponse:
     group_schema = ChallengeGroupSchema(
         id=challenge.group.id,
@@ -63,6 +87,12 @@ def _to_challenge_response(
         username=challenge.creator.username,
         display_name=challenge.creator.display_name,
     )
+    reward = (
+        challenge.reward
+        if challenge.reward is not None
+        else (challenge.reward_badge if challenge.reward_badge is not None else f"{challenge.reward_points} points")
+    )
+    count_schema = ChallengeCountSchema(participations=participation_count)
     if participations is not None:
         return ChallengeAuthResponse(
             id=challenge.id,
@@ -74,10 +104,19 @@ def _to_challenge_response(
             starts_at=challenge.starts_at,
             ends_at=challenge.ends_at,
             status=challenge.status,
+            category=normalize_challenge_category(challenge.category),
+            difficulty=normalize_challenge_difficulty(challenge.difficulty),
+            duration_days=challenge.duration_days,
+            reward=reward,
+            daily_tasks=challenge.daily_tasks,
+            reward_badge=challenge.reward_badge,
+            reward_points=challenge.reward_points,
+            image_url=challenge.image_url,
             created_at=challenge.created_at,
             updated_at=challenge.updated_at,
             group=group_schema,
             creator=creator_schema,
+            _count=count_schema,
             participations=participations,
         )
     return ChallengePublicResponse(
@@ -90,10 +129,50 @@ def _to_challenge_response(
         starts_at=challenge.starts_at,
         ends_at=challenge.ends_at,
         status=challenge.status,
+        category=normalize_challenge_category(challenge.category),
+        difficulty=normalize_challenge_difficulty(challenge.difficulty),
+        duration_days=challenge.duration_days,
+        reward=reward,
+        daily_tasks=challenge.daily_tasks,
+        reward_badge=challenge.reward_badge,
+        reward_points=challenge.reward_points,
+        image_url=challenge.image_url,
         created_at=challenge.created_at,
         updated_at=challenge.updated_at,
         group=group_schema,
         creator=creator_schema,
+        _count=count_schema,
+    )
+
+
+async def _load_participation_counts(
+    session: AsyncSession,
+    challenge_ids: list[uuid.UUID],
+) -> dict[uuid.UUID, int]:
+    if not challenge_ids:
+        return {}
+    rows = (
+        await session.execute(
+            select(ChallengeParticipation.challenge_id, func.count(ChallengeParticipation.id))
+            .where(ChallengeParticipation.challenge_id.in_(challenge_ids))
+            .group_by(ChallengeParticipation.challenge_id)
+        )
+    ).all()
+    return {cid: int(cnt) for cid, cnt in rows}
+
+
+def _to_participation_schema(row: ChallengeParticipation) -> ChallengeParticipationStatusSchema:
+    sorted_check_ins = sorted(row.check_ins, key=lambda item: item.check_in_date, reverse=True)
+    return ChallengeParticipationStatusSchema(
+        status=row.status,
+        created_at=row.created_at,
+        check_ins=[
+            ChallengeParticipationCheckInSchema(
+                check_in_date=item.check_in_date,
+                participation_status=item.participation_status,
+            )
+            for item in sorted_check_ins
+        ],
     )
 
 
@@ -101,7 +180,7 @@ async def list_active_challenges(
     session: AsyncSession,
     current_user_id: uuid.UUID | None,
 ) -> list[ChallengeAuthResponse] | list[ChallengePublicResponse]:
-    """List ACTIVE challenges with group, creator, and optionally current user's participation."""
+    """List ACTIVE challenges with group, creator, counts, and optionally current user's participation."""
     stmt = (
         select(Challenge)
         .where(Challenge.status == ChallengeStatus.ACTIVE)
@@ -109,15 +188,16 @@ async def list_active_challenges(
         .order_by(Challenge.created_at.desc())
     )
     challenges = list((await session.scalars(stmt)).all())
+    challenge_ids = [c.id for c in challenges]
+    counts_map = await _load_participation_counts(session, challenge_ids)
 
     if current_user_id is None:
         return [
             item
             for c in challenges
-            if isinstance(item := _to_challenge_response(c, None), ChallengePublicResponse)
+            if isinstance(item := _to_challenge_response(c, None, counts_map.get(c.id, 0)), ChallengePublicResponse)
         ]
 
-    challenge_ids = [c.id for c in challenges]
     participation_map: dict[uuid.UUID, list[ChallengeParticipationStatusSchema]] = {cid: [] for cid in challenge_ids}
     if challenge_ids:
         p_stmt = (
@@ -126,16 +206,17 @@ async def list_active_challenges(
                 ChallengeParticipation.user_id == current_user_id,
                 ChallengeParticipation.challenge_id.in_(challenge_ids),
             )
+            .options(selectinload(ChallengeParticipation.check_ins))
             .order_by(ChallengeParticipation.created_at.desc())
         )
         for row in (await session.scalars(p_stmt)).all():
-            participation_map[row.challenge_id].append(ChallengeParticipationStatusSchema(status=row.status))
+            participation_map[row.challenge_id].append(_to_participation_schema(row))
 
     return [
         item
         for c in challenges
         if isinstance(
-            item := _to_challenge_response(c, participation_map.get(c.id, [])),
+            item := _to_challenge_response(c, participation_map.get(c.id, []), counts_map.get(c.id, 0)),
             ChallengeAuthResponse,
         )
     ]
@@ -162,8 +243,11 @@ async def get_challenge_by_id(
     if challenge is None:
         raise AppError(404, "Challenge not found")
 
+    counts_map = await _load_participation_counts(session, [challenge.id])
+    p_count = counts_map.get(challenge.id, 0)
+
     if current_user_id is None:
-        return _to_challenge_response(challenge, None)
+        return _to_challenge_response(challenge, None, p_count)
 
     p_stmt = (
         select(ChallengeParticipation)
@@ -171,33 +255,41 @@ async def get_challenge_by_id(
             ChallengeParticipation.user_id == current_user_id,
             ChallengeParticipation.challenge_id == challenge.id,
         )
+        .options(selectinload(ChallengeParticipation.check_ins))
         .order_by(ChallengeParticipation.created_at.desc())
     )
-    participations = [
-        ChallengeParticipationStatusSchema(status=row.status)
-        for row in (await session.scalars(p_stmt)).all()
-    ]
-    return _to_challenge_response(challenge, participations)
+    participations = [_to_participation_schema(row) for row in (await session.scalars(p_stmt)).all()]
+    return _to_challenge_response(challenge, participations, p_count)
 
 
 async def create_daily_challenge_check_in(
     session: AsyncSession,
     user_id: uuid.UUID,
     raw_status: str,
+    challenge_id: str | None = None,
+    challenge_id_provided: bool = False,
 ) -> CheckInResponse:
-    """Submit a daily check-in for the user's most recent JOINED active challenge participation."""
-    if raw_status not in ALLOWED_DAILY_STATUSES:
-        raise AppError(400, "Invalid status value")
+    """Submit a daily check-in for the target (or most recent) JOINED active challenge participation."""
+    # Decision D3: match Node's exact error message for invalid status OR non-UUID/null challengeId.
+    if (
+        raw_status not in ALLOWED_DAILY_STATUSES
+        or (challenge_id_provided and challenge_id is None)
+        or (challenge_id is not None and not _UUID_V1_8_RE.match(challenge_id))
+    ):
+        raise AppError(400, "status must be one of COMPLETED, PARTIAL, SKIPPED")
 
     status_enum = DailyParticipationStatus(raw_status)
+    filters = [
+        ChallengeParticipation.user_id == user_id,
+        ChallengeParticipation.status == ParticipationStatus.JOINED,
+        Challenge.status == ChallengeStatus.ACTIVE,
+    ]
+    if challenge_id is not None:
+        filters.append(ChallengeParticipation.challenge_id == uuid.UUID(challenge_id))
     p_stmt = (
         select(ChallengeParticipation)
         .join(Challenge, ChallengeParticipation.challenge_id == Challenge.id)
-        .where(
-            ChallengeParticipation.user_id == user_id,
-            ChallengeParticipation.status == ParticipationStatus.JOINED,
-            Challenge.status == ChallengeStatus.ACTIVE,
-        )
+        .where(*filters)
         .order_by(ChallengeParticipation.created_at.desc())
         .limit(1)
     )

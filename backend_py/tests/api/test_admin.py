@@ -89,6 +89,7 @@ async def test_admin_agentops_rbac_and_masking(admin_db_env: None) -> None:
     tag = uuid.uuid4().hex[:8]
     admin_user = User(email=f"adm_{tag}@example.test", username=f"adm_{tag}", role=UserRole.ADMIN)
     member_user = User(email=f"mem_{tag}@example.test", username=f"mem_{tag}", role=UserRole.MEMBER)
+    coach_user = User(email=f"coach_{tag}@example.test", username=f"coach_{tag}", role=UserRole.COACH)
     agent_def = AgentDefinition(agent_id=f"test_agent_{tag}")
     created_users: list[uuid.UUID] = []
     created_defs: list[str] = []
@@ -97,20 +98,22 @@ async def test_admin_agentops_rbac_and_masking(admin_db_env: None) -> None:
     try:
         factory = get_session_factory()
         async with factory() as session:
-            session.add_all([admin_user, member_user, agent_def])
+            session.add_all([admin_user, member_user, coach_user, agent_def])
             await session.flush()
-            created_users.extend([admin_user.id, member_user.id])
+            created_users.extend([admin_user.id, member_user.id, coach_user.id])
             created_defs.append(agent_def.id)
 
             admin_ws = Workspace(id=str(uuid.uuid4()), name="Admin WS", owner_id=admin_user.id)
             member_ws = Workspace(id=str(uuid.uuid4()), name="Member WS", owner_id=member_user.id)
-            session.add_all([admin_ws, member_ws])
+            coach_ws = Workspace(id=str(uuid.uuid4()), name="Coach WS", owner_id=coach_user.id)
+            session.add_all([admin_ws, member_ws, coach_ws])
             await session.flush()
 
             session.add_all(
                 [
                     WorkspaceMember(workspace_id=admin_ws.id, user_id=admin_user.id, role=UserRole.ADMIN),
                     WorkspaceMember(workspace_id=member_ws.id, user_id=member_user.id, role=UserRole.MEMBER),
+                    WorkspaceMember(workspace_id=coach_ws.id, user_id=coach_user.id, role=UserRole.COACH),
                 ]
             )
 
@@ -130,7 +133,7 @@ async def test_admin_agentops_rbac_and_masking(admin_db_env: None) -> None:
         admin_tok = sign_jwt(str(admin_user.id), email=admin_user.email, role="ADMIN", secret=TEST_JWT_SECRET)
         admin_no_role_tok = sign_jwt(str(admin_user.id), email=admin_user.email, secret=TEST_JWT_SECRET)
         member_tok = sign_jwt(str(member_user.id), email=member_user.email, role="MEMBER", secret=TEST_JWT_SECRET)
-        coach_tok = sign_jwt(str(uuid.uuid4()), email="coach@example.test", role="COACH", secret=TEST_JWT_SECRET)
+        coach_tok = sign_jwt(str(coach_user.id), email=coach_user.email, role="COACH", secret=TEST_JWT_SECRET)
 
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
             unauth = await client.get("/api/admin/agentops/runs")

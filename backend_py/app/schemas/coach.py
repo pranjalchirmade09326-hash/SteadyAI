@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
 from app.schemas.common import CamelModel, JsDatetime
 
 
@@ -141,6 +143,8 @@ class CoachReportCheckInSchema(CamelModel):
     participation_status: str
     created_at: JsDatetime
     updated_at: JsDatetime
+    completed_task_ids: list[str] = Field(default_factory=list)
+    note: str | None = None
 
 
 class CoachEngagementSummarySchema(CamelModel):

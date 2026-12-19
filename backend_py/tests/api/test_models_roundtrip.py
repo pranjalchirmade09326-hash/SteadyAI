@@ -19,6 +19,8 @@ from app.models import (
     AgentDefinition,
     AgentEvent,
     AgentRun,
+    AssistantConversation,
+    AssistantMessage,
     Base,
     Challenge,
     ChallengeCheckIn,
@@ -26,6 +28,7 @@ from app.models import (
     CoachAssignment,
     CoachFeedbackRequest,
     CommunityGroup,
+    DailyWellnessCheckIn,
     ExerciseMedia,
     HealthRecord,
     HealthSyncBatch,
@@ -41,17 +44,22 @@ from app.models import (
     Product,
     Purchase,
     Reaction,
+    StoreCartItem,
+    StoreOrder,
+    StoreOrderItem,
     User,
     UserApiKeys,
     UserHealthConnection,
     UserNotificationSettings,
     UserNutritionGoal,
     WaterIntakeLog,
+    WishlistItem,
     Workspace,
     WorkspaceMember,
 )
 from app.models.enums import (
     AgentEventType,
+    AssistantMessageRole,
     DailyParticipationStatus,
     HealthRecordType,
     MealType,
@@ -74,10 +82,15 @@ ALL_MODEL_CLASSES: tuple[type[Base], ...] = (
     Challenge,
     ChallengeParticipation,
     ChallengeCheckIn,
+    DailyWellnessCheckIn,
     Post,
     Reaction,
     Product,
     Purchase,
+    StoreCartItem,
+    StoreOrder,
+    StoreOrderItem,
+    WishlistItem,
     CoachFeedbackRequest,
     UserNotificationSettings,
     NotificationDispatchLog,
@@ -96,6 +109,8 @@ ALL_MODEL_CLASSES: tuple[type[Base], ...] = (
     AgentDefinition,
     AgentRun,
     AgentEvent,
+    AssistantConversation,
+    AssistantMessage,
 )
 
 ALL_MODEL_NAMES: tuple[str, ...] = tuple(cls.__tablename__ for cls in ALL_MODEL_CLASSES)
@@ -243,6 +258,32 @@ async def _insert_fixture_graph(session: AsyncSession, target_name: str) -> tupl
             return await add("AgentRun", AgentRun(agent_definition_id=ad.id, user_id=u.id, input={"q": "hi"}))
         return cache["AgentRun"]  # type: ignore[return-value]
 
+    async def ensure_store_order() -> StoreOrder:
+        if "StoreOrder" not in cache:
+            u = await ensure_user()
+            return await add(
+                "StoreOrder",
+                StoreOrder(
+                    user_id=u.id,
+                    order_number=f"ORD-{tag}",
+                    subtotal_cents=1900,
+                    total_cents=1900,
+                    customer_name="Roundtrip User",
+                    customer_email=f"rt_{tag}@example.test",
+                    shipping_address="123 Main St",
+                    city="Austin",
+                    state="TX",
+                    postal_code="78701",
+                ),
+            )
+        return cache["StoreOrder"]  # type: ignore[return-value]
+
+    async def ensure_assistant_conv() -> AssistantConversation:
+        if "AssistantConversation" not in cache:
+            u = await ensure_user()
+            return await add("AssistantConversation", AssistantConversation(user_id=u.id))
+        return cache["AssistantConversation"]  # type: ignore[return-value]
+
     sample_ts = dt.datetime(2026, 12, 8, 12, 0, tzinfo=dt.UTC)
     sample_date = dt.date(2026, 12, 8)
 
@@ -291,6 +332,18 @@ async def _insert_fixture_graph(session: AsyncSession, target_name: str) -> tupl
                 participation_status=DailyParticipationStatus.COMPLETED,
             ),
         )
+    elif target_name == "DailyWellnessCheckIn":
+        u = await ensure_user()
+        target = await add(
+            "DailyWellnessCheckIn",
+            DailyWellnessCheckIn(
+                user_id=u.id,
+                check_in_date=sample_date,
+                entry_date=sample_date,
+                mood="ENERGETIC",
+                consistency=DailyParticipationStatus.COMPLETED,
+            ),
+        )
     elif target_name == "Post":
         target = await ensure_post()
     elif target_name == "Reaction":
@@ -301,6 +354,30 @@ async def _insert_fixture_graph(session: AsyncSession, target_name: str) -> tupl
         target = await ensure_product()
     elif target_name == "Purchase":
         target = await ensure_purchase()
+    elif target_name == "CartItem":
+        u = await ensure_user()
+        p = await ensure_product()
+        target = await add("StoreCartItem", StoreCartItem(user_id=u.id, product_id=p.id, quantity=2))
+    elif target_name == "StoreOrder":
+        target = await ensure_store_order()
+    elif target_name == "StoreOrderItem":
+        ord_row = await ensure_store_order()
+        p = await ensure_product()
+        target = await add(
+            "StoreOrderItem",
+            StoreOrderItem(
+                order_id=ord_row.id,
+                product_id=p.id,
+                product_name=p.name,
+                unit_price_cents=1900,
+                quantity=1,
+                total_cents=1900,
+            ),
+        )
+    elif target_name == "WishlistItem":
+        u = await ensure_user()
+        p = await ensure_product()
+        target = await add("WishlistItem", WishlistItem(user_id=u.id, product_id=p.id))
     elif target_name == "CoachFeedbackRequest":
         u = await ensure_user()
         prod = await ensure_product()
@@ -398,14 +475,26 @@ async def _insert_fixture_graph(session: AsyncSession, target_name: str) -> tupl
     elif target_name == "AgentEvent":
         run = await ensure_agent_run()
         target = await add("AgentEvent", AgentEvent(run_id=run.id, type=AgentEventType.INFO, payload={"step": 1}))
+    elif target_name == "AssistantConversation":
+        target = await ensure_assistant_conv()
+    elif target_name == "AssistantMessage":
+        conv = await ensure_assistant_conv()
+        target = await add(
+            "AssistantMessage",
+            AssistantMessage(
+                conversation_id=conv.id,
+                role=AssistantMessageRole.USER,
+                content="Hello assistant",
+            ),
+        )
     else:
         raise AssertionError(f"Unhandled model name: {target_name}")
 
     return created, target
 
 
-def test_all_32_models_covered() -> None:
-    assert len(ALL_MODEL_CLASSES) == 32
+def test_all_39_models_covered() -> None:
+    assert len(ALL_MODEL_CLASSES) == 39
     assert set(ALL_MODEL_NAMES) == set(Base.metadata.tables.keys())
 
 
@@ -435,6 +524,9 @@ async def test_model_insert_select_roundtrip(db_module_session_factory: Any, mod
                 assert loaded.goal_met_at.tzinfo == dt.UTC
             elif isinstance(loaded, NutritionHealthCorrelation):
                 assert type(loaded.nutrition_date) is dt.date
+            elif isinstance(loaded, DailyWellnessCheckIn):
+                assert type(loaded.check_in_date) is dt.date
+                assert type(loaded.entry_date) is dt.date
             elif isinstance(loaded, HealthRecord):
                 assert loaded.start_time.tzinfo == dt.UTC
                 assert loaded.metadata_json == {"source": "watch"}

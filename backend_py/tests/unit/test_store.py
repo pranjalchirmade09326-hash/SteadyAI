@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from app.schemas.store import StoreProductSchema
 from app.services.store import (
-    DUMMY_STORE_PRODUCTS,
     build_who_its_for,
     build_who_its_not_for,
+    normalize_store_category,
     score_product_for_profile,
     strip_urgency_language,
 )
@@ -52,6 +52,55 @@ def test_score_product_for_profile_matches_node_rules_and_fallback() -> None:
     assert form_expl == "Optional suggestion: It can be used as an optional educational add-on if helpful.."
 
 
-def test_dummy_store_products_fallback_has_three_items() -> None:
-    assert len(DUMMY_STORE_PRODUCTS) == 3
-    assert all(p.currency == "USD" for p in DUMMY_STORE_PRODUCTS)
+def test_normalize_store_category() -> None:
+    assert normalize_store_category("Wellness Essentials") == "WELLNESS_ESSENTIALS"
+    assert normalize_store_category("home fitness gear") == "FITNESS_EQUIPMENT"
+    assert normalize_store_category("recovery tools") == "RECOVERY_SELF_CARE"
+    assert normalize_store_category("other misc") == "HEALTHY_LIFESTYLE"
+
+
+def test_agent_chat_context_and_defaults() -> None:
+    import asyncio
+
+    from app.services.agent_chat import generate_agent_chat_reply
+    from app.services.llm import FakeLlmAdapter, LlmClient
+
+    fake = FakeLlmAdapter(responses=['{"schemaVersion":"v1","days":[],"groceryList":[],"reasoning":{}}'])
+    client = LlmClient(default_provider="fake", default_timeout_ms=1000, adapters=[fake])
+    asyncio.run(
+        generate_agent_chat_reply(
+            agent_type="MEAL_PLANNER",
+            prompt="Quick lunches",
+            llm_client=client,
+        )
+    )
+    assert '"userId":"anonymous"' in fake.calls[0].prompt
+    assert '"onboardingCompleted":false' in fake.calls[0].prompt
+    assert "User goal: Quick lunches." in fake.calls[0].prompt
+
+    fake2 = FakeLlmAdapter(responses=['{"schemaVersion":"v1","days":[],"groceryList":[],"reasoning":{}}'])
+    client2 = LlmClient(default_provider="fake", default_timeout_ms=1000, adapters=[fake2])
+    asyncio.run(
+        generate_agent_chat_reply(
+            agent_type="MEAL_PLANNER",
+            prompt="Quick lunches",
+            llm_client=client2,
+            context={
+                "profile": {"primaryGoal": "Strength"},
+                "challengeActivity": {"activeChallengeId": None, "participationStatus": None, "checkIns": {}},
+                "communityEngagement": {},
+            },
+        )
+    )
+    assert "User goal: Strength; Quick lunches." in fake2.calls[0].prompt
+
+    fake3 = FakeLlmAdapter(responses=['{"schemaVersion":"v1","weeklyReflection":"ok","habitAdjustment":{"title":"t","action":"a","whyItHelps":"w","difficulty":"easy","nextCheckInDays":7}}'])
+    client3 = LlmClient(default_provider="fake", default_timeout_ms=1000, adapters=[fake3])
+    asyncio.run(
+        generate_agent_chat_reply(
+            agent_type="HABIT_COACH",
+            prompt="Busy evenings",
+            llm_client=client3,
+        )
+    )
+    assert '"participationStatus":"NOT_ENROLLED"' in fake3.calls[0].prompt

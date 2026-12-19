@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.models.enums import ChallengeStatus, DailyParticipationStatus, ParticipationStatus
@@ -24,8 +25,19 @@ class ChallengeCreatorSchema(CamelModel):
     display_name: str | None
 
 
+class ChallengeParticipationCheckInSchema(CamelModel):
+    check_in_date: JsDatetime
+    participation_status: DailyParticipationStatus
+
+
 class ChallengeParticipationStatusSchema(CamelModel):
     status: ParticipationStatus
+    created_at: JsDatetime
+    check_ins: list[ChallengeParticipationCheckInSchema]
+
+
+class ChallengeCountSchema(CamelModel):
+    participations: int
 
 
 class ChallengePublicResponse(CamelModel):
@@ -38,10 +50,19 @@ class ChallengePublicResponse(CamelModel):
     starts_at: JsDatetime | None
     ends_at: JsDatetime | None
     status: ChallengeStatus
+    category: str
+    difficulty: str
+    duration_days: int
+    reward: str
+    daily_tasks: dict[str, Any] | list[Any] | None
+    reward_badge: str | None
+    reward_points: int
+    image_url: str | None
     created_at: JsDatetime
     updated_at: JsDatetime
     group: ChallengeGroupSchema
     creator: ChallengeCreatorSchema
+    count: ChallengeCountSchema = Field(alias="_count", serialization_alias="_count")
 
 
 class ChallengeAuthResponse(ChallengePublicResponse):
@@ -50,6 +71,7 @@ class ChallengeAuthResponse(ChallengePublicResponse):
 
 class CreateCheckInRequest(CamelModel):
     status: str
+    challenge_id: str | None = None
 
 
 class LatestCheckInSchema(CamelModel):

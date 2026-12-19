@@ -682,6 +682,8 @@ async def get_coach_member_reports(
             participation_status=ci.participation_status.value,
             created_at=ci.created_at,
             updated_at=ci.updated_at,
+            completed_task_ids=list(ci.completed_task_ids),
+            note=ci.note,
         )
         for ci in bounded_check_ins
     ]

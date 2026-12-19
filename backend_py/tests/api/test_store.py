@@ -112,6 +112,15 @@ async def test_store_products_recommendations_and_purchase_status_flag(store_db_
                     name=f"Macro Review Pack ({tag})",
                     description="Limited time! Nutrition and consistency check-in guide.",
                     price_cents=2900,
+                    category="wellness-essentials",
+                    image_url="https://example.test/macro.png",
+                    image_gallery=["https://example.test/macro-1.png"],
+                    rating=4.9,
+                    review_count=12,
+                    benefits=["Clear macro plan"],
+                    materials="PDF guide",
+                    is_featured=True,
+                    is_new_arrival=True,
                     is_active=True,
                 ),
                 Product(
@@ -120,6 +129,7 @@ async def test_store_products_recommendations_and_purchase_status_flag(store_db_
                     name=f"Kettlebell Grip Chalk ({tag})",
                     description="Gym accessory",
                     price_cents=900,
+                    category="home fitness equipment",
                     is_active=True,
                 ),
             ]
@@ -143,6 +153,17 @@ async def test_store_products_recommendations_and_purchase_status_flag(store_db_
             assert len(matched) == 2
             review_item = next(p for p in matched if "Review" in p["name"])
             assert "limited time" not in review_item["description"].lower()
+            assert review_item["category"] == "WELLNESS_ESSENTIALS"
+            assert review_item["imageUrl"] == "https://example.test/macro.png"
+            assert review_item["imageGallery"] == ["https://example.test/macro-1.png"]
+            assert review_item["rating"] == 4.9
+            assert review_item["reviewCount"] == 12
+            assert review_item["benefits"] == ["Clear macro plan"]
+            assert review_item["materials"] == "PDF guide"
+            assert review_item["isFeatured"] is True
+            assert review_item["isNewArrival"] is True
+            chalk_item = next(p for p in matched if "Kettlebell" in p["name"])
+            assert chalk_item["category"] == "FITNESS_EQUIPMENT"
 
             bad_topic = await client.post(
                 "/api/store/coach-feedback",
@@ -193,6 +214,45 @@ async def test_store_products_recommendations_and_purchase_status_flag(store_db_
             p_pending = await verify_session.scalar(select(Purchase).where(Purchase.id == p_id_pending))
             p_paid = await verify_session.scalar(select(Purchase).where(Purchase.id == p_id_paid))
             assert p_pending is not None and p_pending.status == PurchaseStatus.PENDING
+            assert isinstance(p_pending.order_id, uuid.UUID)
             assert p_paid is not None and p_paid.status == PurchaseStatus.PAID
+            assert isinstance(p_paid.order_id, uuid.UUID)
     finally:
         await _cleanup_store_rows([member_id, creator_id], [coach_prod_id, non_coach_prod_id])
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping store empty DB test")
+async def test_store_products_returns_empty_list_when_catalog_empty(store_db_env: None) -> None:
+    del store_db_env
+    # Verify Decision D3: no dummy demo catalog returned when DB catalog has 0 active products
+    tag = uuid.uuid4().hex[:8]
+    uid = uuid.uuid4()
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(User(id=uid, email=f"empty_store_{tag}@example.com", username=f"es_{tag}", role=UserRole.MEMBER))
+        await session.commit()
+
+    tok = sign_jwt(str(uid), role="MEMBER", secret=TEST_JWT_SECRET)
+    app = _make_app(payments_enabled=False)
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            res = await client.get("/api/store/products")
+            assert res.status_code == 200
+            assert res.json() == {"items": []}
+
+            rec = await client.post(
+                "/api/store/recommendations",
+                json={"userId": str(uid), "profile": {"primaryGoal": "consistency"}},
+                headers={"Authorization": f"Bearer {tok}"},
+            )
+            assert rec.status_code == 200
+            assert rec.json() == {
+                "optional": True,
+                "shouldShowSuggestions": False,
+                "presentation": "passive_optional",
+                "suggestions": [],
+                "rationale": "No active products are available right now; continue the core user flow without interruption.",
+            }
+    finally:
+        await _cleanup_store_rows([uid], [])

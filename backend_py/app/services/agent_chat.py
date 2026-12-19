@@ -7,8 +7,8 @@ from app.agents.community_guide import generate_community_guide
 from app.agents.habit_coach import generate_weekly_habit_reflection
 from app.agents.meal_planning import generate_three_day_meal_plan
 from app.core.errors import AppError
-from app.core.timeutil import utc_now
 from app.services.llm import LlmClient
+from app.services.mcp_user_summary import generate_mcp_user_summary
 
 AgentChatType = Literal["MEAL_PLANNER", "HABIT_COACH", "COMMUNITY_GUIDE"]
 ALLOWED_AGENT_TYPES = frozenset({"MEAL_PLANNER", "HABIT_COACH", "COMMUNITY_GUIDE"})
@@ -95,6 +95,7 @@ async def generate_agent_chat_reply(
     agent_type: str,
     prompt: str,
     llm_client: LlmClient,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Dispatch agent chat prompt to MEAL_PLANNER, HABIT_COACH, or COMMUNITY_GUIDE."""
     if agent_type not in ALLOWED_AGENT_TYPES:
@@ -104,46 +105,36 @@ async def generate_agent_chat_reply(
     if not normalized_prompt:
         raise AppError(400, "prompt is required")
 
+    user_summary = (
+        context
+        if context is not None
+        else generate_mcp_user_summary(
+            {
+                "profile": {
+                    "userId": "anonymous",
+                    "onboardingCompleted": False,
+                    "primaryGoal": None,
+                    "experienceLevel": None,
+                    "dietaryPreferences": [],
+                    "timeAvailability": None,
+                }
+            }
+        )
+    )
+
     if agent_type == "MEAL_PLANNER":
-        user_summary = {
-            "schemaVersion": "v1",
-            "generatedAt": utc_now().isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-            "userId": "agent-user",
+        base_profile = user_summary.get("profile", {})
+        joined_goal = "; ".join(
+            part for part in (base_profile.get("primaryGoal"), normalized_prompt) if isinstance(part, str) and part
+        )
+        meal_summary = {
+            **user_summary,
             "profile": {
-                "onboardingCompleted": True,
-                "primaryGoal": normalized_prompt,
-                "experienceLevel": None,
-                "dietaryPreferences": [],
-                "timeAvailability": None,
+                **base_profile,
+                "primaryGoal": joined_goal,
             },
-            "challengeActivity": {
-                "activeChallengeId": None,
-                "participationStatus": None,
-                "checkIns": {
-                    "total": 0,
-                    "completed": 0,
-                    "partial": 0,
-                    "skipped": 0,
-                    "completionRate": 0,
-                    "lastCheckInAt": None,
-                },
-            },
-            "communityEngagement": {
-                "postsCount": 0,
-                "reactionsGivenCount": 0,
-                "reactionsReceivedCount": 0,
-                "lastPostAt": None,
-            },
-            "purchaseHistory": {
-                "totalPurchases": 0,
-                "totalSpentCents": 0,
-                "averageOrderValueCents": 0,
-                "lastPurchaseAt": None,
-                "topProductIds": [],
-            },
-            "safety": {"piiIncluded": False, "rawHealthDataIncluded": False},
         }
-        result = await generate_three_day_meal_plan(user_summary, llm_client=llm_client)
+        result = await generate_three_day_meal_plan(meal_summary, llm_client=llm_client)
         total_meals = sum(len(d.get("meals", [])) for d in result.get("days", []))
         reasoning = result.get("reasoning", {})
         return {
@@ -157,16 +148,18 @@ async def generate_agent_chat_reply(
         }
 
     if agent_type == "HABIT_COACH":
+        challenge_activity = user_summary.get("challengeActivity", {})
+        check_ins = challenge_activity.get("checkIns", {})
         summary = {
-            "challengeId": None,
-            "participationStatus": "JOINED",
+            "challengeId": challenge_activity.get("activeChallengeId"),
+            "participationStatus": challenge_activity.get("participationStatus") or "NOT_ENROLLED",
             "periodDays": 7,
-            "totalCheckIns": 0,
-            "completedCheckIns": 0,
-            "partialCheckIns": 0,
-            "skippedCheckIns": 0,
-            "completionRate": 0,
-            "lastCheckInAt": None,
+            "totalCheckIns": check_ins.get("total", 0),
+            "completedCheckIns": check_ins.get("completed", 0),
+            "partialCheckIns": check_ins.get("partial", 0),
+            "skippedCheckIns": check_ins.get("skipped", 0),
+            "completionRate": check_ins.get("completionRate", 0),
+            "lastCheckInAt": check_ins.get("lastCheckInAt"),
             "userNote": normalized_prompt,
         }
         result = await generate_weekly_habit_reflection(summary, llm_client=llm_client)
@@ -182,12 +175,13 @@ async def generate_agent_chat_reply(
             ],
         }
 
+    community_eng = user_summary.get("communityEngagement", {})
     engagement_summary = {
-        "userId": "agent-user",
-        "postsCount": 0,
-        "reactionsGivenCount": 0,
-        "reactionsReceivedCount": 0,
-        "lastPostAt": None,
+        "userId": user_summary.get("userId", "anonymous"),
+        "postsCount": community_eng.get("postsCount", 0),
+        "reactionsGivenCount": community_eng.get("reactionsGivenCount", 0),
+        "reactionsReceivedCount": community_eng.get("reactionsReceivedCount", 0),
+        "lastPostAt": community_eng.get("lastPostAt"),
         "focusTopics": extract_focus_topics(normalized_prompt),
         "availablePeers": [],
         "userQuery": normalized_prompt,
