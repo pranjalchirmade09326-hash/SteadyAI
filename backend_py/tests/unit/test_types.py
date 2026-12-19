@@ -31,5 +31,5 @@ def test_utc_naive_type_decorator() -> None:
     assert td.process_result_value(None, pg_dialect) is None
 
 
-def test_all_32_tables_registered_on_base() -> None:
-    assert len(Base.metadata.tables) == 32
+def test_all_39_tables_registered_on_base() -> None:
+    assert len(Base.metadata.tables) == 39

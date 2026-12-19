@@ -107,6 +107,10 @@ AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
         ("POST", "/api/store/recommendations"),
         ("GET", "/api/store/coach-feedback/my"),
         ("POST", "/api/store/coach-feedback"),
+        # Phase 6A agents, educator, MCP user summary
+        ("POST", "/api/agents/respond"),
+        ("POST", "/api/educator"),
+        ("POST", "/api/mcp/user-summary"),
     }
 )
 
@@ -240,6 +244,22 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
                 f"Authenticated route {method} {path} returned non-Node 401 payload: {resp.json()}"
             )
 
+        for method, path in (
+            ("POST", "/api/agents/respond"),
+            ("POST", "/api/educator"),
+            ("POST", "/api/mcp/user-summary"),
+        ):
+            bad_resp = await client.request(
+                method,
+                path,
+                headers={"Authorization": "Bearer invalid-token"},
+                json={},
+            )
+            assert bad_resp.status_code == 401, f"{method} {path} bad token returned {bad_resp.status_code}"
+            assert bad_resp.json() == {"error": "Unauthorized"}, (
+                f"{method} {path} bad token returned unexpected body: {bad_resp.json()}"
+            )
+
         for method, path in sorted(PUBLIC_ROUTES | OPTIONAL_AUTH_ROUTES):
             concrete_path = re.sub(r"\{[^}]+\}", "00000000-0000-4000-8000-000000000001", path)
             kw = {"json": {}} if method in {"POST", "PUT", "PATCH", "DELETE"} else {}
@@ -247,3 +267,113 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
             assert resp.status_code != 401, (
                 f"Public/optional route {method} {path} unexpectedly returned 401 without Bearer token: {resp.text}"
             )
+
+
+@pytest.mark.asyncio
+async def test_deactivated_and_deleted_users_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    import os
+    import uuid
+
+    from sqlalchemy import delete
+
+    from app.core.config import get_settings
+    from app.core.db import dispose_engine, get_session_factory
+    from app.core.security import sign_jwt
+    from app.core.timeutil import utc_now
+    from app.models.challenge import Challenge, CommunityGroup
+    from app.models.enums import ChallengeStatus, UserRole
+    from app.models.user import User
+
+    test_db_url = os.environ.get("TEST_DATABASE_URL", "").strip()
+    if not test_db_url:
+        pytest.skip("TEST_DATABASE_URL is not set")
+
+    secret = "auth-matrix-deactivated-secret-0123456789"
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("DATABASE_URL", test_db_url)
+    monkeypatch.setenv("JWT_SECRET", secret)
+    monkeypatch.setenv("ALLOW_DEV_AUTH", "false")
+    get_settings.cache_clear()
+    await dispose_engine()
+
+    tag = uuid.uuid4().hex[:8]
+    active_uid = uuid.uuid4()
+    deactivated_uid = uuid.uuid4()
+    deleted_uid = uuid.uuid4()
+    group_id = uuid.uuid4()
+    challenge_id = uuid.uuid4()
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=active_uid,
+                    email=f"act_{tag}@test.local",
+                    username=f"act_{tag}",
+                    role=UserRole.MEMBER,
+                ),
+                User(
+                    id=deactivated_uid,
+                    email=f"deact_{tag}@test.local",
+                    username=f"deact_{tag}",
+                    role=UserRole.MEMBER,
+                    deactivated_at=utc_now(),
+                ),
+                CommunityGroup(id=group_id, name=f"grp_{tag}", owner_id=active_uid),
+                Challenge(
+                    id=challenge_id,
+                    group_id=group_id,
+                    creator_id=active_uid,
+                    title=f"ch_{tag}",
+                    status=ChallengeStatus.ACTIVE,
+                ),
+            ]
+        )
+        await session.commit()
+
+    app = create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="test",
+            DATABASE_URL=test_db_url,
+            JWT_SECRET=secret,
+            ALLOW_DEV_AUTH=False,
+        )
+    )
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            for bad_uid in (deactivated_uid, deleted_uid):
+                tok = sign_jwt(str(bad_uid), role="MEMBER", secret=secret)
+                headers = {"Authorization": f"Bearer {tok}"}
+
+                req_resp = await client.get("/api/auth/me", headers=headers)
+                assert req_resp.status_code == 401
+                assert req_resp.json() == {"error": "Unauthorized"}
+
+                opt_resp = await client.get(f"/api/challenges/{challenge_id}", headers=headers)
+                assert opt_resp.status_code == 200
+                assert "participations" not in opt_resp.json()
+
+            active_tok = sign_jwt(str(active_uid), role="MEMBER", secret=secret)
+            ok_req = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {active_tok}"})
+            assert ok_req.status_code == 200
+            ok_opt = await client.get(
+                f"/api/challenges/{challenge_id}",
+                headers={"Authorization": f"Bearer {active_tok}"},
+            )
+            assert ok_opt.status_code == 200
+            assert "participations" in ok_opt.json()
+    finally:
+        from app.models.user import Workspace
+
+        async with factory() as cleanup:
+            await cleanup.execute(delete(Challenge).where(Challenge.id == challenge_id))
+            await cleanup.execute(delete(CommunityGroup).where(CommunityGroup.id == group_id))
+            await cleanup.execute(delete(Workspace).where(Workspace.owner_id.in_([active_uid, deactivated_uid])))
+            await cleanup.execute(delete(User).where(User.id.in_([active_uid, deactivated_uid])))
+            await cleanup.commit()
+        await dispose_engine()
+        get_settings.cache_clear()

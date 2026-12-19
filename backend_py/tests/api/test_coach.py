@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import os
+import re
 import uuid
 from collections.abc import AsyncIterator
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -11,6 +12,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import delete, select
 
+from app.core import timeutil
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.core.security import sign_jwt
@@ -398,13 +400,26 @@ async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env:
             assert ok_inactivity.status_code == 200
             assert "updatedRequest" not in ok_inactivity.json()
 
+            ok_float_cal = await client.post(
+                "/api/coach/feedback",
+                json={
+                    "memberId": str(member_id),
+                    "feedbackText": "Adjusting calories smoothly.",
+                    "category": "Weekly Check-in",
+                    "calorieAdjustmentKcal": -250.5,
+                },
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert ok_float_cal.status_code == 200
+            assert "updatedRequest" not in ok_float_cal.json()
+
         async with factory() as verify_session:
             goal = await verify_session.scalar(
                 select(UserNutritionGoal).where(UserNutritionGoal.user_id == member_id)
             )
             assert goal is not None
-            # Clamped to min 1000 after -500 from 1200, then clamped to max 6000 after +9000
-            assert goal.daily_calorie_target == 6000
+            # 1200 - 500 = 1000 (clamped) -> +9000 = 6000 (clamped) -> round(6000 - 250.5) = 5750
+            assert goal.daily_calorie_target == 5750
 
             logs = (
                 await verify_session.scalars(
@@ -414,7 +429,11 @@ async def test_coach_feedback_submission_transactions_and_clamping(coach_db_env:
                     )
                 )
             ).all()
-            assert len(logs) == 2
+            assert len(logs) == 3
+            assert any(
+                isinstance(log.payload, dict) and log.payload.get("category") == "Weekly Check-in"
+                for log in logs
+            )
     finally:
         await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id], [], [product_id])
 
@@ -550,6 +569,8 @@ async def test_coach_metrics_and_member_reports_guards_and_bounds(coach_db_env: 
             drep = default_rep.json()
             # Default 90-day cutoff excludes the 120-day old record
             assert len(drep["healthRecords"]) == 2
+            assert "createdAt" in drep["healthRecords"][0]
+            assert "updatedAt" in drep["healthRecords"][0]
             assert drep["workoutHistory"][0]["durationMinutes"] == 42
 
             bounded_rep = await client.get(
@@ -567,3 +588,80 @@ async def test_coach_metrics_and_member_reports_guards_and_bounds(coach_db_env: 
             assert missing_member.status_code == 404
     finally:
         await _cleanup_coach_fixture_rows([coach_id, other_coach_id, member_id, admin_id], [], [])
+
+
+@pytest.mark.asyncio(loop_scope="module")
+@pytest.mark.skipif(not TEST_DB_URL, reason="TEST_DATABASE_URL is not set; skipping coach DB tests")
+async def test_coach_feedback_frozen_clock_unique_dedupe_keys(
+    coach_db_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two coach feedback dispatches with a frozen clock must generate distinct dedupeKey values."""
+    del coach_db_env
+    tag = uuid.uuid4().hex[:8]
+    coach_id = uuid.uuid4()
+    member_id = uuid.uuid4()
+    frozen_now = datetime(2026, 12, 8, 12, 0, 0, tzinfo=UTC)
+    expected_ms = int(frozen_now.timestamp() * 1000)
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=coach_id,
+                    email=f"coach_frozen_{tag}@test.local",
+                    username=f"coach_frozen_{tag}",
+                    role=UserRole.COACH,
+                ),
+                User(
+                    id=member_id,
+                    email=f"member_frozen_{tag}@test.local",
+                    username=f"member_frozen_{tag}",
+                    role=UserRole.MEMBER,
+                ),
+                CoachAssignment(
+                    id=uuid.uuid4(),
+                    coach_id=coach_id,
+                    member_id=member_id,
+                    status=CoachAssignmentStatus.ACTIVE,
+                ),
+            ]
+        )
+        await session.commit()
+
+    monkeypatch.setattr(timeutil, "utc_now", lambda: frozen_now)
+    app = _make_app()
+    coach_tok = sign_jwt(str(coach_id), role="COACH", secret=TEST_JWT_SECRET)
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            first = await client.post(
+                "/api/coach/feedback",
+                json={"memberId": str(member_id), "feedbackText": "First check-in note"},
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            second = await client.post(
+                "/api/coach/feedback",
+                json={"memberId": str(member_id), "feedbackText": "Second check-in note"},
+                headers={"Authorization": f"Bearer {coach_tok}"},
+            )
+            assert first.status_code == 200
+            assert second.status_code == 200
+
+        async with factory() as verify_session:
+            logs = (
+                await verify_session.scalars(
+                    select(NotificationDispatchLog).where(
+                        NotificationDispatchLog.user_id == member_id,
+                        NotificationDispatchLog.type == NotificationType.COACH_FEEDBACK,
+                    )
+                )
+            ).all()
+            assert len(logs) == 2
+            keys = [log.dedupe_key for log in logs]
+            assert len(set(keys)) == 2
+            pattern = re.compile(rf"^coach-feedback-{coach_id}-{member_id}-{expected_ms}-[0-9a-f]{{8}}$")
+            for key in keys:
+                assert pattern.match(key), f"Unexpected dedupeKey format: {key}"
+    finally:
+        await _cleanup_coach_fixture_rows([coach_id, member_id], [], [])

@@ -117,6 +117,23 @@ INSERT INTO "User" (
     'MEMBER'::"UserRole"
   );
 
+INSERT INTO "User" (
+  "id", "email", "username", "displayName", "onboardingCompleted",
+  "deactivatedAt", "createdAt", "updatedAt", "passwordHash", "role"
+) VALUES
+  (
+    '39000000-0000-4000-8000-000000000009',
+    'deactivated@seed.steadyai.test',
+    'seed_deactivated',
+    'Seed Deactivated User',
+    true,
+    '2026-12-06 00:00:00.000',
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  );
+
 INSERT INTO "Workspace" ("id", "name", "ownerId", "createdAt", "updatedAt") VALUES
   ('ws-admin-1', 'Seed Admin''s Personal Space', '10000000-0000-4000-8000-000000000001', '2026-12-01 00:00:00.000', '2026-12-07 00:00:00.000'),
   ('ws-coach-1', 'Seed Coach One''s Personal Space', '20000000-0000-4000-8000-000000000001', '2026-12-01 00:00:00.000', '2026-12-07 00:00:00.000'),
@@ -348,9 +365,9 @@ INSERT INTO "Product" ("id", "creatorId", "name", "description", "priceCents", "
   ('90000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '1:1 Form Check Pack', 'Coach form review bundle', 2900, 'USD', true, '2026-12-01 00:00:00.000', '2026-12-01 00:00:00.000'),
   ('90000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', 'Nutrition Macro Review', 'Coach macro check-in', 3900, 'USD', true, '2026-12-01 00:00:00.000', '2026-12-01 00:00:00.000');
 
-INSERT INTO "Purchase" ("id", "buyerId", "productId", "quantity", "totalCents", "status", "purchasedAt", "createdAt", "updatedAt") VALUES
-  ('91000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', 1, 2900, 'PAID'::"PurchaseStatus", '2026-12-04 00:00:00.000', '2026-12-04 00:00:00.000', '2026-12-04 00:00:00.000'),
-  ('91000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', '90000000-0000-4000-8000-000000000002', 1, 3900, 'PAID'::"PurchaseStatus", '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
+INSERT INTO "Purchase" ("id", "orderId", "buyerId", "productId", "quantity", "totalCents", "status", "purchasedAt", "createdAt", "updatedAt") VALUES
+  ('91000000-0000-4000-8000-000000000001', '95000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', 1, 2900, 'PAID'::"PurchaseStatus", '2026-12-04 00:00:00.000', '2026-12-04 00:00:00.000', '2026-12-04 00:00:00.000'),
+  ('91000000-0000-4000-8000-000000000002', '95000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', '90000000-0000-4000-8000-000000000002', 1, 3900, 'PAID'::"PurchaseStatus", '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000', '2026-12-05 00:00:00.000');
 
 INSERT INTO "CoachFeedbackRequest" (
   "id", "userId", "productId", "purchaseId", "topic", "context", "preferredOutcome",

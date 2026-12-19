@@ -3,10 +3,10 @@ from __future__ import annotations
 from app.models.enums import ALL_POSTGRES_ENUMS, UserRole, pg_enum
 
 
-def test_all_24_prisma_enums_present() -> None:
-    assert len(ALL_POSTGRES_ENUMS) == 24
+def test_all_26_prisma_enums_present() -> None:
+    assert len(ALL_POSTGRES_ENUMS) == 26
     names = [name for name, _ in ALL_POSTGRES_ENUMS]
-    assert len(set(names)) == 24
+    assert len(set(names)) == 26
     for name, cls in ALL_POSTGRES_ENUMS:
         col_type = pg_enum(cls, name)
         assert col_type.native_enum is True

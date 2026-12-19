@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import datetime as dt
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -17,6 +16,7 @@ from sqlalchemy import delete, select
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.core.security import sign_jwt
+from app.core.timeutil import utc_now
 from app.main import create_app
 from app.models.enums import UserRole
 from app.models.nutrition import (
@@ -98,7 +98,7 @@ async def test_concurrent_ingest_sums_daily_summary_and_persists_micronutrients(
     del nutrition_db_env
     tag = uuid.uuid4().hex[:8]
     user_id = uuid.uuid4()
-    summary_day = dt.datetime.now(dt.UTC).date()
+    summary_day = utc_now().date()
     consumed_iso = f"{summary_day.isoformat()}T12:00:00.000Z"
 
     factory = get_session_factory()

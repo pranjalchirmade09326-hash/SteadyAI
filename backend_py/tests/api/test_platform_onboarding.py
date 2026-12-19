@@ -108,8 +108,8 @@ async def test_platform_context_returns_identity_workspace_and_modules(platform_
 
             missing_tok = sign_jwt(str(uuid.uuid4()), email="ghost@example.test", secret=TEST_JWT_SECRET)
             not_found = await client.get("/api/platform/context", headers={"Authorization": f"Bearer {missing_tok}"})
-            assert not_found.status_code == 404
-            assert not_found.json() == {"error": "User not found"}
+            assert not_found.status_code == 401
+            assert not_found.json() == {"error": "Unauthorized"}
 
             reg = await client.post(
                 "/api/auth/register",

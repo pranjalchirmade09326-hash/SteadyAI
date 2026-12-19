@@ -1,0 +1,20 @@
+{
+  "order": 111,
+  "group": "6a_educator",
+  "name": "whitespace_post_400",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "communityPostText": "  \n "
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "communityPostText must be a non-empty string when provided"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -71,6 +71,8 @@ async def check_in_route(
         session,
         uuid.UUID(current_user.user_id),
         body.status,
+        challenge_id=body.challenge_id,
+        challenge_id_provided="challenge_id" in body.model_fields_set,
     )
 
 

@@ -8,20 +8,19 @@ from sqlalchemy.orm import configure_mappers
 
 from app.models import Base
 
-_BASELINE_SQL = (
-    Path(__file__).resolve().parents[3]
-    / "prisma"
-    / "migrations"
-    / "20261205000000_baseline"
-    / "migration.sql"
-)
+_MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "prisma" / "migrations"
+
+
+def _all_migration_sql() -> str:
+    files = sorted(_MIGRATIONS_DIR.glob("*/migration.sql"))
+    return "\n".join(p.read_text(encoding="utf-8") for p in files)
 
 
 def _parse_prisma_indexes(sql_text: str) -> dict[tuple[str, str], tuple[list[str], bool]]:
-    """Parse CREATE [UNIQUE] INDEX statements -> {(table, index_name): (columns, is_unique)}."""
+    """Parse CREATE [UNIQUE] INDEX [IF NOT EXISTS] statements -> {(table, index_name): (columns, is_unique)}."""
     indexes: dict[tuple[str, str], tuple[list[str], bool]] = {}
     pattern = re.compile(
-        r'CREATE\s+(UNIQUE\s+)?INDEX\s+"([^"]+)"\s+ON\s+"([^"]+)"\s*\(([^)]+)\)\s*;',
+        r'CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"([^"]+)"\s+ON\s+"([^"]+)"\s*\(([^)]+)\)\s*;',
     )
     for match in pattern.finditer(sql_text):
         is_unique = bool(match.group(1))
@@ -36,13 +35,13 @@ def _parse_prisma_fks(sql_text: str) -> dict[tuple[str, str], tuple[str, str, st
     """Parse ADD CONSTRAINT ... FOREIGN KEY -> {(table, fk_name): (col, ref_table, ref_col, on_delete, on_update)}."""
     fks: dict[tuple[str, str], tuple[str, str, str, str, str]] = {}
     pattern = re.compile(
-        r'ALTER TABLE "([^"]+)" ADD CONSTRAINT "([^"]+)" FOREIGN KEY \("([^"]+)"\) '
-        r'REFERENCES "([^"]+)"\("([^"]+)"\) ON DELETE (RESTRICT|CASCADE|SET NULL) '
+        r'ALTER TABLE "([^"]+)"\s+ADD CONSTRAINT "([^"]+)"\s+FOREIGN KEY \("([^"]+)"\)\s+'
+        r'REFERENCES "([^"]+)"\("([^"]+)"\)(?:\s+ON DELETE (RESTRICT|CASCADE|SET NULL))?\s+'
         r'ON UPDATE (CASCADE|RESTRICT|NO ACTION)\s*;',
     )
     for match in pattern.finditer(sql_text):
         table, fk_name, col, ref_table, ref_col, on_delete, on_update = match.groups()
-        fks[(table, fk_name)] = (col, ref_table, ref_col, on_delete, on_update)
+        fks[(table, fk_name)] = (col, ref_table, ref_col, on_delete or "NO ACTION", on_update)
     return fks
 
 
@@ -56,9 +55,9 @@ def test_no_unique_constraints_only_unique_indexes() -> None:
         assert not uniques, f"Table {table_name} must use unique Index, found UniqueConstraint: {uniques}"
 
 
-def test_indexes_match_prisma_baseline_sql() -> None:
-    expected = _parse_prisma_indexes(_BASELINE_SQL.read_text(encoding="utf-8"))
-    assert len(expected) == 45
+def test_indexes_match_prisma_migrations_sql() -> None:
+    expected = _parse_prisma_indexes(_all_migration_sql())
+    assert len(expected) == 59
 
     actual: dict[tuple[str, str], tuple[list[str], bool]] = {}
     for table_name, table in Base.metadata.tables.items():
@@ -69,9 +68,9 @@ def test_indexes_match_prisma_baseline_sql() -> None:
     assert actual == expected
 
 
-def test_foreign_keys_and_cascades_match_prisma_baseline_sql() -> None:
-    expected = _parse_prisma_fks(_BASELINE_SQL.read_text(encoding="utf-8"))
-    assert len(expected) == 44
+def test_foreign_keys_and_cascades_match_prisma_migrations_sql() -> None:
+    expected = _parse_prisma_fks(_all_migration_sql())
+    assert len(expected) == 54
 
     actual: dict[tuple[str, str], tuple[str, str, str, str, str]] = {}
     for table_name, table in Base.metadata.tables.items():

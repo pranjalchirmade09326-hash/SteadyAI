@@ -1,0 +1,35 @@
+{
+  "order": 106,
+  "group": "6a_educator",
+  "name": "myth_correction_valid",
+  "method": "POST",
+  "route": "/api/educator",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "communityPostText": "Eating carbs after 6pm guarantees fat gain, that is wrong for everyone.",
+    "threadContext": "Nutrition Q&A thread"
+  },
+  "status": 200,
+  "responseBody": {
+    "mode": "myth-correction",
+    "suggestedCorrection": "Thanks for sharing this perspective. A gentle clarification is that results usually come from consistent habits, progressive training, and overall nutrition patterns rather than one single rule.",
+    "context": "Community context: \"Eating carbs after 6pm guarantees fat gain, that may be incomplete for everyone.\". A supportive response can acknowledge effort first, then offer practical evidence-aligned guidance and invite discussion.",
+    "citations": [
+      {
+        "title": "ISSN Position Stand: Diets and Body Composition",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28642676/"
+      },
+      {
+        "title": "Dietary Guidelines for Americans",
+        "url": "https://www.dietaryguidelines.gov/"
+      }
+    ],
+    "disclaimer": "Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician.",
+    "provider": "fallback"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

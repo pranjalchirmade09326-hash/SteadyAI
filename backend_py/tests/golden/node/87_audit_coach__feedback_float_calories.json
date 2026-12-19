@@ -1,0 +1,25 @@
+{
+  "order": 87,
+  "group": "audit_coach",
+  "name": "feedback_float_calories",
+  "method": "POST",
+  "route": "/api/coach/feedback",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": {
+    "memberId": "30000000-0000-4000-8000-000000000001",
+    "feedbackText": "Smooth calorie adjustment check.",
+    "category": "Weekly Check-in",
+    "calorieAdjustmentKcal": 125.5
+  },
+  "status": 200,
+  "responseBody": {
+    "success": true,
+    "message": "Member feedback saved successfully",
+    "notificationDispatched": true
+  },
+  "recordedUtcDate": "2026-12-08",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,39 @@
+{
+  "order": 89,
+  "group": "6a_agents",
+  "name": "meal_planner_valid",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "MEAL_PLANNER",
+    "prompt": "High protein vegan meals for 30 minute lunches"
+  },
+  "status": 200,
+  "responseBody": {
+    "text": "Here's your 3-day meal plan. Focus on simple repeatable meals that fit your goal, preferences, and schedule in a realistic way.\n\nDay 1: balanced oatmeal bowl, grain bowl with mixed vegetables and protein, stir-fry with vegetables and protein | Day 2: balanced oatmeal bowl, grain bowl with mixed vegetables and protein, stir-fry with vegetables and protein | Day 3: balanced oatmeal bowl, grain bowl with mixed vegetables and protein, stir-fry with vegetables and protein.\n\nShopping list highlights: rolled oats, mixed vegetables, protein source (beans/tofu/chicken), fruit, nuts or seeds, olive oil.\n\nFor planning support only; not medical guidance. You can adjust portions and ingredients based on your comfort and needs.",
+    "reasoning": [
+      {
+        "title": "Prompt parsed",
+        "detail": "Captured planning focus: \"High protein vegan meals for 30 minute lunches\"."
+      },
+      {
+        "title": "Approach",
+        "detail": "Focus on simple repeatable meals that fit your goal, preferences, and schedule in a realistic way."
+      },
+      {
+        "title": "Days planned",
+        "detail": "3 days with 12 meals total."
+      },
+      {
+        "title": "Safety",
+        "detail": "For planning support only; not medical guidance. You can adjust portions and ingredients based on your comfort and needs."
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

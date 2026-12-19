@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import Field
+
 from app.schemas.common import CamelModel, JsDatetime
 
 
@@ -49,7 +51,8 @@ class CoachFeedbackPostRequest(CamelModel):
     member_id: str | None = None
     reply: str | None = None
     feedback_text: str | None = None
-    calorie_adjustment_kcal: int | None = None
+    category: str | None = None
+    calorie_adjustment_kcal: float | None = None
 
 
 class UpdatedCoachFeedbackRequestSchema(CamelModel):
@@ -110,6 +113,8 @@ class CoachReportHealthRecordSchema(CamelModel):
     start_time: JsDatetime
     end_time: JsDatetime | None = None
     metadata: dict[str, Any] | list[Any] | None = None
+    created_at: JsDatetime
+    updated_at: JsDatetime
 
 
 class CoachReportWorkoutSchema(CamelModel):
@@ -136,6 +141,10 @@ class CoachReportCheckInSchema(CamelModel):
     participation_id: str
     check_in_date: JsDatetime
     participation_status: str
+    created_at: JsDatetime
+    updated_at: JsDatetime
+    completed_task_ids: list[str] = Field(default_factory=list)
+    note: str | None = None
 
 
 class CoachEngagementSummarySchema(CamelModel):

@@ -1,0 +1,22 @@
+{
+  "order": 123,
+  "group": "6a_mcp_summary",
+  "name": "unauth_401",
+  "method": "POST",
+  "route": "/api/mcp/user-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "profile": {
+      "userId": "30000000-0000-4000-8000-000000000001"
+    }
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

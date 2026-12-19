@@ -243,12 +243,16 @@ async def test_google_callback_flows_and_security_checks(auth_db_env: None) -> N
     code_email = f"g_code_{tag}@example.test"
     created_emails = [id_email, code_email]
 
-    # Refuses when GOOGLE_CLIENT_ID is unset
+    # Missing required params returns 400 before server OAuth config 503; valid shape returns 503 when unset
     unconfigured_app = _make_auth_app(google_client_id="", google_client_secret="")
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=unconfigured_app),
         base_url="http://testserver",
     ) as client:
+        missing_params = await client.post("/api/auth/google/callback", json={})
+        assert missing_params.status_code == 400
+        partial_params = await client.post("/api/auth/google/callback", json={"code": "only-code"})
+        assert partial_params.status_code == 400
         unconf = await client.post("/api/auth/google/callback", json={"idToken": "tok"})
         assert unconf.status_code == 503
         assert unconf.json() == {"error": "Google OAuth is not configured on the server."}

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import datetime as dt
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -14,6 +13,7 @@ from sqlalchemy import delete, select
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
 from app.core.security import sign_jwt
+from app.core.timeutil import utc_now
 from app.main import create_app
 from app.models.enums import UserRole
 from app.models.health import HealthRecord, HealthSyncBatch, UserHealthConnection
@@ -89,7 +89,7 @@ async def test_health_connect_summary_f28_upsert_and_vitals_rounding(health_db_e
     tag = uuid.uuid4().hex[:8]
     user_id = uuid.uuid4()
     spoof_id = uuid.uuid4()
-    today_iso = dt.datetime.now(dt.UTC).date().isoformat()
+    today_iso = utc_now().date().isoformat()
 
     factory = get_session_factory()
     async with factory() as session:

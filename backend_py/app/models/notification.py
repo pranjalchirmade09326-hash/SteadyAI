@@ -51,6 +51,34 @@ class UserNotificationSettings(Base):
         default=False,
         server_default=text("false"),
     )
+    email_notifications: Mapped[bool] = mapped_column(
+        "emailNotifications",
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+    push_notifications: Mapped[bool] = mapped_column(
+        "pushNotifications",
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    challenge_updates: Mapped[bool] = mapped_column(
+        "challengeUpdates",
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+    ai_recommendations: Mapped[bool] = mapped_column(
+        "aiRecommendations",
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
     timezone: Mapped[str] = mapped_column(
         "timezone",
         Text,

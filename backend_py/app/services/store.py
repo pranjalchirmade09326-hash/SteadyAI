@@ -35,40 +35,36 @@ URGENCY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\blast chance\b", re.IGNORECASE),
 )
 
-DUMMY_STORE_PRODUCTS: tuple[StoreProductSchema, ...] = (
-    StoreProductSchema(
-        id="dummy-form-check-pack",
-        name="1:1 Form Check Pack",
-        description="Structured video form review for core barbell and bodyweight movement patterns.",
-        price_cents=1900,
-        currency="USD",
-        who_its_for="People who want practical, education-first support for building healthy routines.",
-        who_its_not_for="Not for emergency, crisis, or medical treatment needs; this is educational support only.",
-    ),
-    StoreProductSchema(
-        id="dummy-nutrition-macro-review",
-        name="Nutrition Macro Review",
-        description="One-time educational breakdown of daily energy and macronutrient distribution.",
-        price_cents=2900,
-        currency="USD",
-        who_its_for="People who want practical, education-first support for building healthy routines.",
-        who_its_not_for="Not for emergency, crisis, or medical treatment needs; this is educational support only.",
-    ),
-    StoreProductSchema(
-        id="dummy-travel-training-plan",
-        name="Travel & Busy-Week Plan",
-        description="Compact 20-minute bodyweight sessions designed for travel weeks and tight schedules.",
-        price_cents=1500,
-        currency="USD",
-        who_its_for="People who want practical, education-first support for building healthy routines.",
-        who_its_not_for="Not for emergency, crisis, or medical treatment needs; this is educational support only.",
-    ),
-)
-
 RECOMMENDATION_RATIONALE = (
     "Suggestions are optional and should be shown in a non-blocking area "
     "(for example, below primary actions) so the main flow is never interrupted."
 )
+EMPTY_CATALOG_RATIONALE = (
+    "No active products are available right now; continue the core user flow without interruption."
+)
+
+_STORE_CATEGORIES = frozenset(
+    {
+        "NUTRITION",
+        "HYDRATION",
+        "FITNESS_EQUIPMENT",
+        "WELLNESS_ESSENTIALS",
+        "HEALTHY_LIFESTYLE",
+        "RECOVERY_SELF_CARE",
+    }
+)
+
+
+def normalize_store_category(value: str) -> str:
+    """Mirror Node normalizeStoreCategory in src/services/store-product.service.ts."""
+    normalized = re.sub(r"[\s-]+", "_", value.strip().upper())
+    if normalized in _STORE_CATEGORIES:
+        return normalized
+    if "FITNESS" in normalized or "EQUIPMENT" in normalized:
+        return "FITNESS_EQUIPMENT"
+    if "RECOVERY" in normalized or "SELF_CARE" in normalized:
+        return "RECOVERY_SELF_CARE"
+    return "HEALTHY_LIFESTYLE"
 
 
 def strip_urgency_language(text: str | None) -> str:
@@ -92,7 +88,7 @@ def build_who_its_not_for(name: str, description: str) -> str:
 
 
 async def get_store_products(session: AsyncSession) -> StoreProductsResponse:
-    """Return active non-coercive store products or deterministic demo fallback."""
+    """Return active non-coercive store products (empty list when catalog is empty, Decision D3)."""
     rows = list(
         (
             await session.scalars(
@@ -102,8 +98,6 @@ async def get_store_products(session: AsyncSession) -> StoreProductsResponse:
             )
         ).all()
     )
-    if not rows:
-        return StoreProductsResponse(items=list(DUMMY_STORE_PRODUCTS))
 
     items: list[StoreProductSchema] = []
     for prod in rows:
@@ -116,6 +110,15 @@ async def get_store_products(session: AsyncSession) -> StoreProductsResponse:
                 description=clean_desc,
                 price_cents=prod.price_cents,
                 currency=prod.currency,
+                category=normalize_store_category(prod.category),
+                image_url=prod.image_url,
+                image_gallery=list(prod.image_gallery),
+                rating=prod.rating,
+                review_count=prod.review_count,
+                benefits=list(prod.benefits),
+                materials=prod.materials,
+                is_featured=prod.is_featured,
+                is_new_arrival=prod.is_new_arrival,
                 who_its_for=build_who_its_for(clean_name, clean_desc),
                 who_its_not_for=build_who_its_not_for(clean_name, clean_desc),
             )
@@ -189,6 +192,15 @@ async def recommend_store_products(
         raise AppError(400, "Invalid recommendation payload")
 
     products = (await get_store_products(session)).items
+    if not products:
+        return StoreRecommendationsResponse(
+            optional=True,
+            should_show_suggestions=False,
+            presentation="passive_optional",
+            suggestions=[],
+            rationale=EMPTY_CATALOG_RATIONALE,
+        )
+
     scored: list[StoreSuggestionSchema] = []
     for product in products:
         score, explanation = score_product_for_profile(product, profile)
@@ -285,6 +297,7 @@ async def create_store_coach_feedback(
     purchase_status = PurchaseStatus.PAID if settings.payments_enabled else PurchaseStatus.PENDING
     purchase = Purchase(
         id=uuid.uuid4(),
+        order_id=uuid.uuid4(),
         buyer_id=user_id,
         product_id=product.id,
         total_cents=product.price_cents,

@@ -10,7 +10,7 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["development", "test", "production"]
-LlmProvider = Literal["gemini", "openai", "groq"]
+LlmProvider = Literal["gemini", "openai", "groq", "fake"]
 NutritionAiProvider = Literal["gemini", "groq"]
 
 _PROCESS_DEV_JWT_SECRET: str = secrets.token_hex(32)
@@ -185,7 +185,7 @@ class Settings(BaseSettings):
         if value is None or str(value).strip() == "":
             return "gemini"
         lowered = str(value).strip().lower()
-        return lowered if lowered in {"gemini", "openai", "groq"} else "gemini"
+        return lowered if lowered in {"gemini", "openai", "groq", "fake"} else "gemini"
 
     @field_validator("image_url_allowed_hosts", mode="before")
     @classmethod
@@ -213,6 +213,9 @@ class Settings(BaseSettings):
                 Fernet(self.api_key_encryption_key.encode("utf-8"))
             except (ValueError, TypeError) as exc:
                 raise ValueError("API_KEY_ENCRYPTION_KEY must be a valid Fernet key") from exc
+
+        if self.llm_provider == "fake" and self.app_env != "test":
+            raise ValueError("LLM_PROVIDER='fake' is only allowed when APP_ENV='test'")
 
         if self.app_env == "production":
             if len(self.jwt_secret) < 32:
@@ -245,13 +248,16 @@ class Settings(BaseSettings):
     @property
     def llm_provider_order(self) -> list[LlmProvider]:
         """Configured primary provider first, then remaining providers in default order with a key."""
-        keys: dict[LlmProvider, str] = {
+        if self.llm_provider == "fake":
+            return ["fake"]
+        keys: dict[Literal["gemini", "openai", "groq"], str] = {
             "gemini": self.gemini_api_key.strip(),
             "openai": self.openai_api_key.strip(),
             "groq": self.groq_api_key.strip(),
         }
         ordered: list[LlmProvider] = []
-        for candidate in (self.llm_provider, "gemini", "openai", "groq"):
+        primary = self.llm_provider
+        for candidate in (primary, "gemini", "openai", "groq"):
             if candidate not in ordered and keys[candidate]:
                 ordered.append(candidate)
         return ordered

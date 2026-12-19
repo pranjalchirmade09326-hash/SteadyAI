@@ -1,0 +1,21 @@
+{
+  "order": 98,
+  "group": "6a_agents",
+  "name": "unknown_agent_400",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "UNKNOWN_AGENT",
+    "prompt": "Hello"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "agentType must be one of MEAL_PLANNER, HABIT_COACH, COMMUNITY_GUIDE"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

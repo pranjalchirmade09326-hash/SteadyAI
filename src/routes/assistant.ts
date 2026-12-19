@@ -22,22 +22,6 @@ import {
 interface AssistantMessageBody {
   message: string;
   conversationId?: string;
-<<<<<<< HEAD
-=======
-}
-
-interface AssistantHistoryQuery {
-  conversationId?: string;
-  limit?: string;
-}
-
-interface CanonicalHistoryMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  createdAt: string;
-  cards?: AssistantCard[];
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
 }
 
 type AssistantRoute =
@@ -956,7 +940,6 @@ async function getNutritionSummaryToday(userId: string): Promise<AssistantNutrit
   };
 }
 
-<<<<<<< HEAD
 async function buildAssistantContext(userId: string): Promise<McpUserSummary | undefined> {
   const prisma = getPrismaClient();
   const user = await prisma.user.findUnique({
@@ -1087,143 +1070,10 @@ async function saveAssistantConversation(options: {
     select: { id: true }
   });
   return conversation.id;
-=======
-async function persistAssistantRunOutput(params: {
-  runId: string | null;
-  conversationId: string;
-  reply: string;
-  cards: AssistantCard[];
-  routedTo: string;
-  output: unknown;
-}): Promise<void> {
-  if (!params.runId) {
-    return;
-  }
-
-  try {
-    const prisma = getPrismaClient();
-    await prisma.agentRun.update({
-      where: { id: params.runId },
-      data: {
-        output: JSON.parse(
-          JSON.stringify({
-            runtimeId: 'STEADYAI_INTERNAL',
-            conversationId: params.conversationId,
-            reply: params.reply,
-            cards: params.cards,
-            routedTo: params.routedTo,
-            output: params.output
-          })
-        )
-      }
-    });
-  } catch {
-    // Best-effort persistence enrichment; must not interrupt assistant reply.
-  }
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return value as Record<string, unknown>;
-}
-
-function extractRunConversationId(run: { input: unknown; output: unknown }): string | null {
-  const inputObj = asRecord(run.input);
-  const nestedInput = asRecord(inputObj?.input);
-  if (typeof nestedInput?.conversationId === 'string' && nestedInput.conversationId.trim()) {
-    return nestedInput.conversationId.trim();
-  }
-  if (typeof inputObj?.conversationId === 'string' && inputObj.conversationId.trim()) {
-    return inputObj.conversationId.trim();
-  }
-
-  const outputObj = asRecord(run.output);
-  if (typeof outputObj?.conversationId === 'string' && outputObj.conversationId.trim()) {
-    return outputObj.conversationId.trim();
-  }
-
-  return null;
-}
-
-function extractUserMessage(run: { input: unknown }): string {
-  const inputObj = asRecord(run.input);
-  const nestedInput = asRecord(inputObj?.input);
-  if (typeof nestedInput?.message === 'string' && nestedInput.message.trim()) {
-    return nestedInput.message.trim();
-  }
-  if (typeof inputObj?.message === 'string' && inputObj.message.trim()) {
-    return inputObj.message.trim();
-  }
-  return '';
 }
 
 function formatNutritionLogReply(log: AssistantNutritionLog): string {
   return `Logged ${log.mealText}. Estimated ${log.totals.calories} calories and ${log.totals.proteinG}g protein. Today you have ${log.todaySummary.entries} nutrition ${log.todaySummary.entries === 1 ? 'entry' : 'entries'} logged.`;
-}
-
-function extractAssistantReply(run: { output: unknown }): string {
-  if (typeof run.output === 'string') {
-    return run.output;
-  }
-
-  const outputObj = asRecord(run.output);
-  if (!outputObj) {
-    return '';
-  }
-
-  if (typeof outputObj.reply === 'string' && outputObj.reply.trim()) {
-    return outputObj.reply;
-  }
-  if (typeof outputObj.text === 'string' && outputObj.text.trim()) {
-    return outputObj.text;
-  }
-  if (typeof outputObj.lesson === 'string' && outputObj.lesson.trim()) {
-    return outputObj.lesson;
-  }
-
-  const inner = asRecord(outputObj.output);
-  if (!inner) {
-    return '';
-  }
-
-  if (typeof inner.reply === 'string' && inner.reply.trim()) {
-    return inner.reply;
-  }
-  if (typeof inner.text === 'string' && inner.text.trim()) {
-    return inner.text;
-  }
-  if (typeof inner.lesson === 'string' && inner.lesson.trim()) {
-    return inner.lesson;
-  }
-  if (Array.isArray(inner.exercises) && typeof inner.title === 'string') {
-    return formatWorkoutReply(inner as unknown as AssistantWorkoutPlan);
-  }
-  if (Array.isArray(inner.options) && typeof inner.title === 'string') {
-    return formatMealReply(inner as unknown as AssistantMealPlan);
-  }
-  if (typeof inner.mealText === 'string' && inner.totals && inner.todaySummary) {
-    return formatNutritionLogReply(inner as unknown as AssistantNutritionLog);
-  }
-
-  return '';
-}
-
-function extractAssistantCards(run: { output: unknown }): AssistantCard[] | undefined {
-  const outputObj = asRecord(run.output);
-  if (!outputObj) {
-    return undefined;
-  }
-  if (Array.isArray(outputObj.cards) && outputObj.cards.length > 0) {
-    return outputObj.cards as AssistantCard[];
-  }
-  const inner = asRecord(outputObj.output);
-  if (inner && Array.isArray(inner.cards) && inner.cards.length > 0) {
-    return inner.cards as AssistantCard[];
-  }
-  return undefined;
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
 }
 
 export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
@@ -1374,20 +1224,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
-<<<<<<< HEAD
         return respond({
-=======
-        await persistAssistantRunOutput({
-          runId: run.runId,
-          conversationId,
-          reply: responseText,
-          cards,
-          routedTo: 'WORKOUT_COACH',
-          output: plan
-        });
-
-        return reply.status(200).send({
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
           reply: responseText,
           conversationId,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
@@ -1427,21 +1264,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           route,
           intent
         });
-<<<<<<< HEAD
         return respond({
-=======
-
-        await persistAssistantRunOutput({
-          runId: run.runId,
-          conversationId,
-          reply: lesson.lesson,
-          cards,
-          routedTo: 'EDUCATOR',
-          output: lesson
-        });
-
-        return reply.status(200).send({
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
           reply: lesson.lesson,
           conversationId,
           disclaimer: lesson.disclaimer,
@@ -1513,20 +1336,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
             intent
           });
 
-<<<<<<< HEAD
           return respond({
-=======
-          await persistAssistantRunOutput({
-            runId: run.runId,
-            conversationId,
-            reply: responseText,
-            cards,
-            routedTo: 'NUTRITION_LOG',
-            output: nutritionLog
-          });
-
-          return reply.status(200).send({
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
             reply: responseText,
             conversationId,
             disclaimer: 'SteadyAI nutrition estimates are educational and approximate, not medical advice.',
@@ -1569,20 +1379,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
           intent
         });
 
-<<<<<<< HEAD
         return respond({
-=======
-        await persistAssistantRunOutput({
-          runId: run.runId,
-          conversationId,
-          reply: responseText,
-          cards,
-          routedTo: route.agentType,
-          output: mealPlan
-        });
-
-        return reply.status(200).send({
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
           reply: responseText,
           conversationId,
           disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
@@ -1619,20 +1416,7 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
         intent
       });
 
-<<<<<<< HEAD
       return respond({
-=======
-      await persistAssistantRunOutput({
-        runId: run.runId,
-        conversationId,
-        reply: result.text,
-        cards,
-        routedTo: route.agentType,
-        output: result
-      });
-
-      return reply.status(200).send({
->>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
         reply: result.text,
         conversationId,
         disclaimer: 'SteadyAI guidance is educational and supportive, not medical advice.',
@@ -1647,115 +1431,5 @@ export async function assistantRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.status(400).send({ error: error instanceof Error ? error.message : 'Failed to process assistant message' });
     }
   }
-  );
-
-  // GET /assistant/history (Retrieve conversation history for Member & AI Coach)
-  fastify.get<{ Querystring: AssistantHistoryQuery }>(
-    '/assistant/history',
-    { preHandler: optionalAuthenticateRequest },
-    async (request, reply) => {
-      const requestedConversationId =
-        typeof request.query?.conversationId === 'string' && request.query.conversationId.trim()
-          ? request.query.conversationId.trim()
-          : undefined;
-      const rawLimit = Number(request.query?.limit ?? 50);
-      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 50;
-
-      const userId = request.userId;
-      if (!userId) {
-        const guestConvId = requestedConversationId ?? 'guest-session';
-        return reply.status(200).send({
-          conversationId: guestConvId,
-          messages: [],
-          conversation: {
-            id: guestConvId,
-            messages: []
-          }
-        });
-      }
-
-      const prisma = getPrismaClient();
-      const defaultConvId = `conv-${userId}`;
-
-      try {
-        const runs = await prisma.agentRun.findMany({
-          where: { userId },
-          orderBy: { startedAt: 'asc' },
-          take: requestedConversationId ? Math.max(limit, 200) : limit
-        });
-
-        const matchingRuns = requestedConversationId
-          ? runs
-              .filter((r) => {
-                const runConvId = extractRunConversationId(r);
-                if (runConvId) {
-                  return runConvId === requestedConversationId;
-                }
-                return requestedConversationId === defaultConvId;
-              })
-              .slice(-limit)
-          : runs;
-
-        const messages: CanonicalHistoryMessage[] = [];
-        let lastRunConvId: string | null = null;
-
-        for (const r of matchingRuns) {
-          const runConvId = extractRunConversationId(r);
-          if (runConvId) {
-            lastRunConvId = runConvId;
-          }
-
-          const userText = extractUserMessage(r);
-          const assistantText = extractAssistantReply(r);
-          const cards = extractAssistantCards(r);
-
-          if (userText) {
-            messages.push({
-              id: `user-${r.id}`,
-              role: 'user',
-              content: userText,
-              createdAt: r.startedAt.toISOString()
-            });
-          }
-          if (assistantText) {
-            messages.push({
-              id: `assistant-${r.id}`,
-              role: 'assistant',
-              content: assistantText,
-              createdAt: (r.endedAt || r.startedAt).toISOString(),
-              ...(cards ? { cards } : {})
-            });
-          }
-        }
-
-        const resolvedConvId = requestedConversationId ?? lastRunConvId ?? defaultConvId;
-        const legacyMessages = messages.map((m) => ({
-          id: m.id,
-          role: (m.role === 'user' ? 'USER' : 'ASSISTANT') as 'USER' | 'ASSISTANT',
-          content: m.content,
-          createdAt: m.createdAt,
-          ...(m.cards ? { cards: m.cards } : {})
-        }));
-
-        return reply.status(200).send({
-          conversationId: resolvedConvId,
-          messages,
-          conversation: {
-            id: resolvedConvId,
-            messages: legacyMessages
-          }
-        });
-      } catch {
-        const fallbackConvId = requestedConversationId ?? defaultConvId;
-        return reply.status(200).send({
-          conversationId: fallbackConvId,
-          messages: [],
-          conversation: {
-            id: fallbackConvId,
-            messages: []
-          }
-        });
-      }
-    }
   );
 }

@@ -1,0 +1,22 @@
+{
+  "order": 120,
+  "group": "6a_mcp_summary",
+  "name": "empty_user_id_400",
+  "method": "POST",
+  "route": "/api/mcp/user-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "profile": {
+      "userId": "   "
+    }
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "profile.userId is required"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

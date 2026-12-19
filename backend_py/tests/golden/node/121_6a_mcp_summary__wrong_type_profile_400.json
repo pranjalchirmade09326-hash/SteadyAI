@@ -1,0 +1,20 @@
+{
+  "order": 121,
+  "group": "6a_mcp_summary",
+  "name": "wrong_type_profile_400",
+  "method": "POST",
+  "route": "/api/mcp/user-summary",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "profile": "not-an-object"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "profile is required"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, ForeignKey, Index, Text, Uuid, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, Text, Uuid, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
@@ -13,8 +13,9 @@ from app.models.enums import CoachAssignmentStatus, UserRole, pg_enum
 from app.models.types import UtcNaive
 
 if TYPE_CHECKING:
-    from app.models.agent import AgentRun
+    from app.models.agent import AgentRun, AssistantConversation
     from app.models.challenge import Challenge, ChallengeParticipation, CommunityGroup
+    from app.models.check_in import DailyWellnessCheckIn
     from app.models.community import Post, Reaction
     from app.models.health import HealthRecord, UserHealthConnection
     from app.models.notification import NotificationDispatchLog, UserNotificationSettings
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
         UserNutritionGoal,
         WaterIntakeLog,
     )
-    from app.models.store import CoachFeedbackRequest, Product, Purchase
+    from app.models.store import CoachFeedbackRequest, Product, Purchase, StoreCartItem, StoreOrder, WishlistItem
 
 
 def _uuid_str() -> str:
@@ -82,6 +83,55 @@ class User(Base):
         default=UserRole.MEMBER,
         server_default=text("'MEMBER'::\"UserRole\""),
     )
+    avatar_url: Mapped[str | None] = mapped_column("avatarUrl", Text, nullable=True)
+    age: Mapped[int | None] = mapped_column("age", Integer, nullable=True)
+    activity_level: Mapped[str | None] = mapped_column("activityLevel", Text, nullable=True)
+    wellness_interests: Mapped[list[str]] = mapped_column(
+        "wellnessInterests",
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=text("ARRAY[]::text[]"),
+    )
+    share_health_data: Mapped[bool] = mapped_column(
+        "shareHealthData",
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    personalized_recommendations: Mapped[bool] = mapped_column(
+        "personalizedRecommendations",
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+    deactivated_at: Mapped[datetime | None] = mapped_column("deactivatedAt", UtcNaive(), nullable=True)
+    appearance_settings: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(
+        "appearanceSettings", JSONB, nullable=True
+    )
+    bio: Mapped[str | None] = mapped_column("bio", Text, nullable=True)
+    fitness_goals: Mapped[list[str]] = mapped_column(
+        "fitnessGoals",
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=text("ARRAY[]::text[]"),
+    )
+    nutrition_preferences: Mapped[list[str]] = mapped_column(
+        "nutritionPreferences",
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=text("ARRAY[]::text[]"),
+    )
+    privacy_settings: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(
+        "privacySettings", JSONB, nullable=True
+    )
+    security_settings: Mapped[dict[str, Any] | list[Any] | None] = mapped_column(
+        "securitySettings", JSONB, nullable=True
+    )
 
     owned_workspaces: Mapped[list[Workspace]] = relationship(back_populates="owner")
     workspace_memberships: Mapped[list[WorkspaceMember]] = relationship(back_populates="user", passive_deletes=True)
@@ -137,6 +187,17 @@ class User(Base):
         passive_deletes=True,
     )
     agent_runs: Mapped[list[AgentRun]] = relationship(back_populates="user")
+    daily_wellness_check_ins: Mapped[list[DailyWellnessCheckIn]] = relationship(
+        back_populates="user",
+        passive_deletes=True,
+    )
+    cart_items: Mapped[list[StoreCartItem]] = relationship(back_populates="user", passive_deletes=True)
+    store_orders: Mapped[list[StoreOrder]] = relationship(back_populates="user", passive_deletes=True)
+    wishlist_items: Mapped[list[WishlistItem]] = relationship(back_populates="user", passive_deletes=True)
+    assistant_conversations: Mapped[list[AssistantConversation]] = relationship(
+        back_populates="user",
+        passive_deletes=True,
+    )
 
 
 class Workspace(Base):

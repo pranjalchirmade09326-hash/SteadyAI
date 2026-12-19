@@ -74,6 +74,18 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-member-4",
     },
+    "deactivated_1": {
+        "sub": "39000000-0000-4000-8000-000000000009",
+        "email": "deactivated@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-deactivated-1",
+    },
+    "deleted_1": {
+        "sub": "39000000-0000-4000-8000-000000000099",
+        "email": "deleted@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-deleted-1",
+    },
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")

@@ -1,0 +1,39 @@
+{
+  "order": 92,
+  "group": "6a_agents",
+  "name": "prompt_truncated_long",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "HABIT_COACH",
+    "prompt": "Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays "
+  },
+  "status": 200,
+  "responseBody": {
+    "text": "You logged progress this week, and each check-in adds useful momentum. A 0% completion rate suggests the routine can be simplified for better consistency.\n\n**Next step \u2014 Use a smaller daily baseline**: Set one minimum daily action that can be finished in under 10 minutes and complete it before your main task.\n*Why it helps*: A smaller starting step lowers friction and makes consistency easier on busy days. Easy win.",
+    "reasoning": [
+      {
+        "title": "Tone",
+        "detail": "Supportive and non-judgmental language applied."
+      },
+      {
+        "title": "Focus",
+        "detail": "Weekly adjustment centered around: \"Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realistic routine for busy weekdays Build a realisti\"."
+      },
+      {
+        "title": "Actionability",
+        "detail": "Suggested difficulty: easy."
+      },
+      {
+        "title": "Encouragement",
+        "detail": "Encouragement score: N/A/10"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

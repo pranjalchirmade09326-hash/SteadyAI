@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
-from app.models.enums import AgentEventType, AgentRunStatus, pg_enum
+from app.models.enums import AgentEventType, AgentRunStatus, AssistantMessageRole, pg_enum
 from app.models.types import UtcNaive
 
 if TYPE_CHECKING:
@@ -132,3 +132,71 @@ class AgentEvent(Base):
     )
 
     run: Mapped[AgentRun] = relationship(back_populates="events")
+
+
+class AssistantConversation(Base):
+    __tablename__ = "AssistantConversation"
+    __table_args__ = (Index("AssistantConversation_userId_updatedAt_idx", "userId", "updatedAt"),)
+
+    id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        "userId",
+        Uuid(as_uuid=True),
+        ForeignKey("User.id", ondelete="CASCADE", onupdate="CASCADE"),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(
+        "title",
+        Text,
+        nullable=False,
+        default="New wellness chat",
+        server_default=text("'New wellness chat'::text"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt",
+        UtcNaive(),
+        nullable=False,
+        default=utcnow,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        "updatedAt",
+        UtcNaive(),
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+    user: Mapped[User] = relationship(back_populates="assistant_conversations")
+    messages: Mapped[list[AssistantMessage]] = relationship(back_populates="conversation", passive_deletes=True)
+
+
+class AssistantMessage(Base):
+    __tablename__ = "AssistantMessage"
+    __table_args__ = (Index("AssistantMessage_conversationId_createdAt_idx", "conversationId", "createdAt"),)
+
+    id: Mapped[uuid.UUID] = mapped_column("id", Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        "conversationId",
+        Uuid(as_uuid=True),
+        ForeignKey("AssistantConversation.id", ondelete="CASCADE", onupdate="CASCADE"),
+        nullable=False,
+    )
+    role: Mapped[AssistantMessageRole] = mapped_column(
+        "role",
+        pg_enum(AssistantMessageRole, "AssistantMessageRole"),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column("content", Text, nullable=False)
+    routed_to: Mapped[str | None] = mapped_column("routedTo", Text, nullable=True)
+    intent: Mapped[str | None] = mapped_column("intent", Text, nullable=True)
+    metadata_: Mapped[dict[str, Any] | list[Any] | None] = mapped_column("metadata", JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        "createdAt",
+        UtcNaive(),
+        nullable=False,
+        default=utcnow,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+    conversation: Mapped[AssistantConversation] = relationship(back_populates="messages")

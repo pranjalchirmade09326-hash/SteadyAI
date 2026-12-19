@@ -1,0 +1,39 @@
+{
+  "order": 93,
+  "group": "6a_agents",
+  "name": "prompt_unicode_emoji",
+  "method": "POST",
+  "route": "/api/agents/respond",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "agentType": "COMMUNITY_GUIDE",
+    "prompt": "Consistency over perfection! \ud83d\udcaa\ud83c\udffd\ud83e\udd57\ud83d\udd25 sleep & strength"
+  },
+  "status": 200,
+  "responseBody": {
+    "text": "Encourage small, regular interactions and simple post prompts to build consistency.\n\n**Post idea \u2014 Weekly check-in**: Share one update about your consistency and one next step for tomorrow. (A structured prompt makes posting easier and more consistent.)\n\n**Peer outreach**: Send one supportive check-in to a community member today.",
+    "reasoning": [
+      {
+        "title": "Intent",
+        "detail": "Used your context to shape community suggestions: \"Consistency over perfection! \ud83d\udcaa\ud83c\udffd\ud83e\udd57\ud83d\udd25 sleep & strength\"."
+      },
+      {
+        "title": "Fairness",
+        "detail": "No popularity ranking was used in recommendations."
+      },
+      {
+        "title": "Quick win",
+        "detail": "One fast action identified for immediate engagement."
+      },
+      {
+        "title": "Execution",
+        "detail": "Selected one post prompt and one outreach prompt for low-friction action."
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
