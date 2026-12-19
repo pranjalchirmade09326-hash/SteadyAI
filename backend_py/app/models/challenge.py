@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Index, Text, Uuid, text
+from sqlalchemy import ForeignKey, Index, Integer, Text, Uuid, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, utcnow
@@ -76,6 +77,38 @@ class Challenge(Base):
         default=ChallengeStatus.DRAFT,
         server_default=text("'DRAFT'::\"ChallengeStatus\""),
     )
+    category: Mapped[str] = mapped_column(
+        "category",
+        Text,
+        nullable=False,
+        default="Daily Consistency",
+        server_default=text("'Daily Consistency'::text"),
+    )
+    difficulty: Mapped[str] = mapped_column(
+        "difficulty",
+        Text,
+        nullable=False,
+        default="Beginner",
+        server_default=text("'Beginner'::text"),
+    )
+    duration_days: Mapped[int] = mapped_column(
+        "durationDays",
+        Integer,
+        nullable=False,
+        default=30,
+        server_default=text("30"),
+    )
+    reward: Mapped[str | None] = mapped_column("reward", Text, nullable=True)
+    daily_tasks: Mapped[dict[str, Any] | list[Any] | None] = mapped_column("dailyTasks", JSONB, nullable=True)
+    reward_badge: Mapped[str | None] = mapped_column("rewardBadge", Text, nullable=True)
+    reward_points: Mapped[int] = mapped_column(
+        "rewardPoints",
+        Integer,
+        nullable=False,
+        default=150,
+        server_default=text("150"),
+    )
+    image_url: Mapped[str | None] = mapped_column("imageUrl", Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         "createdAt",
         UtcNaive(),
@@ -174,6 +207,14 @@ class ChallengeCheckIn(Base):
         pg_enum(DailyParticipationStatus, "DailyParticipationStatus"),
         nullable=False,
     )
+    completed_task_ids: Mapped[list[str]] = mapped_column(
+        "completedTaskIds",
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=text("ARRAY[]::text[]"),
+    )
+    note: Mapped[str | None] = mapped_column("note", Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         "createdAt",
         UtcNaive(),

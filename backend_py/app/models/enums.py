@@ -43,6 +43,19 @@ class PurchaseStatus(StrEnum):
     REFUNDED = "REFUNDED"
 
 
+class StoreOrderStatus(StrEnum):
+    CONFIRMED = "CONFIRMED"
+    PROCESSING = "PROCESSING"
+    SHIPPED = "SHIPPED"
+    DELIVERED = "DELIVERED"
+    CANCELLED = "CANCELLED"
+
+
+class AssistantMessageRole(StrEnum):
+    USER = "USER"
+    ASSISTANT = "ASSISTANT"
+
+
 class CoachFeedbackStatus(StrEnum):
     REQUESTED = "REQUESTED"
     IN_REVIEW = "IN_REVIEW"
@@ -175,6 +188,8 @@ ALL_POSTGRES_ENUMS: tuple[tuple[str, type[StrEnum]], ...] = (
     ("ReactionType", ReactionType),
     ("PostType", PostType),
     ("PurchaseStatus", PurchaseStatus),
+    ("StoreOrderStatus", StoreOrderStatus),
+    ("AssistantMessageRole", AssistantMessageRole),
     ("CoachFeedbackStatus", CoachFeedbackStatus),
     ("CoachAssignmentStatus", CoachAssignmentStatus),
     ("NotificationType", NotificationType),
