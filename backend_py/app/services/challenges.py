@@ -613,7 +613,7 @@ async def join_challenge(
         )
         .on_conflict_do_update(
             index_elements=[ChallengeParticipation.challenge_id, ChallengeParticipation.user_id],
-            set_={"status": ParticipationStatus.JOINED, "updated_at": now},
+            set_={"status": ParticipationStatus.JOINED, "updatedAt": now},
         )
     )
     await session.execute(stmt)

@@ -244,11 +244,11 @@ async def patch_user_settings(
                 "created_at": now,
                 "updated_at": now,
             }
-            update_values: dict[str, Any] = {"updated_at": now}
+            update_values: dict[str, Any] = {"updatedAt": now}
             for camel_key, bool_val in notif_updates.items():
                 attr_name = _BOOLEAN_PREFERENCES[camel_key]
                 insert_values[attr_name] = bool_val
-                update_values[attr_name] = bool_val
+                update_values[camel_key] = bool_val
             stmt = pg_insert(UserNotificationSettings).values(**insert_values)
             stmt = stmt.on_conflict_do_update(
                 index_elements=[UserNotificationSettings.user_id],
