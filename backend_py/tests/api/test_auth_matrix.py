@@ -55,18 +55,27 @@ AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
         # platform & onboarding (Divergence #10: onboarding requires Bearer auth when ALLOW_ANON_ONBOARDING=false)
         ("GET", "/api/platform/context"),
         ("POST", "/api/onboarding"),
-        # user API keys
+        # user API keys & settings/password/delete
         ("GET", "/api/user/api-keys"),
         ("POST", "/api/user/api-keys"),
+        ("GET", "/api/user/settings"),
+        ("PATCH", "/api/user/settings"),
+        ("POST", "/api/user/password"),
+        ("POST", "/api/user/account/delete"),
         # admin / agentops
         ("GET", "/api/admin/agentops/runs"),
         ("POST", "/api/admin/users/{user_id}/role"),
         ("POST", "/api/admin/coach-assignments"),
         ("DELETE", "/api/admin/coach-assignments"),
         # challenges (write / authenticated actions)
+        ("POST", "/api/challenges/{challenge_id}/join"),
+        ("DELETE", "/api/challenges/{challenge_id}/join"),
         ("POST", "/api/challenges/check-in"),
         ("POST", "/api/challenges/enroll"),
         ("POST", "/api/challenges/weekly-reflection"),
+        # daily wellness check-ins
+        ("GET", "/api/check-ins"),
+        ("POST", "/api/check-ins"),
         # community
         ("GET", "/api/community/feed"),
         ("POST", "/api/community/posts"),
@@ -352,6 +361,31 @@ async def test_deactivated_and_deleted_users_rejected(monkeypatch: pytest.Monkey
                 req_resp = await client.get("/api/auth/me", headers=headers)
                 assert req_resp.status_code == 401
                 assert req_resp.json() == {"error": "Unauthorized"}
+
+                c2a_cases: tuple[tuple[str, str], ...] = (
+                    ("POST", f"/api/challenges/{challenge_id}/join"),
+                    ("DELETE", f"/api/challenges/{challenge_id}/join"),
+                    ("GET", "/api/check-ins"),
+                    ("POST", "/api/check-ins"),
+                    ("GET", "/api/user/settings"),
+                    ("PATCH", "/api/user/settings"),
+                    ("POST", "/api/user/password"),
+                    ("POST", "/api/user/account/delete"),
+                )
+                for method, path in c2a_cases:
+                    r_bad = await client.request(method, path, headers=headers)
+                    assert r_bad.status_code == 401, f"{method} {path} expected 401 for bad uid"
+                    assert r_bad.json() == {"error": "Unauthorized"}
+                    r_invalid = await client.request(
+                        method,
+                        path,
+                        headers={"Authorization": "Bearer invalid-token"},
+                    )
+                    assert r_invalid.status_code == 401, f"{method} {path} expected 401 for invalid token"
+                    assert r_invalid.json() == {"error": "Unauthorized"}
+                    r_missing = await client.request(method, path)
+                    assert r_missing.status_code == 401, f"{method} {path} expected 401 for missing token"
+                    assert r_missing.json() == {"error": "Missing Bearer token"}
 
                 opt_resp = await client.get(f"/api/challenges/{challenge_id}", headers=headers)
                 assert opt_resp.status_code == 200
