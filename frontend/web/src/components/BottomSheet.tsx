@@ -41,7 +41,7 @@ export function BottomSheet({ open, title, description, children, onClose }: Bot
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="bottom-sheet-title">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-[#1d140d]/45 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[#1d140d]/[0.45] backdrop-blur-sm"
         onClick={onClose}
         aria-label="Close sheet"
       />

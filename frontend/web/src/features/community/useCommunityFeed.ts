@@ -16,6 +16,7 @@ interface CommunityFeedState {
   posts: CommunityPost[];
   groupId: string | null;
   activeChallengeId: string | null;
+  sampleFeed: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   isCreating: boolean;
@@ -70,9 +71,10 @@ const DEFAULT_COMMUNITY_POSTS: CommunityPost[] = [
 ];
 
 const initialState: CommunityFeedState = {
-  posts: DEFAULT_COMMUNITY_POSTS,
-  groupId: 'grp_steady_community',
-  activeChallengeId: 'ch_spring_consistency',
+  posts: [],
+  groupId: null,
+  activeChallengeId: null,
+  sampleFeed: false,
   isLoading: true,
   isRefreshing: false,
   isCreating: false,
@@ -82,7 +84,11 @@ const initialState: CommunityFeedState = {
 export type UseCommunityFeedReturn = ReturnType<typeof useCommunityFeed>;
 
 export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
-  const [state, setState] = useState<CommunityFeedState>(initialState);
+  const isDemoAccount = Boolean(token?.startsWith('demo-jwt-token-'));
+  const [state, setState] = useState<CommunityFeedState>(() => ({
+    ...initialState,
+    posts: isDemoAccount ? DEFAULT_COMMUNITY_POSTS : []
+  }));
   const currentUserId = useMemo(() => extractUserId(token), [token]);
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
 
@@ -107,36 +113,37 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
             posts: response.items,
             groupId: response.groupId || 'grp_steady_community',
             activeChallengeId: response.activeChallengeId || 'ch_spring_consistency',
+            sampleFeed: false,
             isLoading: false,
             isRefreshing: false,
             error: null
           }));
         } else {
-          // If backend has no posts yet or group is fresh, keep default lively feed
           setState((prev) => ({
             ...prev,
-            posts: prev.posts.length > 0 ? prev.posts : DEFAULT_COMMUNITY_POSTS,
+            posts: isDemoAccount ? DEFAULT_COMMUNITY_POSTS : [],
             groupId: response.groupId || 'grp_steady_community',
             activeChallengeId: response.activeChallengeId || 'ch_spring_consistency',
+            sampleFeed: isDemoAccount,
             isLoading: false,
             isRefreshing: false,
             error: null
           }));
         }
-      } catch {
-        // Safe graceful fallback to default community posts
+      } catch (cause) {
         setState((prev) => ({
           ...prev,
-          posts: prev.posts.length > 0 ? prev.posts : DEFAULT_COMMUNITY_POSTS,
-          groupId: 'grp_steady_community',
-          activeChallengeId: 'ch_spring_consistency',
+          posts: isDemoAccount ? DEFAULT_COMMUNITY_POSTS : [],
+          groupId: isDemoAccount ? 'grp_steady_community' : prev.groupId,
+          activeChallengeId: isDemoAccount ? 'ch_spring_consistency' : prev.activeChallengeId,
+          sampleFeed: isDemoAccount,
           isLoading: false,
           isRefreshing: false,
-          error: null
+          error: isDemoAccount ? null : cause instanceof Error ? cause.message : 'Could not load the community feed.'
         }));
       }
     },
-    [api, enabled]
+    [api, enabled, isDemoAccount]
   );
 
   useEffect(() => {
@@ -144,11 +151,24 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
       return;
     }
 
+    if (isDemoAccount) {
+      setState((prev) => ({
+        ...prev,
+        posts: DEFAULT_COMMUNITY_POSTS,
+        groupId: 'grp_steady_community',
+        activeChallengeId: 'ch_spring_consistency',
+        sampleFeed: true,
+        isLoading: false,
+        error: null
+      }));
+      return;
+    }
+
     void refresh('initial');
-  }, [enabled, refresh]);
+  }, [enabled, isDemoAccount, refresh]);
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || isDemoAccount) {
       return;
     }
 
@@ -157,7 +177,7 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
     }, POLL_INTERVAL_MS);
 
     return () => window.clearInterval(id);
-  }, [enabled, refresh]);
+  }, [enabled, isDemoAccount, refresh]);
 
   const createPost = useCallback(
     async (type: PostType, content: string) => {
@@ -187,15 +207,16 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
         setState((prev) => ({
           ...prev,
           isCreating: false,
-          posts: [created || localNewPost, ...prev.posts.filter((item) => item.id !== (created?.id || localNewPost.id))]
+          sampleFeed: false,
+          posts: [created || localNewPost, ...prev.posts.filter((item) => !DEFAULT_COMMUNITY_POSTS.some((sample) => sample.id === item.id) && item.id !== (created?.id || localNewPost.id))]
         }));
-      } catch {
-        // Optimistic local post if backend is offline or demo
+      } catch (cause) {
         setState((prev) => ({
           ...prev,
           isCreating: false,
-          posts: [localNewPost, ...prev.posts]
+          error: cause instanceof Error ? cause.message : 'Could not publish your post.'
         }));
+        throw cause;
       }
     },
     [api, currentUserId]
@@ -206,7 +227,7 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
       const activeUser = currentUserId || 'usr_me';
       const previousPosts = state.posts;
       const post = previousPosts.find((item) => item.id === postId);
-      if (!post) {
+      if (!post || state.sampleFeed) {
         return;
       }
 
@@ -246,11 +267,15 @@ export function useCommunityFeed({ token, enabled }: UseCommunityFeedOptions) {
         } else {
           await upsertReaction(api, postId, type);
         }
-      } catch {
-        // Keep optimistic state in demo / offline mode
+      } catch (cause) {
+        setState((prev) => ({
+          ...prev,
+          posts: previousPosts,
+          error: cause instanceof Error ? cause.message : 'Could not update your reaction.'
+        }));
       }
     },
-    [api, currentUserId, state.posts]
+    [api, currentUserId, state.posts, state.sampleFeed]
   );
 
   return {

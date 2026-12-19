@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { UserRole } from '@prisma/client';
 
 import { env } from '../config/env';
+import { getPrismaClient } from '../db/prisma';
 import { verifyAppJwt } from '../routes/auth';
 
 function getBearerToken(request: FastifyRequest): string | null {
@@ -59,6 +60,14 @@ export async function authenticateRequest(request: FastifyRequest, reply: Fastif
 
   try {
     const user = verifyAppJwt(token);
+    const activeUser = await getPrismaClient().user.findUnique({
+      where: { id: user.sub },
+      select: { deactivatedAt: true }
+    });
+    if (!activeUser || activeUser.deactivatedAt) {
+      await reply.status(401).send({ error: 'Unauthorized' });
+      return;
+    }
     request.userId = user.sub;
     request.userEmail = user.email;
     if (user.role) {
@@ -87,6 +96,14 @@ export async function optionalAuthenticateRequest(request: FastifyRequest): Prom
 
   try {
     const user = verifyAppJwt(token);
+    const activeUser = await getPrismaClient().user.findUnique({
+      where: { id: user.sub },
+      select: { deactivatedAt: true }
+    });
+    if (!activeUser || activeUser.deactivatedAt) {
+      request.log.warn({ userId: user.sub }, 'Optional auth rejected for inactive account');
+      return;
+    }
     request.userId = user.sub;
     request.userEmail = user.email;
     if (user.role) {

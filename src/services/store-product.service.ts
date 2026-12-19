@@ -4,41 +4,20 @@ export interface StoreProductView {
   id: string;
   name: string;
   description: string;
-  priceCents?: number;
-  currency?: string;
+  priceCents: number;
+  currency: string;
+  category: string;
+  imageUrl: string | null;
+  imageGallery: string[];
+  rating: number;
+  reviewCount: number;
+  benefits: string[];
+  materials: string | null;
+  isFeatured: boolean;
+  isNewArrival: boolean;
   whoItsFor: string;
   whoItsNotFor: string;
 }
-
-const DUMMY_STORE_PRODUCTS: StoreProductView[] = [
-  {
-    id: 'demo-meal-quickstart',
-    name: '7-Day Meal Quickstart',
-    description: 'Simple meal structure templates with grocery shortcuts for busy weekdays.',
-    priceCents: 1900,
-    currency: 'USD',
-    whoItsFor: 'People who want low-friction meal planning with predictable shopping.',
-    whoItsNotFor: 'Not for emergency, crisis, or medical treatment needs; this is educational support only.'
-  },
-  {
-    id: 'demo-habit-reset',
-    name: 'Habit Reset Playbook',
-    description: 'Step-by-step plan to recover after missed check-ins and rebuild consistency.',
-    priceCents: 1500,
-    currency: 'USD',
-    whoItsFor: 'People restarting routines after lapses and wanting practical next actions.',
-    whoItsNotFor: 'Not for emergency, crisis, or medical treatment needs; this is educational support only.'
-  },
-  {
-    id: 'demo-community-prompts',
-    name: 'Community Starter Prompts',
-    description: 'Prompt pack to write supportive posts, thoughtful questions, and check-in updates.',
-    priceCents: 1200,
-    currency: 'USD',
-    whoItsFor: 'People who want easier ways to participate in community conversations.',
-    whoItsNotFor: 'Not for emergency, crisis, or medical treatment needs; this is educational support only.'
-  }
-];
 
 const URGENCY_PATTERNS: RegExp[] = [
   /\blimited time\b/gi,
@@ -82,6 +61,16 @@ function buildWhoItsNotFor(): string {
   return 'Not for emergency, crisis, or medical treatment needs; this is educational support only.';
 }
 
+export function normalizeStoreCategory(value: string): string {
+  const normalized = value.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (['NUTRITION', 'HYDRATION', 'FITNESS_EQUIPMENT', 'WELLNESS_ESSENTIALS', 'HEALTHY_LIFESTYLE', 'RECOVERY_SELF_CARE'].includes(normalized)) {
+    return normalized;
+  }
+  if (normalized.includes('FITNESS') || normalized.includes('EQUIPMENT')) return 'FITNESS_EQUIPMENT';
+  if (normalized.includes('RECOVERY') || normalized.includes('SELF_CARE')) return 'RECOVERY_SELF_CARE';
+  return 'HEALTHY_LIFESTYLE';
+}
+
 export async function getStoreProducts(): Promise<StoreProductView[]> {
   const prisma = getPrismaClient();
 
@@ -94,7 +83,16 @@ export async function getStoreProducts(): Promise<StoreProductView[]> {
       name: true,
       description: true,
       priceCents: true,
-      currency: true
+      currency: true,
+      category: true,
+      imageUrl: true,
+      imageGallery: true,
+      rating: true,
+      reviewCount: true,
+      benefits: true,
+      materials: true,
+      isFeatured: true,
+      isNewArrival: true
     },
     orderBy: {
       createdAt: 'desc'
@@ -114,14 +112,19 @@ export async function getStoreProducts(): Promise<StoreProductView[]> {
       description,
       priceCents: product.priceCents,
       currency: product.currency,
+      category: normalizeStoreCategory(product.category),
+      imageUrl: product.imageUrl,
+      imageGallery: product.imageGallery,
+      rating: product.rating,
+      reviewCount: product.reviewCount,
+      benefits: product.benefits,
+      materials: product.materials,
+      isFeatured: product.isFeatured,
+      isNewArrival: product.isNewArrival,
       whoItsFor: buildWhoItsFor(name, description),
       whoItsNotFor: buildWhoItsNotFor()
     };
   });
-
-  if (mapped.length === 0) {
-    return DUMMY_STORE_PRODUCTS;
-  }
 
   return mapped;
 }

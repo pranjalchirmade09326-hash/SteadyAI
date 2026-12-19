@@ -92,29 +92,46 @@ function generateBaselineReports(): ReportsOverview {
 }
 
 export default function ReportsPage() {
-  const { token } = useAuth();
+  const { token, isDemo } = useAuth();
   const api = useMemo(() => createApiClient(token ?? undefined), [token]);
   const [reportData, setReportData] = useState<ReportsOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [usingSampleData, setUsingSampleData] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     async function fetchReportData() {
       try {
         setLoading(true);
+        setError(null);
         // Connect to backend for real aggregated report telemetry
         const data = await api.getReportsOverview(30);
         if (isMounted) {
-          if (data && (data.workout?.sessions > 0 || data.nutrition?.entries > 0 || data.challenge?.totalCheckIns > 0)) {
-            setReportData(data);
-          } else {
+          const hasActivity = Boolean(
+            data.workout?.sessions ||
+            data.nutrition?.entries ||
+            data.challenge?.totalCheckIns ||
+            data.community?.posts ||
+            data.community?.reactionsGiven ||
+            data.community?.reactionsReceived
+          );
+          if (isDemo && !hasActivity) {
             setReportData(generateBaselineReports());
+            setUsingSampleData(true);
+          } else {
+            setReportData(data);
+            setUsingSampleData(false);
           }
         }
-      } catch {
-        // Fallback to baseline report telemetry
+      } catch (cause) {
         if (isMounted) {
-          setReportData(generateBaselineReports());
+          if (isDemo) {
+            setReportData(generateBaselineReports());
+            setUsingSampleData(true);
+          } else {
+            setError(cause instanceof Error ? cause.message : 'Could not load reports.');
+          }
         }
       } finally {
         if (isMounted) {
@@ -126,9 +143,7 @@ export default function ReportsPage() {
     return () => {
       isMounted = false;
     };
-  }, [api]);
-
-  const displayData = reportData || generateBaselineReports();
+  }, [api, isDemo]);
 
   return (
     <div className="w-full min-h-screen px-4 pb-28 pt-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 space-y-6">
@@ -140,6 +155,11 @@ export default function ReportsPage() {
             <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5f5145] sm:text-base">
               See what you actually did, where your routine is gaining momentum, and what SteadyAI recommends next.
             </p>
+            {usingSampleData ? (
+              <span className="mt-3 inline-flex rounded-full border border-[#d8c4b3] bg-white px-3 py-1 text-xs font-semibold text-[#7a4b28]">
+                Illustrative sample data
+              </span>
+            ) : null}
           </div>
           <Link
             href="/ai-coach"
@@ -152,14 +172,18 @@ export default function ReportsPage() {
 
       {loading && !reportData ? (
         <LoadingReports />
-      ) : (
+      ) : error && !reportData ? (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          Reports could not be loaded: {error}
+        </p>
+      ) : reportData ? (
         <div className="space-y-6">
-          <ProgressSnapshot reportData={displayData} />
-          <WorkoutReport data={{ ...displayData.workout, trend: displayData.trends.workoutMinutes }} />
-          <NutritionReport data={{ ...displayData.nutrition, trend: displayData.trends.calories }} />
-          <CommunityReport data={{ ...displayData.community, trend: displayData.trends.communityPosts }} />
+          <ProgressSnapshot reportData={reportData} />
+          <WorkoutReport data={{ ...reportData.workout, trend: reportData.trends.workoutMinutes }} />
+          <NutritionReport data={{ ...reportData.nutrition, trend: reportData.trends.calories }} />
+          <CommunityReport data={{ ...reportData.community, trend: reportData.trends.communityPosts }} />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -192,7 +216,7 @@ function ProgressSnapshot({ reportData }: { reportData: ReportsOverview }) {
 
 function SnapshotTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[22px] border border-white/15 bg-white/10 p-4 backdrop-blur">
+    <div className="rounded-[22px] border border-white/[0.15] bg-white/10 p-4 backdrop-blur">
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#f1d6b7]">{label}</p>
       <p className="mt-2 text-3xl font-bold tracking-[-0.04em]">{value}</p>
     </div>

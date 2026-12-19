@@ -1,0 +1,15 @@
+{
+  "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
+  "/page": "app/page.js",
+  "/sign-in/page": "app/sign-in/page.js",
+  "/(platform)/coach/page": "app/(platform)/coach/page.js",
+  "/(platform)/coach/dashboard/page": "app/(platform)/coach/dashboard/page.js",
+  "/(platform)/coach/members/[id]/reports/page": "app/(platform)/coach/members/[id]/reports/page.js",
+  "/(platform)/coach/nutrition/page": "app/(platform)/coach/nutrition/page.js",
+  "/(platform)/coach/workouts/page": "app/(platform)/coach/workouts/page.js",
+  "/(platform)/coach/reports/page": "app/(platform)/coach/reports/page.js",
+  "/(platform)/coach/community/page": "app/(platform)/coach/community/page.js",
+  "/(platform)/coach/settings/page": "app/(platform)/coach/settings/page.js",
+  "/(platform)/dashboard/page": "app/(platform)/dashboard/page.js",
+  "/(platform)/community/page": "app/(platform)/community/page.js"
+}

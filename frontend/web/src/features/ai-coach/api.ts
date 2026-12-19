@@ -73,6 +73,7 @@ export async function requestAgentReply(
 }
 
 export async function getAssistantHistory(token?: string | null): Promise<{
+  title: string | null;
   conversationId: string | null;
   messages: ChatMessage[];
 }> {
@@ -80,6 +81,7 @@ export async function getAssistantHistory(token?: string | null): Promise<{
   const response = await api.get<{
     conversation: {
       id: string;
+      title: string;
       messages: Array<{
         id: string;
         role: 'USER' | 'ASSISTANT';
@@ -90,6 +92,7 @@ export async function getAssistantHistory(token?: string | null): Promise<{
   }>('/api/assistant/history');
 
   return {
+    title: response.conversation?.title ?? null,
     conversationId: response.conversation?.id ?? null,
     messages: (response.conversation?.messages ?? []).map((message) => ({
       id: message.id,
@@ -98,6 +101,24 @@ export async function getAssistantHistory(token?: string | null): Promise<{
       createdAt: message.createdAt
     }))
   };
+}
+
+export async function getRecentAssistantConversations(token?: string | null): Promise<Array<{
+  id: string;
+  title: string;
+  preview: string;
+  updatedAt: string;
+}>> {
+  const api = createApiClient(token ?? undefined);
+  const response = await api.get<{
+    conversations: Array<{
+      id: string;
+      title: string;
+      preview: string;
+      updatedAt: string;
+    }>;
+  }>('/api/assistant/conversations');
+  return response.conversations;
 }
 
 export async function logWorkoutPlanSession(options: {

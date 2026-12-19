@@ -54,7 +54,7 @@ export function ThemeCard() {
   }
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
       <h3 className="text-2xl font-bold tracking-[-0.04em] text-[#1d140d] dark:text-[#fff7ed]">Theme</h3>
       <p className="mt-2 text-sm leading-6 text-[#5f5145] dark:text-[#d6c2ae]">
         Choose how SteadyAI appears on this device. Your preference is saved locally.
@@ -72,7 +72,7 @@ export function ThemeCard() {
               className={`rounded-[24px] border p-4 text-left transition ${
                 isSelected
                   ? 'border-[#1d140d] bg-[#1d140d] text-white shadow-[0_14px_36px_rgba(29,20,13,0.18)] dark:border-[#f3c99f] dark:bg-[#fff7ed] dark:text-[#1d140d]'
-                  : 'border-white/80 bg-white/72 text-[#4e4035] hover:border-[#d8c4b3] hover:bg-white dark:border-[#4a372b] dark:bg-[#15100c]/72 dark:text-[#fff7ed] dark:hover:border-[#f3c99f] dark:hover:bg-[#2b2018]'
+                  : 'border-white/80 bg-white/[0.72] text-[#4e4035] hover:border-[#d8c4b3] hover:bg-white dark:border-[#4a372b] dark:bg-[#15100c]/[0.72] dark:text-[#fff7ed] dark:hover:border-[#f3c99f] dark:hover:bg-[#2b2018]'
               }`}
               aria-pressed={isSelected}
             >

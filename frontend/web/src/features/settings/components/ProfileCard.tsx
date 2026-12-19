@@ -1,88 +1,119 @@
 'use client';
 
-import type { PlatformContext } from '@/lib/api';
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/auth';
+import { createApiClient } from '@/lib/api';
 
-export function ProfileCard({ context }: { context: PlatformContext }) {
-  const { userIdentity } = context;
+interface AccountSettings {
+  displayName: string | null;
+  email: string;
+  avatarUrl: string | null;
+  age: number | null;
+  primaryGoal: string | null;
+  experienceLevel: string | null;
+  activityLevel: string | null;
+  timeAvailability: string | null;
+  dietaryPreferences: string[];
+  wellnessInterests: string[];
+}
 
-  const initials = (userIdentity.displayName || userIdentity.email || 'S')
-    .split(' ')
-    .map((w: string) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+const fieldClass = 'mt-1 w-full rounded-xl border border-[#ead9ca] bg-white px-3 py-2.5 text-sm text-[#1d140d] outline-none focus:border-[#8a4b22] focus:ring-2 focus:ring-[#8a4b22]/20';
 
-  const experienceColors: Record<string, string> = {
-    beginner: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
-    intermediate: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',
-    advanced: 'bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-400',
-  };
+export function ProfileCard() {
+  const { token } = useAuth();
+  const api = useMemo(() => createApiClient(token ?? undefined), [token]);
+  const [settings, setSettings] = useState<AccountSettings | null>(null);
+  const [dietaryText, setDietaryText] = useState('');
+  const [interestsText, setInterestsText] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
-  const expLevel = (userIdentity as { experienceLevel?: string }).experienceLevel?.toLowerCase() ?? '';
-  const expColor = experienceColors[expLevel] ?? 'bg-[#f3e7da] text-[#7a4b28] dark:bg-[#3a2519] dark:text-[#f3c99f]';
-  const dietaryPrefs = (userIdentity as { dietaryPreferences?: string[] }).dietaryPreferences ?? [];
-  const primaryGoal = (userIdentity as { primaryGoal?: string }).primaryGoal;
+  useEffect(() => {
+    let active = true;
+    api.get<AccountSettings>('/api/user/settings')
+      .then((result) => {
+        if (!active) return;
+        setSettings(result);
+        setDietaryText(result.dietaryPreferences.join(', '));
+        setInterestsText(result.wellnessInterests.join(', '));
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Could not load profile settings.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, [api]);
+
+  function update<K extends keyof AccountSettings>(key: K, value: AccountSettings[K]) {
+    setSettings((current) => current ? { ...current, [key]: value } : current);
+    setSaved(false);
+  }
+
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!settings) return;
+    setIsSaving(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const updated = await api.patch<AccountSettings, Partial<AccountSettings>>('/api/user/settings', {
+        body: {
+          ...settings,
+          dietaryPreferences: splitList(dietaryText),
+          wellnessInterests: splitList(interestsText)
+        }
+      });
+      setSettings(updated);
+      setDietaryText(updated.dietaryPreferences.join(', '));
+      setInterestsText(updated.wellnessInterests.join(', '));
+      setSaved(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save your profile.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8a4b22] to-[#c47b3a] text-base font-bold text-white">
-          {initials}
+    <section className="rounded-3xl border border-[#ead9ca] bg-white p-5 shadow-sm sm:p-6">
+      <header className="mb-5 flex items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#f3e7da] text-sm font-bold text-[#7a4b28]">
+          {settings?.avatarUrl ? <img src={settings.avatarUrl} alt="Profile" className="h-full w-full object-cover" /> : initials(settings?.displayName || settings?.email || 'S')}
         </div>
-        <div className="flex-1">
-          <h3 className="text-2xl font-bold tracking-[-0.04em] text-[#1d140d] dark:text-[#fff7ed]">Account Profile</h3>
-          <p className="text-sm text-[#5f5145] dark:text-[#d6c2ae]">Your SteadyAI identity</p>
-        </div>
-        {userIdentity.onboardingCompleted && (
-          <span className="shrink-0 rounded-xl bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400">
-            ✓ Onboarded
-          </span>
-        )}
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ProfileItem label="Display Name" value={userIdentity.displayName || 'Not set'} />
-        <ProfileItem label="Email" value={userIdentity.email || 'Not set'} />
-
-        {primaryGoal && (
-          <div className="sm:col-span-2 rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Primary Goal</p>
-            <p className="mt-2 break-words text-base font-semibold text-[#4e4035] dark:text-[#fff7ed]">{primaryGoal}</p>
+        <div><h3 className="text-xl font-bold text-[#1d140d]">Profile & wellness preferences</h3><p className="text-sm text-[#5f5145]">Personalize your coaching context.</p></div>
+      </header>
+      {isLoading ? <div className="h-48 animate-pulse rounded-2xl bg-[#fffaf5]" /> : null}
+      {error ? <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {!isLoading && settings ? (
+        <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-[#4e4035]">Full name<input required maxLength={80} value={settings.displayName || ''} onChange={(event) => update('displayName', event.target.value)} className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035]">Email<input required type="email" value={settings.email} onChange={(event) => update('email', event.target.value)} className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035]">Age<input type="number" min={13} max={120} value={settings.age ?? ''} onChange={(event) => update('age', event.target.value ? Number(event.target.value) : null)} className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035]">Profile photo URL<input type="url" placeholder="https://…" value={settings.avatarUrl || ''} onChange={(event) => update('avatarUrl', event.target.value || null)} className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035]">Fitness goal<input maxLength={120} value={settings.primaryGoal || ''} onChange={(event) => update('primaryGoal', event.target.value || null)} className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035]">Experience level<select value={settings.experienceLevel || ''} onChange={(event) => update('experienceLevel', event.target.value || null)} className={fieldClass}><option value="">Choose one</option><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select></label>
+          <label className="text-sm font-medium text-[#4e4035]">Activity level<select value={settings.activityLevel || ''} onChange={(event) => update('activityLevel', event.target.value || null)} className={fieldClass}><option value="">Choose one</option><option value="Low">Low</option><option value="Moderate">Moderate</option><option value="High">High</option></select></label>
+          <label className="text-sm font-medium text-[#4e4035]">Time availability<input maxLength={120} value={settings.timeAvailability || ''} onChange={(event) => update('timeAvailability', event.target.value || null)} placeholder="e.g. 30 minutes, 4 days/week" className={fieldClass} /></label>
+          <label className="text-sm font-medium text-[#4e4035] sm:col-span-2">Dietary preferences<input value={dietaryText} onChange={(event) => { setDietaryText(event.target.value); setSaved(false); }} placeholder="Vegetarian, dairy-free" className={fieldClass} /><span className="mt-1 block text-xs font-normal text-[#7a4b28]">Separate preferences with commas.</span></label>
+          <label className="text-sm font-medium text-[#4e4035] sm:col-span-2">Wellness interests<input value={interestsText} onChange={(event) => { setInterestsText(event.target.value); setSaved(false); }} placeholder="Strength, sleep, stress management" className={fieldClass} /><span className="mt-1 block text-xs font-normal text-[#7a4b28]">Used to tailor your AI coaching context.</span></label>
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <button type="submit" disabled={isSaving} className="rounded-xl bg-[#1d140d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7a4b28] disabled:opacity-60">{isSaving ? 'Saving…' : 'Save profile'}</button>
+            {saved ? <p role="status" className="text-sm text-emerald-700">Profile saved.</p> : null}
           </div>
-        )}
-
-        {expLevel && (
-          <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Experience Level</p>
-            <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold capitalize ${expColor}`}>
-              {expLevel}
-            </span>
-          </div>
-        )}
-
-        {dietaryPrefs.length > 0 && (
-          <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">Dietary Preferences</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {dietaryPrefs.map((pref: string) => (
-                <span key={pref} className="rounded-full bg-[#f3e7da] px-2.5 py-0.5 text-xs font-semibold text-[#7a4b28] dark:bg-[#3a2519] dark:text-[#f3c99f]">
-                  {pref}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+        </form>
+      ) : null}
     </section>
   );
 }
 
-function ProfileItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
-      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">{label}</p>
-      <p className="mt-2 break-words text-base font-semibold text-[#4e4035] dark:text-[#fff7ed]">{value}</p>
-    </div>
-  );
+function splitList(value: string): string[] {
+  return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))].slice(0, 20);
 }
 
+function initials(value: string): string {
+  return value.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+}

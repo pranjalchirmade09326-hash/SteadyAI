@@ -17,7 +17,7 @@ const benefits = [
   {
     icon: '📹',
     title: 'Certified Coach Reviews',
-    description: 'Human clinical coaches analyze your video check-ins and form to keep you injury-free.'
+    description: 'Experienced coaches review your video check-ins and form to support safer training.'
   },
   {
     icon: '🥗',
@@ -280,7 +280,7 @@ function SignUpPageContent() {
 
           <Link
             href="/"
-            className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-[#f3e7da] hover:bg-white/15 transition backdrop-blur-sm"
+            className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-[#f3e7da] hover:bg-white/[0.15] transition backdrop-blur-sm"
           >
             ← Back to Home
           </Link>
@@ -327,6 +327,7 @@ function SignUpPageContent() {
             <div className="h-8 w-8 rounded-full border-2 border-[#18110d] bg-purple-500 flex items-center justify-center text-xs font-bold text-white">S</div>
           </div>
           <div className="text-xs">
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#f3c99f]">Illustrative sample metrics</p>
             <p className="font-bold text-white">12,400+ check-ins completed this week</p>
             <p className="text-emerald-400 font-medium">99.4% plan adherence with AI vision</p>
           </div>
@@ -361,6 +362,53 @@ function SignUpPageContent() {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+<<<<<<< HEAD
+            {/* Account Role Selector (Member vs Coach - Strictly No Admin) */}
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1.5">
+                Select Your Role
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('MEMBER')}
+                  className={`rounded-2xl border p-3 text-left transition ${
+                    selectedRole === 'MEMBER'
+                      ? 'border-[#f3c99f] bg-[#f3c99f]/[0.15] text-white ring-1 ring-[#f3c99f]'
+                      : 'border-white/[0.15] bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">🏃</span>
+                    <span className="text-xs font-bold text-white">Member</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
+                    Workouts, food vision &amp; daily tracking
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('COACH')}
+                  className={`rounded-2xl border p-3 text-left transition ${
+                    selectedRole === 'COACH'
+                      ? 'border-[#f3c99f] bg-[#f3c99f]/[0.15] text-white ring-1 ring-[#f3c99f]'
+                      : 'border-white/[0.15] bg-white/[0.04] text-[#d8c0ad] hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">🧭</span>
+                    <span className="text-xs font-bold text-white">Coach</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#c4b1a1] leading-tight">
+                    Client progress, nutrition insights &amp; coaching tools
+                  </p>
+                </button>
+              </div>
+            </div>
+
+=======
+>>>>>>> 4d2cb9908750e79a30afd711cfb360a92c98ec1c
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#d8c0ad] mb-1">
                 Full Name
@@ -376,7 +424,7 @@ function SignUpPageContent() {
                 className={`w-full rounded-2xl border px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 transition ${
                   errors.fullName
                     ? 'border-red-400 bg-red-950/30 focus:border-red-400 focus:ring-red-400'
-                    : 'border-white/15 bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
+                    : 'border-white/[0.15] bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
                 }`}
               />
               {errors.fullName ? (
@@ -399,7 +447,7 @@ function SignUpPageContent() {
                 className={`w-full rounded-2xl border px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 transition ${
                   errors.email
                     ? 'border-red-400 bg-red-950/30 focus:border-red-400 focus:ring-red-400'
-                    : 'border-white/15 bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
+                    : 'border-white/[0.15] bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
                 }`}
               />
               {errors.email ? (
@@ -423,7 +471,7 @@ function SignUpPageContent() {
                   className={`w-full rounded-2xl border px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 transition ${
                     errors.password
                       ? 'border-red-400 bg-red-950/30 focus:border-red-400 focus:ring-red-400'
-                      : 'border-white/15 bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
+                      : 'border-white/[0.15] bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
                   }`}
                 />
                 {errors.password ? (
@@ -446,7 +494,7 @@ function SignUpPageContent() {
                   className={`w-full rounded-2xl border px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 transition ${
                     errors.confirmPassword
                       ? 'border-red-400 bg-red-950/30 focus:border-red-400 focus:ring-red-400'
-                      : 'border-white/15 bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
+                      : 'border-white/[0.15] bg-white/[0.08] focus:border-[#f3c99f] focus:ring-[#f3c99f]'
                   }`}
                 />
                 {errors.confirmPassword ? (
@@ -496,11 +544,11 @@ function SignUpPageContent() {
 
           {/* Divider */}
           <div className="relative flex items-center justify-center my-4">
-            <div className="border-t border-white/15 w-full" />
+            <div className="border-t border-white/[0.15] w-full" />
             <span className="bg-[#0c0806] px-3 text-xs uppercase text-[#a8927c] tracking-wider">
               or
             </span>
-            <div className="border-t border-white/15 w-full" />
+            <div className="border-t border-white/[0.15] w-full" />
           </div>
 
           {/* Google Sign Up */}

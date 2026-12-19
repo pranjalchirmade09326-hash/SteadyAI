@@ -4,7 +4,6 @@ import { usePlatformContext } from '@/features/platform/PlatformProvider';
 import { useAuth } from '@/auth';
 import { createApiClient, UserRole } from '@/lib/api';
 import { mockMemberData, MemberData } from '@/lib/mockDemoData';
-import { AgentInteractionPanel } from '@/features/ai-coach';
 import { CommunityPromptCard } from '@/features/dashboard/components/CommunityPromptCard';
 import { WeeklyReportCard } from '@/features/dashboard/components/WeeklyReportCard';
 import { useEffect, useMemo, useState } from 'react';
@@ -178,13 +177,12 @@ export default function PlatformHomePage() {
           <p className="mt-1.5 text-sm sm:text-base text-[#5f5145]">
             Here is your daily training, macronutrient balance, and recovery targets.
           </p>
+          <p className="mt-2 inline-flex rounded-full border border-[#d8c4b3] bg-[#fffaf5] px-3 py-1 text-xs font-semibold text-[#7a4b28]">
+            Illustrative sample data
+          </p>
         </div>
 
       </header>
-
-      <section aria-label="AI health copilot" className="rounded-3xl border border-[#ead9ca] bg-white/70 p-4 shadow-sm sm:p-6">
-        <AgentInteractionPanel embedded />
-      </section>
 
       {/* Daily Focus Callout Banner */}
       <div className="rounded-2xl border border-[#ead9ca] bg-gradient-to-r from-[#fffaf5] via-white to-[#fffaf5] p-4 sm:p-5 shadow-sm">

@@ -1,191 +1,160 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useAuth } from '@/auth';
 import { createApiClient } from '@/lib/api';
+import { joinChallenge, leaveChallenge, submitChallengeCheckIn } from '@/features/challenges/api';
+import type { ChallengeCheckInStatus, ChallengeSummary } from '@/features/challenges/types';
 
-interface Challenge {
-  id: string;
-  title: string;
-  description?: string;
-  dailyTaskDescription?: string;
-  group: {
-    id: string;
-    name: string;
-  };
-  creator: {
-    id: string;
-    username: string;
-    displayName?: string;
-  };
-  participations?: Array<{
-    status: string;
-  }>;
-  startsAt?: string;
-  endsAt?: string;
+type ChallengeDetail = ChallengeSummary & {
   status: string;
-  createdAt: string;
-}
+};
+
+const checkInOptions: Array<{ status: ChallengeCheckInStatus; label: string }> = [
+  { status: 'COMPLETED', label: 'Completed' },
+  { status: 'PARTIAL', label: 'Partly' },
+  { status: 'SKIPPED', label: 'Not today' }
+];
 
 export default function ChallengeDetailsPage() {
   const params = useParams();
   const challengeId = params.id as string;
-  
-  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const { token } = useAuth();
+  const api = useMemo(() => createApiClient(token ?? undefined), [token]);
+  const [challenge, setChallenge] = useState<ChallengeDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isJoining, setIsJoining] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadChallenge = useCallback(async () => {
+    try {
+      const data = await api.get<ChallengeDetail>(`/api/challenges/${challengeId}`);
+      setChallenge(data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load this challenge.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [api, challengeId]);
 
   useEffect(() => {
-    async function fetchChallenge() {
-      if (!challengeId) return;
-      
-      try {
-        setIsLoading(true);
-        const api = createApiClient();
-        const data = await api.get<Challenge>(`/api/challenges/${challengeId}`);
-        setChallenge(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch challenge');
-      } finally {
-        setIsLoading(false);
-      }
-    }
+    void loadChallenge();
+  }, [loadChallenge]);
 
-    fetchChallenge();
-  }, [challengeId]);
+  const participation = challenge?.participations?.[0];
+  const isJoined = participation?.status === 'JOINED';
+  const today = new Date().toISOString().slice(0, 10);
+  const todayCheckIn = participation?.checkIns?.find((item) => item.checkInDate.slice(0, 10) === today);
+  const completedDays = participation?.checkIns?.filter((item) => item.participationStatus === 'COMPLETED').length ?? 0;
+  const progress = challenge ? Math.min(100, Math.round((completedDays / Math.max(1, challenge.durationDays)) * 100)) : 0;
 
-  const handleJoinChallenge = async () => {
+  async function toggleJoin() {
     if (!challenge) return;
-    
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
     try {
-      setIsJoining(true);
-      // TODO: Implement join challenge endpoint
-      alert('Join challenge feature coming soon!');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to join challenge');
+      if (isJoined) {
+        await leaveChallenge(api, challenge.id);
+        setChallenge((current) => current ? { ...current, participations: [] } : current);
+        setNotice('You left the challenge. You can rejoin whenever you’re ready.');
+      } else {
+        await joinChallenge(api, challenge.id);
+        await loadChallenge();
+        setNotice('You’re in. Start with one small step today.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update your participation.');
     } finally {
-      setIsJoining(false);
+      setIsSaving(false);
     }
-  };
+  }
+
+  async function checkIn(status: ChallengeCheckInStatus) {
+    if (!challenge) return;
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await submitChallengeCheckIn(api, { challengeId: challenge.id, status });
+      await loadChallenge();
+      setNotice(status === 'COMPLETED' ? 'Task complete. Nice work showing up.' : status === 'PARTIAL' ? 'Your partial progress counts, too.' : 'Thanks for checking in. There’s always another day.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save your task check-in.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="animate-pulse space-y-4">
-            <div className="bg-white rounded-lg h-12 shadow"></div>
-            <div className="bg-white rounded-lg h-64 shadow"></div>
-          </div>
-        </div>
-      </div>
-    );
+    return <main className="mx-auto max-w-4xl animate-pulse space-y-4 px-4 py-8"><div className="h-10 w-48 rounded bg-[#ead9ca]" /><div className="h-80 rounded-3xl bg-white" /></main>;
   }
 
   if (!challenge) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-white rounded-lg shadow-lg p-12 text-center">
-            <p className="text-red-600 text-lg mb-4">Challenge not found</p>
-            <Link
-              href="/challenges"
-              className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-6 rounded-lg transition"
-            >
-              Back to Challenges
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <main className="mx-auto max-w-4xl px-4 py-8"><div role="alert" className="rounded-3xl border border-[#ead9ca] bg-white p-8 text-center"><p className="text-[#5f5145]">{error || 'Challenge not found.'}</p><Link href="/challenges" className="mt-4 inline-block font-semibold text-[#7a4b28]">Back to challenges</Link></div></main>;
   }
 
-  const isJoined = challenge.participations && challenge.participations.length > 0;
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {error && (
-          <div className="mb-8 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-800">{error}</p>
-          </div>
-        )}
+    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <Link href="/challenges" className="inline-flex rounded-full border border-[#d8c4b3] bg-white px-4 py-2 text-sm font-semibold text-[#4e4035] hover:bg-[#fffaf5]">← All challenges</Link>
+      {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p> : null}
 
-        <Link
-          href="/challenges"
-          className="inline-block mb-6 text-indigo-600 hover:text-indigo-700 font-semibold"
-        >
-          ← Back to Challenges
-        </Link>
-
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">{challenge.title}</h1>
-              <p className="text-lg text-gray-600">
-                Group: <span className="font-semibold">{challenge.group.name}</span>
-              </p>
-            </div>
-            {isJoined && (
-              <span className="inline-block bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold">
-                ✓ Joined
-              </span>
-            )}
-          </div>
-
-          {challenge.description && (
-            <div className="mb-8">
-              <h2 className="text-xl font-semibold text-gray-900 mb-3">About this Challenge</h2>
-              <p className="text-gray-700 leading-relaxed">{challenge.description}</p>
-            </div>
-          )}
-
-          {challenge.dailyTaskDescription && (
-            <div className="mb-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-3">Daily Task</h2>
-              <p className="text-gray-700">{challenge.dailyTaskDescription}</p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-6 mb-8 py-6 border-t border-gray-200">
-            <div>
-              <p className="text-sm text-gray-600">Creator</p>
-              <p className="font-semibold text-gray-900">{challenge.creator.displayName || challenge.creator.username}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Status</p>
-              <p className="font-semibold text-gray-900">{challenge.status}</p>
-            </div>
-            {challenge.startsAt && (
-              <div>
-                <p className="text-sm text-gray-600">Starts</p>
-                <p className="font-semibold text-gray-900">
-                  {new Date(challenge.startsAt).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-            {challenge.endsAt && (
-              <div>
-                <p className="text-sm text-gray-600">Ends</p>
-                <p className="font-semibold text-gray-900">
-                  {new Date(challenge.endsAt).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {!isJoined && (
-            <button
-              onClick={handleJoinChallenge}
-              disabled={isJoining}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {isJoining ? 'Joining...' : 'Join Challenge'}
-            </button>
-          )}
+      <article className="overflow-hidden rounded-3xl border border-[#ead9ca] bg-white shadow-sm">
+        <div className="relative h-52 bg-[#f3e7da] sm:h-72">
+          {challenge.imageUrl ? <img src={challenge.imageUrl} alt="" className="h-full w-full object-cover" /> : <div className="h-full bg-gradient-to-br from-[#ead9ca] to-[#fffaf5]" />}
+          <span className="absolute left-5 top-5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#4e4035]">{challenge.category.replaceAll('_', ' ').toLowerCase()}</span>
         </div>
-      </div>
-    </div>
+        <div className="space-y-6 p-5 sm:p-8">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a4b22]">{challenge.group.name}</p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#1d140d] sm:text-4xl">{challenge.title}</h1>
+              <p className="mt-2 text-sm text-[#5f5145]">{challenge.durationDays} days · {challenge.difficulty.toLowerCase()} · Hosted by {challenge.creator.displayName || challenge.creator.username}</p>
+            </div>
+            <button type="button" disabled={isSaving} onClick={() => void toggleJoin()}
+              className={`shrink-0 rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-60 ${isJoined ? 'border border-[#ead9ca] bg-[#fffaf5] text-[#4e4035] hover:bg-[#f3e7da]' : 'bg-[#1d140d] text-white hover:bg-[#7a4b28]'}`}>
+              {isSaving ? 'Saving…' : isJoined ? 'Leave challenge' : 'Join challenge'}
+            </button>
+          </header>
+
+          <p className="max-w-3xl text-sm leading-7 text-[#5f5145]">{challenge.description}</p>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <DetailStat label="Starts" value={challenge.startsAt ? new Date(challenge.startsAt).toLocaleDateString() : 'Open now'} />
+            <DetailStat label="Ends" value={challenge.endsAt ? new Date(challenge.endsAt).toLocaleDateString() : 'Flexible'} />
+            <DetailStat label="Reward" value={challenge.reward || 'A steadier routine'} />
+          </div>
+
+          {isJoined ? (
+            <section className="rounded-2xl bg-[#fffaf5] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold text-[#1d140d]">{progress === 100 ? 'Challenge complete' : 'Your progress'}</h2>
+                <span className="text-sm font-semibold text-[#7a4b28]">{progress}% · {completedDays}/{challenge.durationDays} completed days</span>
+              </div>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#ead9ca]"><div className="h-full rounded-full bg-[#7a4b28] transition-all" style={{ width: `${progress}%` }} /></div>
+              <p className="mt-3 text-sm text-[#5f5145]">{challenge.dailyTaskDescription || 'Choose one small action that supports your goal today.'}</p>
+              {todayCheckIn ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Today’s task: {todayCheckIn.participationStatus.toLowerCase()}.</p> : (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {checkInOptions.map((option) => (
+                    <button key={option.status} type="button" disabled={isSaving} onClick={() => void checkIn(option.status)}
+                      className="rounded-xl border border-[#d8c4b3] bg-white px-4 py-2.5 text-sm font-semibold text-[#4e4035] transition hover:bg-[#f3e7da] disabled:opacity-60">
+                      {isSaving ? 'Saving…' : option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </article>
+    </main>
   );
+}
+
+function DetailStat({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-xl border border-[#ead9ca] p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#7a4b28]">{label}</p><p className="mt-1 text-sm font-semibold text-[#1d140d]">{value}</p></div>;
 }

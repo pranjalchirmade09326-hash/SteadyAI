@@ -38,11 +38,11 @@ export default function PlatformLayout({
 
   return (
     <PlatformProvider>
-      <div className="flex min-h-screen w-full">
+      <div className="flex min-h-screen w-full flex-col md:flex-row">
         <PlatformSidebarNav />
         <div className="flex min-w-0 w-full flex-1 flex-col overflow-x-hidden bg-[radial-gradient(circle_at_top,_rgba(255,240,220,0.95),_rgba(246,236,226,0.88)_38%,_rgba(244,239,232,1)_100%)]">
           <PlatformTopHeader />
-          <main className="min-w-0 w-full flex-1 pb-16 md:pb-6">
+          <main className="min-w-0 w-full flex-1 pb-24 md:pb-6">
             {children}
           </main>
         </div>

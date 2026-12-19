@@ -1,6 +1,8 @@
 import { generateCommunityGuideFromJson } from '../agents/communityGuide.agent';
 import { generateWeeklyHabitReflectionFromJson } from '../agents/habitCoach.agent';
 import { generateThreeDayMealPlanFromJson } from '../agents/mealPlanning.agent';
+import type { McpUserSummary } from '../mcp/userSummary';
+import { generateMcpUserSummary } from './mcp-user-summary.service';
 
 export type AgentChatType = 'MEAL_PLANNER' | 'HABIT_COACH' | 'COMMUNITY_GUIDE';
 
@@ -80,57 +82,34 @@ function summarizeCommunityGuide(result: Awaited<ReturnType<typeof generateCommu
   return `${approach}\n\n${postLine}\n\n${peerLine}${quickWinLine}`;
 }
 
-export async function generateAgentChatReply(agentType: AgentChatType, prompt: string): Promise<AgentChatResult> {
+export async function generateAgentChatReply(agentType: AgentChatType, prompt: string, context?: McpUserSummary): Promise<AgentChatResult> {
   const normalizedPrompt = compactPrompt(prompt);
 
   if (!normalizedPrompt) {
     throw new Error('prompt is required');
   }
 
+  const userSummary = context ?? generateMcpUserSummary({
+    profile: {
+      userId: 'anonymous',
+      onboardingCompleted: false,
+      primaryGoal: null,
+      experienceLevel: null,
+      dietaryPreferences: [],
+      timeAvailability: null
+    }
+  });
+
   if (agentType === 'MEAL_PLANNER') {
-    const userSummary = {
-      schemaVersion: 'v1',
-      generatedAt: new Date().toISOString(),
-      userId: 'agent-user',
+    const mealSummary: McpUserSummary = {
+      ...userSummary,
       profile: {
-        onboardingCompleted: true,
-        primaryGoal: normalizedPrompt,
-        experienceLevel: null,
-        dietaryPreferences: [],
-        timeAvailability: null
-      },
-      challengeActivity: {
-        activeChallengeId: null,
-        participationStatus: null,
-        checkIns: {
-          total: 0,
-          completed: 0,
-          partial: 0,
-          skipped: 0,
-          completionRate: 0,
-          lastCheckInAt: null
-        }
-      },
-      communityEngagement: {
-        postsCount: 0,
-        reactionsGivenCount: 0,
-        reactionsReceivedCount: 0,
-        lastPostAt: null
-      },
-      purchaseHistory: {
-        totalPurchases: 0,
-        totalSpentCents: 0,
-        averageOrderValueCents: 0,
-        lastPurchaseAt: null,
-        topProductIds: []
-      },
-      safety: {
-        piiIncluded: false,
-        rawHealthDataIncluded: false
+        ...userSummary.profile,
+        primaryGoal: [userSummary.profile.primaryGoal, normalizedPrompt].filter(Boolean).join('; ')
       }
     };
 
-    const result = await generateThreeDayMealPlanFromJson(userSummary);
+    const result = await generateThreeDayMealPlanFromJson(JSON.stringify(mealSummary));
     return {
       text: summarizeMealPlan(result),
       reasoning: [
@@ -144,15 +123,15 @@ export async function generateAgentChatReply(agentType: AgentChatType, prompt: s
 
   if (agentType === 'HABIT_COACH') {
     const summary = {
-      challengeId: null,
-      participationStatus: 'JOINED',
+      challengeId: userSummary.challengeActivity.activeChallengeId,
+      participationStatus: userSummary.challengeActivity.participationStatus || 'NOT_ENROLLED',
       periodDays: 7,
-      totalCheckIns: 0,
-      completedCheckIns: 0,
-      partialCheckIns: 0,
-      skippedCheckIns: 0,
-      completionRate: 0,
-      lastCheckInAt: null,
+      totalCheckIns: userSummary.challengeActivity.checkIns.total,
+      completedCheckIns: userSummary.challengeActivity.checkIns.completed,
+      partialCheckIns: userSummary.challengeActivity.checkIns.partial,
+      skippedCheckIns: userSummary.challengeActivity.checkIns.skipped,
+      completionRate: userSummary.challengeActivity.checkIns.completionRate,
+      lastCheckInAt: userSummary.challengeActivity.checkIns.lastCheckInAt,
       userNote: normalizedPrompt
     };
     const result = await generateWeeklyHabitReflectionFromJson(summary);
@@ -168,11 +147,11 @@ export async function generateAgentChatReply(agentType: AgentChatType, prompt: s
   }
 
   const engagementSummary = {
-    userId: 'agent-user',
-    postsCount: 0,
-    reactionsGivenCount: 0,
-    reactionsReceivedCount: 0,
-    lastPostAt: null,
+    userId: userSummary.userId,
+    postsCount: userSummary.communityEngagement.postsCount,
+    reactionsGivenCount: userSummary.communityEngagement.reactionsGivenCount,
+    reactionsReceivedCount: userSummary.communityEngagement.reactionsReceivedCount,
+    lastPostAt: userSummary.communityEngagement.lastPostAt,
     focusTopics: extractFocusTopics(normalizedPrompt),
     availablePeers: [],
     userQuery: normalizedPrompt

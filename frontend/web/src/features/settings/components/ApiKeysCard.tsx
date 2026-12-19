@@ -109,7 +109,7 @@ export function ApiKeysCard({ token }: ApiKeysCardProps) {
     : null;
 
   return (
-    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/82 p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
+    <section className="rounded-[32px] border border-white/80 bg-[#fffaf5]/[0.82] p-4 shadow-[0_18px_60px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:p-6">
       <div className="flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6c47ff] to-[#3b82f6] text-white">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -129,7 +129,7 @@ export function ApiKeysCard({ token }: ApiKeysCardProps) {
 
       <div className="mt-5 space-y-4">
         {/* Gemini Key */}
-        <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+        <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-4 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
           <div className="flex items-center justify-between">
             <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">
               Gemini API Key
@@ -180,7 +180,7 @@ export function ApiKeysCard({ token }: ApiKeysCardProps) {
         </div>
 
         {/* Groq Key */}
-        <div className="rounded-[20px] border border-white/80 bg-white/72 p-4 dark:border-[#4a372b] dark:bg-[#15100c]/72">
+        <div className="rounded-[20px] border border-white/80 bg-white/[0.72] p-4 dark:border-[#4a372b] dark:bg-[#15100c]/[0.72]">
           <div className="flex items-center justify-between">
             <label className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a4b28] dark:text-[#f3c99f]">
               Groq API Key

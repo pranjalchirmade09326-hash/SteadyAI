@@ -4,7 +4,7 @@ import { useAuth } from '@/auth';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { getAssistantHistory, logWorkoutPlanSession, requestAgentReply, type WorkoutFeedback } from './api';
+import { getAssistantHistory, getRecentAssistantConversations, logWorkoutPlanSession, requestAgentReply, type WorkoutFeedback } from './api';
 import { AGENT_DISCLAIMER } from './data';
 import type { AssistantIntent, ChatMessage, WorkoutPlan } from './types';
 
@@ -67,6 +67,13 @@ const MOBILE_NAV_LINKS = [
   { href: '/settings', label: 'Settings', icon: 'settings' }
 ];
 
+const QUICK_PROMPTS = [
+  'What should I eat today?',
+  'Analyse my nutrition.',
+  'Suggest a workout.',
+  'Help me maintain consistency.'
+];
+
 export function AgentInteractionPanel({ embedded = false, onIntentDetected }: AgentInteractionPanelProps) {
   const { token, isDemo } = useAuth();
   const [input, setInput] = useState('');
@@ -78,13 +85,20 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
   const [workoutLogState, setWorkoutLogState] = useState<Record<string, { status: 'saving' | 'saved' | 'error'; message: string }>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage()]);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [recentConversations, setRecentConversations] = useState<Array<{
+    id: string;
+    title: string;
+    preview: string;
+    updatedAt: string;
+  }>>([]);
   const [historyNotice, setHistoryNotice] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseInputRef = useRef('');
   const finalTranscriptRef = useRef('');
   const interactionStartedRef = useRef(false);
 
-  const conversationMessages = messages.filter((message) => message.id !== 'system-assistant-hub');
+  const allConversationMessages = messages.filter((message) => message.id !== 'system-assistant-hub');
+  const conversationMessages = embedded ? allConversationMessages.slice(-4) : allConversationMessages;
   const shellClass = embedded
     ? 'w-full'
     : 'min-h-screen w-full bg-[#f7f3ed] text-[#1d140d]';
@@ -93,10 +107,11 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
     let isCurrent = true;
 
     if (token && !token.startsWith('demo-jwt-token-')) {
-      void getAssistantHistory(token)
-        .then((history) => {
+      void Promise.all([getAssistantHistory(token), getRecentAssistantConversations(token)])
+        .then(([history, conversations]) => {
           if (!isCurrent || interactionStartedRef.current) return;
           setConversationId(history.conversationId);
+          setRecentConversations(conversations);
           if (history.messages.length > 0) {
             setMessages([welcomeMessage(), ...history.messages]);
           }
@@ -197,6 +212,18 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
       const nextIntent = reply.intent || 'GENERAL';
       setConversationId(reply.conversationId ?? null);
       setHistoryNotice(reply.persistenceWarning ?? null);
+      if (reply.conversationId) {
+        const savedConversationId = reply.conversationId;
+        setRecentConversations((previous) => [
+          {
+            id: savedConversationId,
+            title: prompt.slice(0, 100),
+            preview: reply.text,
+            updatedAt: new Date().toISOString()
+          },
+          ...previous.filter((conversation) => conversation.id !== savedConversationId)
+        ].slice(0, 5));
+      }
       const agentMessage: ChatMessage = {
         id: `agent-${Date.now()}`,
         role: 'agent',
@@ -306,20 +333,25 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
 
   return (
     <section className={shellClass}>
-      {embedded ? (
+      {!embedded ? (
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ead9ca] bg-white/90 px-5 py-4 shadow-sm">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a4b22]">Member workspace</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-[#1d140d]">Your AI health copilot</h2>
             <p className="mt-1 text-sm text-[#5f5145]">Personalized help for workouts, nutrition, habits, and progress.</p>
           </div>
-          <button
-            type="button"
-            onClick={startNewChat}
-            className="rounded-full border border-[#d8c4b3] bg-white px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:bg-[#f3e7da]"
-          >
-            New chat
-          </button>
+          <div className="flex items-center gap-2">
+            <Link href="/ai-coach" className="rounded-full bg-[#1d140d] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#7a4b28]">
+              Open full chat
+            </Link>
+            <button
+              type="button"
+              onClick={startNewChat}
+              className="rounded-full border border-[#d8c4b3] bg-white px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:bg-[#f3e7da]"
+            >
+              New chat
+            </button>
+          </div>
         </header>
       ) : null}
       <div className={embedded ? 'mx-auto flex min-h-[72vh] w-full max-w-5xl flex-col' : 'flex min-h-screen w-full'}>
@@ -389,7 +421,7 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
         ) : null}
 
         <main className="flex min-h-screen flex-1 flex-col pb-20 md:pb-0">
-          <header className="flex items-center justify-between border-b border-[#ead9ca] bg-[#f7f3ed]/90 px-4 py-3 backdrop-blur md:hidden">
+          {!embedded ? <header className="flex items-center justify-between border-b border-[#ead9ca] bg-[#f7f3ed]/90 px-4 py-3 backdrop-blur md:hidden">
             <Link href="/ai-coach" className="font-semibold text-[#1d140d]">
               SteadyAI
             </Link>
@@ -402,12 +434,29 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
             >
               New chat
             </button>
-          </header>
+          </header> : null}
 
           <div className="flex-1 overflow-y-auto px-3 py-4 pb-28 sm:px-4 md:px-4 md:py-6 md:pb-6">
             <div className={`mx-auto flex min-h-full w-full max-w-6xl 2xl:max-w-7xl flex-col ${conversationMessages.length ? 'justify-start' : 'justify-center'}`}>
+              {embedded && recentConversations.length > 0 ? (
+                <section aria-label="Recent conversation previews" className="mb-5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a4b22]">Recent conversations</h3>
+                    <Link href="/ai-coach" className="text-xs font-semibold text-[#7a4b28] hover:underline">View chat</Link>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {recentConversations.slice(0, 3).map((conversation) => (
+                      <article key={conversation.id} className="min-w-0 rounded-2xl border border-[#ead9ca] bg-white/90 p-3">
+                        <p className="truncate text-sm font-semibold text-[#1d140d]">{conversation.title}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6b5b4e]">{conversation.preview}</p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
               {conversationMessages.length ? (
                 <div className="space-y-5 pb-4 md:pb-8">
+                  {embedded ? <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8a4b22]">Recent conversation</p> : null}
                   {conversationMessages.map((message) => (
                     <MessageBubble
                       key={message.id}
@@ -431,6 +480,16 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
                   <p className="mt-4 text-base leading-7 text-[#5f5145]">
                     Ask for a workout, meal idea, progress summary, check-in, or a simple next step.
                   </p>
+                  {embedded ? (
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      {QUICK_PROMPTS.map((prompt) => (
+                        <button key={prompt} type="button" onClick={() => void sendPrompt(prompt)}
+                          className="rounded-full border border-[#d8c4b3] bg-white px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:border-[#8a4b22] hover:bg-[#fffaf5]">
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               )}
 
@@ -444,7 +503,18 @@ export function AgentInteractionPanel({ embedded = false, onIntentDetected }: Ag
                   <div className="rounded-[28px] border-2 border-[#8a4b22] bg-[#fffcf8] p-3 shadow-[0_0_0_5px_rgba(245,201,158,0.26),0_18px_48px_rgba(80,48,24,0.16)] sm:rounded-[32px] sm:p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#8a4b22]">Ask SteadyAI here</p>
-                      <p className="rounded-full bg-[#1d140d] px-3 py-1 text-[11px] font-semibold text-white">Type or speak</p>
+                      <div className="flex items-center gap-2">
+                        {embedded ? (
+                          <button
+                            type="button"
+                            onClick={startNewChat}
+                            className="rounded-full border border-[#d8c4b3] bg-white px-3 py-1 text-[11px] font-semibold text-[#4e4035] transition hover:bg-[#f3e7da]"
+                          >
+                            New chat
+                          </button>
+                        ) : null}
+                        <p className="rounded-full bg-[#1d140d] px-3 py-1 text-[11px] font-semibold text-white">Type or speak</p>
+                      </div>
                     </div>
                     <textarea
                       value={input}
@@ -862,7 +932,7 @@ function WorkoutPlanCard({
             <h3 className="text-xl font-semibold tracking-[-0.03em]">{plan.title}</h3>
             <p className="mt-1 text-sm text-[#fff0df]">{plan.focus}</p>
           </div>
-          <div className="rounded-2xl border border-white/20 bg-white/12 px-4 py-3 text-center">
+          <div className="rounded-2xl border border-white/20 bg-white/[0.12] px-4 py-3 text-center">
             <p className="text-2xl font-semibold leading-none">{plan.estimatedTotalMin}</p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f5c99e]">minutes</p>
           </div>

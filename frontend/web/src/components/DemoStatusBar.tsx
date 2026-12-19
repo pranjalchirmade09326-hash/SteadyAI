@@ -55,7 +55,7 @@ export function DemoStatusBar() {
     },
     [UserRole.COACH]: {
       badge: 'border-amber-500/40 bg-amber-500/10 text-amber-400',
-      text: 'Doctor / Coach (Sarah J.)',
+      text: 'Coach (Sarah J.)',
       bg: 'border-amber-600/30',
       dot: 'bg-amber-400'
     },
@@ -145,7 +145,7 @@ export function DemoStatusBar() {
             type="button"
             data-testid="demo-exit-btn"
             onClick={handleExitDemo}
-            className="flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/25 hover:border-red-500/60 transition active:scale-95 min-h-7"
+            className="flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/[0.15] px-3 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/25 hover:border-red-500/60 transition active:scale-95 min-h-7"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

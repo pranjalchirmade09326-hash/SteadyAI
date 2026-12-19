@@ -19,14 +19,14 @@ export default function WorkoutsPage() {
   }
 
   return (
-    <div className="w-full min-h-screen px-4 pb-28 pt-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-      <header className="mb-5 rounded-[34px] border border-white/80 bg-[#fffaf5]/84 p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_70px_rgba(0,0,0,0.28)] sm:p-7">
+    <div className="min-h-screen w-full min-w-0 px-4 pb-28 pt-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
+      <header className="mb-5 rounded-[34px] border border-white/80 bg-[#fffaf5]/[0.84] p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_70px_rgba(0,0,0,0.28)] sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.26em] text-[#8a4b22] dark:text-[#f3c99f]">Fitness expert</p>
         <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-[-0.05em] text-[#1d140d] dark:text-[#fff7ed] sm:text-4xl">Workouts</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5f5145] dark:text-[#d6c2ae] sm:text-base">
-              Get a plan, log how it felt, and review exercise demos from one phone-friendly workout hub.
+              Follow today&apos;s routine, record your effort, and explore guided exercise demos in one focused space.
             </p>
           </div>
           <Link
@@ -38,17 +38,52 @@ export default function WorkoutsPage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr] 2xl:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-5">
-          <WorkoutStatusCard />
-          <div className="hidden md:block">
-            <WorkoutLogger onLogged={() => setHistoryRefreshKey((value) => value + 1)} />
+      <nav aria-label="Workout sections" className="mb-6 flex gap-2 overflow-x-auto pb-2">
+        {[
+          { href: '#today', label: "Today's plan" },
+          { href: '#log', label: 'Log a workout' },
+          { href: '#history', label: 'History' },
+          { href: '#preferences', label: 'Preferences' },
+          { href: '#library', label: 'Exercise library' }
+        ].map((item) => (
+          item.href === '#log' ? (
+            <span key={item.href} className="contents">
+              <a href={item.href} className="hidden shrink-0 rounded-full border border-[#ead9ca] bg-white/80 px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:border-[#8a4b22] hover:bg-[#fffaf5] md:inline-flex">
+                {item.label}
+              </a>
+              <button type="button" onClick={() => setIsWorkoutSheetOpen(true)} className="shrink-0 rounded-full border border-[#ead9ca] bg-white/80 px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:border-[#8a4b22] hover:bg-[#fffaf5] md:hidden">
+                {item.label}
+              </button>
+            </span>
+          ) : (
+            <a key={item.href} href={item.href} className="shrink-0 rounded-full border border-[#ead9ca] bg-white/80 px-4 py-2 text-sm font-semibold text-[#4e4035] transition hover:border-[#8a4b22] hover:bg-[#fffaf5]">
+              {item.label}
+            </a>
+          )
+        ))}
+      </nav>
+
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr] 2xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="min-w-0 space-y-5">
+          <div id="today" className="scroll-mt-24">
+            <WorkoutStatusCard />
           </div>
-          <RecentSessionsCard refreshKey={historyRefreshKey} />
+          <div id="log" className="scroll-mt-24">
+            <div className="hidden md:block">
+              <WorkoutLogger onLogged={() => setHistoryRefreshKey((value) => value + 1)} />
+            </div>
+          </div>
+          <div id="history" className="scroll-mt-24">
+            <RecentSessionsCard refreshKey={historyRefreshKey} />
+          </div>
         </div>
-        <div className="space-y-5">
-          <WorkoutPreferencesCard />
-          <ExerciseLibrary />
+        <div className="min-w-0 space-y-5">
+          <div id="preferences" className="scroll-mt-24">
+            <WorkoutPreferencesCard />
+          </div>
+          <div id="library" className="scroll-mt-24">
+            <ExerciseLibrary />
+          </div>
         </div>
       </div>
 

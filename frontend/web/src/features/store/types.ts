@@ -4,8 +4,52 @@ export interface StoreProduct {
   description: string;
   priceCents?: number;
   currency?: string;
+  category?: 'NUTRITION' | 'HYDRATION' | 'FITNESS_EQUIPMENT' | 'WELLNESS_ESSENTIALS' | 'HEALTHY_LIFESTYLE' | 'RECOVERY_SELF_CARE';
+  imageUrl?: string | null;
+  imageGallery?: string[];
+  rating?: number;
+  reviewCount?: number;
+  benefits?: string[];
+  materials?: string | null;
+  isFeatured?: boolean;
+  isNewArrival?: boolean;
   whoItsFor: string;
   whoItsNotFor: string;
+}
+
+export interface StoreCartItem {
+  id: string;
+  productId: string;
+  quantity: number;
+  product: StoreProduct;
+}
+
+export interface StoreCartResponse {
+  items: StoreCartItem[];
+  subtotalCents: number;
+  totalCents: number;
+}
+
+export interface StoreCheckoutInput {
+  customerName: string;
+  customerEmail: string;
+  deliveryAddress: string;
+  deliveryCity: string;
+  deliveryPostalCode: string;
+  deliveryCountry: string;
+}
+
+export interface StoreOrder {
+  orderId: string;
+  createdAt: string;
+  status: string;
+  totalCents: number;
+  items: Array<{
+    id: string;
+    quantity: number;
+    totalCents: number;
+    product: Pick<StoreProduct, 'id' | 'name' | 'imageUrl' | 'currency'>;
+  }>;
 }
 
 export interface StoreProductsResponse {

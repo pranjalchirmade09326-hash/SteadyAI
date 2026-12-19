@@ -27,12 +27,12 @@ export function OnboardingStepScaffold({
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(255,237,213,0.95),_rgba(246,236,226,0.96)_36%,_#f4efe8_86%)] px-4 pb-[calc(1rem+var(--safe-bottom))] pt-[calc(1rem+var(--safe-top))] dark:bg-[radial-gradient(circle_at_top_left,_rgba(74,55,43,0.82),_rgba(35,25,20,0.96)_42%,_#15100c_86%)] sm:px-6">
       <div className="mx-auto flex min-h-[calc(100svh-var(--safe-top)-var(--safe-bottom)-2rem)] w-full max-w-3xl lg:max-w-4xl flex-col">
-        <header className="rounded-[34px] border border-white/80 bg-[#fffaf5]/88 p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] backdrop-blur dark:border-[#4a372b] dark:bg-[#231914]/88 dark:shadow-[0_18px_70px_rgba(0,0,0,0.3)] sm:p-7">
+        <header className="rounded-[34px] border border-white/80 bg-[#fffaf5]/[0.88] p-5 shadow-[0_18px_70px_rgba(80,48,24,0.1)] backdrop-blur dark:border-[#4a372b] dark:bg-[#231914]/[0.88] dark:shadow-[0_18px_70px_rgba(0,0,0,0.3)] sm:p-7">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#8a4b22] dark:text-[#f3c99f]">
               Step {stepNumber} of {ONBOARDING_STEPS.length}
             </p>
-            <span className="rounded-full border border-[#ead9ca] bg-white/72 px-3 py-1 text-xs font-bold text-[#7a4b28] dark:border-[#4a372b] dark:bg-[#15100c]/72 dark:text-[#f3c99f]">
+            <span className="rounded-full border border-[#ead9ca] bg-white/[0.72] px-3 py-1 text-xs font-bold text-[#7a4b28] dark:border-[#4a372b] dark:bg-[#15100c]/[0.72] dark:text-[#f3c99f]">
               {Math.round(progress)}%
             </span>
           </div>
@@ -52,7 +52,7 @@ export function OnboardingStepScaffold({
         ) : null}
 
         {footer ? (
-          <footer className="sticky bottom-0 -mx-4 mt-auto border-t border-white/70 bg-[#f4efe8]/88 px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 backdrop-blur dark:border-[#4a372b] dark:bg-[#15100c]/88 sm:-mx-6 sm:px-6">
+          <footer className="sticky bottom-0 -mx-4 mt-auto border-t border-white/70 bg-[#f4efe8]/[0.88] px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 backdrop-blur dark:border-[#4a372b] dark:bg-[#15100c]/[0.88] sm:-mx-6 sm:px-6">
             <div className="mx-auto max-w-3xl lg:max-w-4xl">{footer}</div>
           </footer>
         ) : null}

@@ -35,7 +35,7 @@ export default function TimePage() {
               router.push('/onboarding/diet');
             }}
             disabled={isSubmitting}
-            className="min-h-14 w-full rounded-full border border-[#d8c4b3] bg-white/72 px-5 py-4 text-base font-semibold text-[#4e4035] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#4a372b] dark:bg-[#231914] dark:text-[#fff7ed]"
+            className="min-h-14 w-full rounded-full border border-[#d8c4b3] bg-white/[0.72] px-5 py-4 text-base font-semibold text-[#4e4035] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#4a372b] dark:bg-[#231914] dark:text-[#fff7ed]"
           >
             Back
           </button>

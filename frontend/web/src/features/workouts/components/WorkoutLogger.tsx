@@ -101,7 +101,7 @@ export function WorkoutLogger({ onLogged }: { onLogged?: () => void }) {
         Save what actually happened. SteadyAI uses this to update reports and make the next workout more realistic.
       </p>
 
-      <div className="mt-5 rounded-[26px] border border-white/15 bg-white/10 p-4">
+      <div className="mt-5 rounded-[26px] border border-white/[0.15] bg-white/10 p-4">
         <p className="text-sm font-bold text-white">1. How much of the workout did you complete?</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[
