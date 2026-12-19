@@ -72,6 +72,18 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-member-4",
     },
+    "deactivated_1": {
+        "sub": "39000000-0000-4000-8000-000000000009",
+        "email": "deactivated@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-deactivated-1",
+    },
+    "deleted_1": {
+        "sub": "39000000-0000-4000-8000-000000000099",
+        "email": "deleted@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-deleted-1",
+    },
 }
 
 
@@ -137,7 +149,7 @@ def _start_node_server(verify_url: str, port: int) -> subprocess.Popen[str]:
 
 
 async def _wait_for_node(base_url: str, proc: subprocess.Popen[str]) -> None:
-    deadline = time.monotonic() + 30.0
+    deadline = time.monotonic() + 120.0
     async with httpx.AsyncClient(timeout=2.0) as client:
         while time.monotonic() < deadline:
             if proc.poll() is not None:
@@ -153,16 +165,20 @@ async def _wait_for_node(base_url: str, proc: subprocess.Popen[str]) -> None:
     raise RuntimeError("Timed out waiting for Node server startup on /api/health")
 
 
-async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
+async def _record_all(
+    only_groups: set[str] | None = None,
+    out_dir: Path | None = None,
+) -> dict[str, int]:
     raw_verify = os.environ.get("VERIFY_DATABASE_URL", "").strip()
     if not raw_verify:
         raise RuntimeError("VERIFY_DATABASE_URL must be set to record Node fixtures")
 
+    target_dir = out_dir or GOLDEN_NODE_DIR
     clean_url, connect_args = clean_database_url(raw_verify)
     engine = create_async_engine(clean_url, connect_args=connect_args)
 
-    GOLDEN_NODE_DIR.mkdir(parents=True, exist_ok=True)
-    for old_file in GOLDEN_NODE_DIR.glob("*.json"):
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for old_file in target_dir.glob("*.json"):
         if only_groups is None:
             old_file.unlink()
         else:
@@ -236,7 +252,7 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
             "dateSensitiveFields": date_sensitive_fields or [],
         }
         filename = f"{order:02d}_{group}__{name}.json"
-        (GOLDEN_NODE_DIR / filename).write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
+        (target_dir / filename).write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
         counts[group] = counts.get(group, 0) + 1
         return fixture
 
@@ -1209,6 +1225,37 @@ async def _record_all(only_groups: set[str] | None = None) -> dict[str, int]:
                 body={"profile": {"userId": "30000000-0000-4000-8000-000000000001"}},
             )
 
+            # Group: auth_deactivated (C1.4 / C1.6 - deactivated and deleted user tokens)
+            recorded_date = await reset_db("auth_deactivated")
+            await step(
+                "auth_deactivated",
+                "deactivated_me_401",
+                "GET",
+                "/api/auth/me",
+                user_key="deactivated_1",
+            )
+            await step(
+                "auth_deactivated",
+                "deleted_me_401",
+                "GET",
+                "/api/auth/me",
+                user_key="deleted_1",
+            )
+            await step(
+                "auth_deactivated",
+                "deactivated_challenges_optional",
+                "GET",
+                "/api/challenges",
+                user_key="deactivated_1",
+            )
+            await step(
+                "auth_deactivated",
+                "deleted_challenges_optional",
+                "GET",
+                "/api/challenges",
+                user_key="deleted_1",
+            )
+
         return counts
     finally:
         proc.terminate()
@@ -1228,9 +1275,15 @@ def main() -> None:
         help="Comma-separated fixture group names to re-record while preserving other existing fixtures.",
         default="",
     )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Optional target directory instead of backend_py/tests/golden/node.",
+    )
     args = parser.parse_args()
     only = {part.strip() for part in args.only.split(",") if part.strip()} or None
-    counts = asyncio.run(_record_all(only_groups=only))
+    counts = asyncio.run(_record_all(only_groups=only, out_dir=args.out_dir))
     total = sum(counts.values())
     print(f"Recorded {total} fixtures across {len(counts)} route groups:")
     for group, count in counts.items():

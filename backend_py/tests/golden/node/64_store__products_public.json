@@ -17,6 +17,15 @@
         "description": "Coach form review bundle",
         "priceCents": 2900,
         "currency": "USD",
+        "category": "WELLNESS_ESSENTIALS",
+        "imageUrl": null,
+        "imageGallery": [],
+        "rating": 4.8,
+        "reviewCount": 0,
+        "benefits": [],
+        "materials": null,
+        "isFeatured": false,
+        "isNewArrival": false,
         "whoItsFor": "People who want practical, education-first support for building healthy routines.",
         "whoItsNotFor": "Not for emergency, crisis, or medical treatment needs; this is educational support only."
       },
@@ -26,12 +35,21 @@
         "description": "Coach macro check-in",
         "priceCents": 3900,
         "currency": "USD",
+        "category": "WELLNESS_ESSENTIALS",
+        "imageUrl": null,
+        "imageGallery": [],
+        "rating": 4.8,
+        "reviewCount": 0,
+        "benefits": [],
+        "materials": null,
+        "isFeatured": false,
+        "isNewArrival": false,
         "whoItsFor": "People who want practical, education-first support for building healthy routines.",
         "whoItsNotFor": "Not for emergency, crisis, or medical treatment needs; this is educational support only."
       }
     ]
   },
-  "recordedUtcDate": "2026-12-08",
+  "recordedUtcDate": "2026-12-19",
   "dateSensitive": false,
   "dateSensitiveFields": []
 }

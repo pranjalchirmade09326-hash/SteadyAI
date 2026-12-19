@@ -11,8 +11,15 @@ from app.core import timeutil
 ANCHOR_UTC_DATE = dt.date(2026, 12, 7)
 SEED_SQL_PATH = Path(__file__).resolve().parent / "seed.sql"
 
-# Reverse dependency order matching 0001_baseline.py; preserves migration ledger tables.
+# Reverse dependency order matching 0001_baseline.py + 0002_origin_main_catchup.py; preserves migration ledger tables.
 ALL_DOMAIN_TABLES: tuple[str, ...] = (
+    "AssistantMessage",
+    "AssistantConversation",
+    "StoreOrderItem",
+    "StoreOrder",
+    "CartItem",
+    "WishlistItem",
+    "DailyWellnessCheckIn",
     "Reaction",
     "ChallengeCheckIn",
     "Post",
@@ -92,7 +99,7 @@ def _split_sql_statements(sql_text: str) -> list[str]:
 
 
 async def clear_domain_tables(conn: AsyncConnection) -> None:
-    """Truncate all 32 domain tables while preserving alembic_version and _prisma_migrations."""
+    """Truncate all 39 domain tables while preserving alembic_version and _prisma_migrations."""
     quoted = ", ".join(f'"{table}"' for table in ALL_DOMAIN_TABLES)
     await conn.exec_driver_sql(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE")
 
