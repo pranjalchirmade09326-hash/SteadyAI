@@ -75,8 +75,10 @@ PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
-# Rate-limited routes on FastAPI that share a 10/min per-IP bucket from 127.0.0.1.
-RATE_LIMITED_PATHS: frozenset[str] = frozenset({"/api/auth/register", "/api/auth/login"})
+# Rate-limited routes on FastAPI (10/min auth, 20/min LLM per-IP/user bucket).
+RATE_LIMITED_PATHS: frozenset[str] = frozenset(
+    {"/api/auth/register", "/api/auth/login", "/api/agents/respond", "/api/educator"}
+)
 
 FieldKind = Literal["str", "num", "bool", "list", "dict", "rpe"]
 RoleKind = Literal["public", "optional", "member", "member4", "coach", "coach2", "admin"]
@@ -101,6 +103,7 @@ class ProbeCase:
     query: dict[str, str] | None = None
     mutating: bool = False
     date_sensitive_fields: frozenset[str] = frozenset()
+    auth_header: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1329,6 +1332,234 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ),
             ),
         ),
+        RouteProbeSpec(
+            "POST",
+            "/api/agents/respond",
+            "/api/agents/respond",
+            "POST /api/agents/respond",
+            "member",
+            valid_body={"agentType": "HABIT_COACH", "prompt": "I keep skipping evening workouts when tired"},
+            required_fields=("agentType", "prompt"),
+            field_types={"agentType": "str", "prompt": "str"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "meal_planner_valid",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "MEAL_PLANNER", "prompt": "High protein vegan meals for 30 minute lunches"},
+                ),
+                ProbeCase(
+                    "community_guide_valid",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "COMMUNITY_GUIDE", "prompt": "How can I share small wins around sleep and mobility?"},
+                ),
+                ProbeCase(
+                    "prompt_truncated_long",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "HABIT_COACH", "prompt": "Build a realistic routine for busy weekdays " * 16},
+                ),
+                ProbeCase(
+                    "prompt_unicode_emoji",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "COMMUNITY_GUIDE", "prompt": "Consistency over perfection! \U0001f4aa\U0001f3fd\U0001f957\U0001f525 sleep & strength"},
+                ),
+                ProbeCase(
+                    "prompt_emoji_boundary_500",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "HABIT_COACH", "prompt": ("a" * 498) + "\U0001f4aa\U0001f3fd\U0001f957\U0001f525"},
+                ),
+                ProbeCase(
+                    "history_bad_role",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={
+                        "agentType": "MEAL_PLANNER",
+                        "prompt": "Quick breakfast ideas",
+                        "userId": OTHER_MEMBER_ID,
+                        "history": [{"role": "evil-role", "content": "ignored"}],
+                    },
+                ),
+                ProbeCase(
+                    "whitespace_prompt",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "HABIT_COACH", "prompt": "   \t\n  "},
+                ),
+                ProbeCase(
+                    "unknown_agent",
+                    "POST",
+                    "/api/agents/respond",
+                    "member",
+                    body={"agentType": "UNKNOWN_AGENT", "prompt": "Hello"},
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/agents/respond",
+                    None,
+                    body={"agentType": "HABIT_COACH", "prompt": "Hello"},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/educator",
+            "/api/educator",
+            "POST /api/educator",
+            "member",
+            valid_body={"userQuestion": "How much protein should I eat for muscle recovery and better sleep?"},
+            field_types={"userQuestion": "str", "communityPostText": "str", "threadContext": "str"},
+            extra_probes=(
+                ProbeCase(
+                    "lesson_with_context",
+                    "POST",
+                    "/api/educator",
+                    "member",
+                    body={
+                        "userQuestion": "Why do rest days matter for habit consistency?",
+                        "threadContext": "Member trained 6 days straight and feels sore",
+                    },
+                ),
+                ProbeCase(
+                    "lesson_long_over_250_words",
+                    "POST",
+                    "/api/educator",
+                    "member",
+                    body={"userQuestion": " ".join(f"word{i}" for i in range(1, 321))},
+                ),
+                ProbeCase(
+                    "myth_correction_valid",
+                    "POST",
+                    "/api/educator",
+                    "member",
+                    body={
+                        "communityPostText": "Eating carbs after 6pm guarantees fat gain, that is wrong for everyone.",
+                        "threadContext": "Nutrition Q&A thread",
+                    },
+                ),
+                ProbeCase(
+                    "myth_precedence_and_emoji",
+                    "POST",
+                    "/api/educator",
+                    "member",
+                    body={
+                        "communityPostText": "No sleep needed for strength \U0001f4aa\U0001f525 \u2014 myth or fact?",
+                        "userQuestion": "Should I lift every day?",
+                        "history": [{"role": "invalid", "content": "ignored"}],
+                    },
+                ),
+                ProbeCase("missing_both", "POST", "/api/educator", "member", body={}),
+                ProbeCase("empty_question", "POST", "/api/educator", "member", body={"userQuestion": ""}),
+                ProbeCase("whitespace_question", "POST", "/api/educator", "member", body={"userQuestion": "   \t  "}),
+                ProbeCase("whitespace_post", "POST", "/api/educator", "member", body={"communityPostText": "  \n "}),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/educator",
+                    None,
+                    body={"userQuestion": "What is protein?"},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/mcp/user-summary",
+            "/api/mcp/user-summary",
+            "POST /api/mcp/user-summary",
+            "member",
+            valid_body={
+                "profile": {
+                    "userId": PRIMARY_MEMBER_ID,
+                    "onboardingCompleted": True,
+                    "primaryGoal": "  Build   consistency \U0001f4aa  ",
+                    "experienceLevel": "beginner",
+                    "dietaryPreferences": ["Vegan", "  ", "  High   Protein  ", *[f"Pref-{i:02d}" for i in range(25, 0, -1)]],
+                    "timeAvailability": "30 min",
+                },
+                "challengeActivity": {
+                    "activeChallengeId": SEED_CHALLENGE_ID,
+                    "participationStatus": "JOINED",
+                    "totalCheckIns": 7,
+                    "completedCheckIns": 5,
+                    "partialCheckIns": 1,
+                    "skippedCheckIns": 1,
+                    "lastCheckInAt": "2026-12-01T10:15:30Z",
+                },
+                "communityEngagement": {
+                    "postsCount": 4,
+                    "reactionsGivenCount": 10,
+                    "reactionsReceivedCount": 6,
+                    "lastPostAt": "not-a-date",
+                },
+                "purchaseHistory": {
+                    "totalPurchases": 2,
+                    "totalSpentCents": 1005,
+                    "lastPurchaseAt": "2026-11-20T08:00:00.000Z",
+                    "topProductIds": [f"p-{i}" for i in range(1, 14)],
+                },
+            },
+            required_fields=("profile",),
+            field_types={"profile": "dict"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "valid_minimal_other_user_id",
+                    "POST",
+                    "/api/mcp/user-summary",
+                    "member",
+                    body={
+                        "profile": {"userId": OTHER_MEMBER_ID},
+                        "history": [{"role": "bad-role", "content": "ignored"}],
+                    },
+                ),
+                ProbeCase(
+                    "raw_health_data_blocked",
+                    "POST",
+                    "/api/mcp/user-summary",
+                    "member",
+                    body={
+                        "profile": {"userId": PRIMARY_MEMBER_ID},
+                        "communityEngagement": {"nested": [{"biometrics": {"hr": 65}}]},
+                    },
+                ),
+                ProbeCase(
+                    "empty_user_id",
+                    "POST",
+                    "/api/mcp/user-summary",
+                    "member",
+                    body={"profile": {"userId": "   "}},
+                ),
+                ProbeCase(
+                    "wrong_type_user_id",
+                    "POST",
+                    "/api/mcp/user-summary",
+                    "member",
+                    body={"profile": {"userId": 123}},
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/mcp/user-summary",
+                    None,
+                    body={"profile": {"userId": PRIMARY_MEMBER_ID}},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
     ]
 
 
@@ -1423,6 +1654,7 @@ _VALIDATION_400_TEXT_ROUTES: dict[str, str] = {
     "POST /api/community/posts": "DIVERGENCES #24 (validation error envelope/wording)",
     f"POST /api/community/posts/{SEED_POST_ID}/reactions": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/health/connect/summary": "DIVERGENCES #24 (validation error envelope/wording)",
+    "POST /api/mcp/user-summary": "DIVERGENCES #24 (validation error envelope/wording)",
     f"POST /api/nutrition/{SEED_ENTRY_ID}/images": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/nutrition/ingest": "DIVERGENCES #24 (validation error envelope/wording)",
     "POST /api/onboarding": "DIVERGENCES #24 (validation error envelope/wording)",
@@ -1555,6 +1787,23 @@ def _classify_difference(
         and probe_name == "multipart_blank_supabase"
     ):
         return True, "DIVERGENCES #34 (500 when Supabase config missing)"
+    if (
+        route_key == "POST /api/agents/respond"
+        and node_status == 200
+        and py_status == 200
+        and kind == "VALUE_DIFF"
+        and path == "reasoning[1].detail"
+        and probe_name == "prompt_emoji_boundary_500"
+    ):
+        return True, "DIVERGENCES #36 (Unicode code-point vs UTF-16 slice)"
+    if (
+        route_key == "POST /api/educator"
+        and node_status == 200
+        and py_status == 200
+        and kind == "VALUE_DIFF"
+        and path == "lesson"
+    ):
+        return True, "DIVERGENCES #7 (fixed truncate_to_words condition)"
 
     # Known route+status security/feature intentional divergences (#2, #10, #11, #12, #18):
     if route_key == "POST /api/onboarding" and probe_name == "unauthenticated" and node_status == 200 and py_status == 401:
@@ -1627,7 +1876,9 @@ async def _send_probe(
     tokens: dict[str, str],
 ) -> tuple[int, Any, str]:
     headers: dict[str, str] = {}
-    if case.role is not None:
+    if case.auth_header is not None:
+        headers["Authorization"] = case.auth_header
+    elif case.role is not None:
         headers["Authorization"] = f"Bearer {tokens[case.role]}"
     kwargs: dict[str, Any] = {"headers": headers, "timeout": 15.0}
     if case.query:

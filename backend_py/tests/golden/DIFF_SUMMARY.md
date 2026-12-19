@@ -1,15 +1,16 @@
 # Differential Server Audit Summary (`tools.diff_servers`)
 
-Generated directly from `uv run python -m tools.diff_servers --include-error-text --json-out ...` against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after narrowing all classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
+Generated directly from `uv run python -m tools.diff_servers --include-error-text --json-out ...` against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after extending probes to Phase 6A routes (`POST /api/agents/respond`, `POST /api/educator`, `POST /api/mcp/user-summary`) with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
 
-- **Routes probed:** `56` | **Total probes:** `643` | **Total diff rows:** `525` | **Undocumented:** `0`
-- **Breakdown by kind:** `STATUS_DIFF`: `160`, `ERROR_TEXT_DIFF`: `150`, `SHAPE_TYPE_DIFF`: `93`, `VALUE_DIFF`: `85`, `SHAPE_KEY_DIFF`: `37`
+- **Routes probed:** `59` | **Total probes:** `714` | **Total diff rows:** `518` | **Undocumented:** `0`
+- **Breakdown by kind:** `STATUS_DIFF`: `160`, `ERROR_TEXT_DIFF`: `151`, `SHAPE_TYPE_DIFF`: `93`, `VALUE_DIFF`: `77`, `SHAPE_KEY_DIFF`: `37`
+- **Non-determinism note (`DIVERGENCES #33`):** `POST /api/community/posts/{postId}/reactions` exhibits `0`–`16` `VALUE_DIFF` rows depending on PostgreSQL heap-scan ordering of Node's unsorted reaction rows (this run produced `0` rows; the earlier `audit.8` baseline produced `16` rows, and Phase 6A added exactly `9` rows across the 3 new routes: `1` on `/api/agents/respond`, `7` on `/api/educator`, and `1` on `/api/mcp/user-summary`).
 
 ## Classifier Rule Narrowing Summary
 
 - Replaced blanket `400 -> 400`, prefix/wildcard route matching, and generic `py_status == 400` catch-alls in [`diff_servers.py`](../../tools/diff_servers.py) with exact `(route_key, node_status, py_status, kind)` lookup tables and exact leaf-path predicates.
-- Passed leaf values for `VALUE_DIFF` lookups so every contract-matched row resolves directly to its exact `DIVERGENCES.md` item (`#19`, `#22`, etc.) rather than falling back to path-only `allowed_diffs.json`.
-- Split all legitimate-request differences previously grouped under `#26` into dedicated items [`docs/DIVERGENCES.md`](../../../docs/DIVERGENCES.md) `#28`–`#34` (`#28` MCP Phase 1 stubs, `#29` `imageUrls: null`, `#30` nullable API keys, `#31` `trackingMode`, `#32` `session-summary` `durationMinutes` & nullable counts, `#33` deterministic reaction sort, `#34` blank Supabase `500`), leaving `#26` strictly for malformed inputs and invalid UUIDs.
+- Passed leaf values for `VALUE_DIFF` lookups so every contract-matched row resolves directly to its exact `DIVERGENCES.md` item (`#7`, `#19`, `#22`, `#36`, etc.) rather than falling back to path-only `allowed_diffs.json`.
+- Split legitimate-request differences into dedicated items [`docs/DIVERGENCES.md`](../../../docs/DIVERGENCES.md) `#28`–`#34` (`#28` MCP Phase 1 stubs, `#29` `imageUrls: null`, `#30` nullable API keys, `#31` `trackingMode`, `#32` `session-summary` `durationMinutes` & nullable counts, `#33` deterministic reaction sort, `#34` blank Supabase `500`), plus Phase 6A items `#7` (fixed educator `truncate_to_words`) and `#36` (`compact_prompt` Unicode code-point vs UTF-16 slice), leaving `#26` strictly for malformed inputs and invalid UUIDs.
 
 ## STATUS_DIFF (`160` rows across `35` groups)
 
@@ -48,27 +49,28 @@ Generated directly from `uv run python -m tools.diff_servers --include-error-tex
 | `POST /api/workouts/session-summary` | `200 -> 400` | `n/a` | `14` (`14`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:durationMinutes:array`, `field:durationMinutes:object`, `field:durationMinutes:str_for_num` (+11 more) |
 | `POST /api/workouts/session-summary` | `400 -> 200` | `n/a` | `3` (`3`) | `DIVERGENCES #32` | Yes (`durationMinutes` alias / nullable counts) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `duration_minutes_fallback`, `field:completedExercises:null`, `field:totalExercises:null` |
 | `POST /apps/mcp` | `401 -> 200` | `n/a` | `2` (`2`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `unknown_extra_field`, `valid` |
-| `POST /mcp` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | No (`invalid_json`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `invalid_json` |
+| `POST /mcp` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `invalid_json` |
 | `POST /mcp` | `401 -> 200` | `n/a` | `4` (`4`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:method:empty_str`, `field:method:str_10k`, `unknown_extra_field` (+1 more) |
 
-## ERROR_TEXT_DIFF (`150` rows across `22` groups)
+## ERROR_TEXT_DIFF (`151` rows across `23` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
 | `GET /api/community/feed` | `400 -> 400` | `node_prisma_stack_leak` | `1` (`1`) | `DIVERGENCES #24` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `limit_invalid` |
 | `GET /api/nutrition/entries` | `400 -> 400` | `node_prisma_stack_leak` | `1` (`1`) | `DIVERGENCES #24` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `limit_invalid` |
-| `POST /api/challenges/check-in` | `400 -> 400` | `validation_wording_diff` | `8` (`8`) | `DIVERGENCES #24` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:status:array`, `field:status:empty_str`, `field:status:null` (+5 more) |
+| `POST /api/challenges/check-in` | `400 -> 400` | `validation_wording_diff` | `8` (`8`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:status:array`, `field:status:empty_str`, `field:status:null` (+5 more) |
 | `POST /api/challenges/weekly-reflection` | `400 -> 400` | `node_js_typeerror_leak` | `3` (`3`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:weekLabel:array`, `field:weekLabel:number_for_str`, `field:weekLabel:object` |
 | `POST /api/challenges/weekly-reflection` | `400 -> 400` | `validation_wording_diff` | `20` (`20`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:completedCount:array`, `field:completedCount:null`, `field:completedCount:object` (+17 more) |
 | `POST /api/coach/feedback` | `400 -> 400` | `validation_wording_diff` | `2` (`2`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:feedbackText:empty_str`, `field:reply:empty_str` |
 | `POST /api/community/daily-summary` | `400 -> 400` | `node_prisma_stack_leak` | `2` (`2`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:sinceHours:object`, `field:sinceHours:str_for_num` |
-| `POST /api/community/posts` | `400 -> 400` | `validation_wording_diff` | `13` (`13`) | `DIVERGENCES #24` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:content:array`, `field:content:null`, `field:content:number_for_str` (+10 more) |
+| `POST /api/community/posts` | `400 -> 400` | `validation_wording_diff` | `13` (`13`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:content:array`, `field:content:null`, `field:content:number_for_str` (+10 more) |
 | `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `400 -> 400` | `validation_wording_diff` | `5` (`5`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:type:array`, `field:type:empty_str`, `field:type:number_for_str` (+2 more) |
 | `POST /api/health/connect/summary` | `400 -> 400` | `node_prisma_stack_leak` | `6` (`6`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:deviceInstallId:array`, `field:deviceInstallId:number_for_str`, `field:deviceInstallId:object` (+3 more) |
 | `POST /api/health/connect/summary` | `400 -> 400` | `validation_wording_diff` | `16` (`16`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:activityMinutes:array`, `field:activityMinutes:null`, `field:activityMinutes:object` (+13 more) |
+| `POST /api/mcp/user-summary` | `400 -> 400` | `validation_wording_diff` | `1` (`1`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:profile:array` |
 | `POST /api/nutrition/61000000-0000-4000-8000-000000000001/images` | `400 -> 400` | `validation_wording_diff` | `2` (`2`) | `DIVERGENCES #24` | No (JSON `{}` harness probe on multipart route) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `missing_file_json_body`, `valid` |
 | `POST /api/nutrition/ingest` | `400 -> 400` | `node_js_typeerror_leak` | `6` (`6`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:items:num_for_list`, `field:items:object`, `field:items:str_for_list` (+3 more) |
-| `POST /api/nutrition/ingest` | `400 -> 400` | `validation_wording_diff` | `13` (`13`) | `DIVERGENCES #24` | No (malformed query/path/enum) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:consumedAt:array`, `field:consumedAt:object`, `field:imageUrls:num_for_list` (+10 more) |
+| `POST /api/nutrition/ingest` | `400 -> 400` | `validation_wording_diff` | `13` (`13`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:consumedAt:array`, `field:consumedAt:object`, `field:imageUrls:num_for_list` (+10 more) |
 | `POST /api/onboarding` | `400 -> 400` | `node_prisma_stack_leak` | `9` (`9`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:experienceLevel:array`, `field:experienceLevel:number_for_str`, `field:experienceLevel:object` (+6 more) |
 | `POST /api/store/coach-feedback` | `400 -> 400` | `validation_wording_diff` | `12` (`12`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:context:array`, `field:context:number_for_str`, `field:context:object` (+9 more) |
 | `POST /api/store/recommendations` | `400 -> 400` | `validation_wording_diff` | `9` (`9`) | `DIVERGENCES #24` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:profile:null`, `field:profile:num_for_dict`, `field:profile:str_for_dict` (+6 more) |
@@ -82,28 +84,29 @@ Generated directly from `uv run python -m tools.diff_servers --include-error-tex
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
-| `GET /api/admin/agentops/runs` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #19` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports` | `200 -> 200` | `n/a` | `12` (`2`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `admin_access`, `valid` |
-| `GET /api/member/dashboard` | `200 -> 200` | `n/a` | `3` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/nutrition/entries` | `200 -> 200` | `n/a` | `25` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/nutrition/goals` | `200 -> 200` | `n/a` | `4` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `48` (`12`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+9 more) |
+| `GET /api/admin/agentops/runs` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #19` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports` | `200 -> 200` | `n/a` | `12` (`2`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `admin_access`, `valid` |
+| `GET /api/member/dashboard` | `200 -> 200` | `n/a` | `3` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/nutrition/entries` | `200 -> 200` | `n/a` | `25` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/nutrition/goals` | `200 -> 200` | `n/a` | `4` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `48` (`12`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+9 more) |
 
-## VALUE_DIFF (`85` rows across `9` groups)
+## VALUE_DIFF (`77` rows across `10` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
-| `GET /api/admin/agentops/runs` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #19` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports` | `200 -> 200` | `n/a` | `12` (`2`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `admin_access`, `valid` |
-| `GET /api/health/vitals-summary` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #25` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `days_30` |
-| `GET /api/member/dashboard` | `200 -> 200` | `n/a` | `3` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/nutrition/entries` | `200 -> 200` | `n/a` | `25` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `GET /api/nutrition/goals` | `200 -> 200` | `n/a` | `4` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `200 -> 200` | `n/a` | `16` (`5`) | `DIVERGENCES #33` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:type:null`, `missing:type`, `other_user_id_in_body` (+2 more) |
-| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `12` (`12`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+9 more) |
-| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `11` (`11`) | `DIVERGENCES #31` | Yes (`valid` / query / optional `null`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+8 more) |
+| `GET /api/admin/agentops/runs` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #19` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/coach/members/30000000-0000-4000-8000-000000000001/reports` | `200 -> 200` | `n/a` | `12` (`2`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `admin_access`, `valid` |
+| `GET /api/health/vitals-summary` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #25` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `days_30` |
+| `GET /api/member/dashboard` | `200 -> 200` | `n/a` | `3` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/nutrition/entries` | `200 -> 200` | `n/a` | `25` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `GET /api/nutrition/goals` | `200 -> 200` | `n/a` | `4` (`1`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
+| `POST /api/agents/respond` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #36` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `200 -> 200` + `VALUE_DIFF` + `reasoning[1].detail` + `prompt_emoji_boundary_500`) | `prompt_emoji_boundary_500` |
+| `POST /api/educator` | `200 -> 200` | `n/a` | `7` (`7`) | `DIVERGENCES #7` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `200 -> 200` + `VALUE_DIFF` + `lesson`) | `field:threadContext:empty_str`, `field:threadContext:str_10k`, `field:userQuestion:str_10k` (+4 more) |
+| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `12` (`12`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+9 more) |
+| `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `11` (`11`) | `DIVERGENCES #31` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null` (+8 more) |
 
-## SHAPE_KEY_DIFF (Envelope & RBAC Keys — Full 525-Row Accounting) (`37` rows across `5` groups)
+## SHAPE_KEY_DIFF (Envelope & RBAC Keys — Full 518-Row Accounting) (`37` rows across `5` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
