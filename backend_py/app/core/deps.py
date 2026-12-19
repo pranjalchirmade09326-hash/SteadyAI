@@ -84,6 +84,22 @@ def _apply_dev_header_auth(request: Request, settings: Settings) -> CurrentUser 
     return CurrentUser(user_id=raw_user_id, email=email, role=role)
 
 
+async def _is_user_active(user_id: str) -> bool:
+    """Mirror Node src/middleware/auth.ts: reject missing or deactivated users."""
+    try:
+        uid = uuid.UUID(user_id)
+    except ValueError:
+        return False
+
+    factory = get_session_factory()
+    async with factory() as session:
+        row = await session.execute(
+            select(User.id, User.deactivated_at).where(User.id == uid).limit(1)
+        )
+        found = row.first()
+    return found is not None and found[1] is None
+
+
 async def authenticate(request: Request) -> CurrentUser:
     """Require a valid Bearer JWT or gated dev-header identity."""
     settings = get_app_settings(request)
@@ -100,6 +116,9 @@ async def authenticate(request: Request) -> CurrentUser:
     except (PyJWTError, ValueError) as exc:
         logger.warning("Auth failed: %s", exc)
         raise HTTPException(status_code=401, detail={"error": "Unauthorized"}) from exc
+
+    if not await _is_user_active(claims.sub):
+        raise HTTPException(status_code=401, detail={"error": "Unauthorized"})
 
     return CurrentUser(
         user_id=claims.sub,
@@ -124,6 +143,10 @@ async def optional_auth(request: Request) -> CurrentUser | None:
         claims = verify_jwt(token, secret=settings.jwt_secret)
     except (PyJWTError, ValueError) as exc:
         logger.warning("Optional auth failed, continuing as unauthenticated: %s", exc)
+        return None
+
+    if not await _is_user_active(claims.sub):
+        logger.warning("Optional auth rejected for inactive account %s", claims.sub)
         return None
 
     return CurrentUser(

@@ -73,6 +73,11 @@ def test_require_role_admin_bypass_and_optional_auth(monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("JWT_SECRET", "t" * 32)
     get_settings.cache_clear()
 
+    async def _always_active(_user_id: str) -> bool:
+        return True
+
+    monkeypatch.setattr("app.core.deps._is_user_active", _always_active)
+
     client = TestClient(_build_deps_test_app())
     member_tok = sign_jwt("m-1", role="MEMBER", workspace_id="ws-1")
     coach_tok = sign_jwt("c-1", role="COACH", workspace_id="ws-2")
@@ -103,6 +108,10 @@ def test_require_role_workspace_fallback_when_jwt_omits_role(monkeypatch: pytest
     async def fake_resolve(_session: object, _user_id: str) -> tuple[str, str]:
         return "ws-resolved", "COACH"
 
+    async def _always_active(_user_id: str) -> bool:
+        return True
+
+    monkeypatch.setattr("app.core.deps._is_user_active", _always_active)
     monkeypatch.setattr("app.core.deps.get_session_factory", lambda: _DummySessionCtx)
     monkeypatch.setattr("app.core.deps.resolve_user_workspace", fake_resolve)
 
@@ -132,6 +141,11 @@ def test_require_assigned_coach_unit_guards(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("ALLOW_DEV_AUTH", "false")
     monkeypatch.setenv("JWT_SECRET", "v" * 32)
     get_settings.cache_clear()
+
+    async def _always_active(_user_id: str) -> bool:
+        return True
+
+    monkeypatch.setattr("app.core.deps._is_user_active", _always_active)
 
     app = FastAPI()
     register_exception_handlers(app)
