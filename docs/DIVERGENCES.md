@@ -10,6 +10,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Legacy Node `src/services/llm/client.ts` only attempts the single configured provider and calls raw `JSON.parse` without JSON mode or schema validation. Python tries the configured primary provider first and falls back across the remaining configured providers (`gemini` -> `openai` -> `groq`), and `generate_object` enforces JSON mode (`responseMimeType: "application/json"` / `response_format: {"type": "json_object"}`) plus Pydantic model validation (`F17`).
 - **5. `NotificationType.COACH_FEEDBACK` enum matching (`GET /api/member/dashboard`, `GET /api/member/coach-feedback`):**
   Python matches both the native `NotificationType.COACH_FEEDBACK` enum column and legacy `payload->>'type' = 'COACH_FEEDBACK'` rows on dispatched coach notifications.
+- **7. Educator `truncate_to_words` condition fixed (`POST /api/educator`):**
+  Legacy Node `src/services/educator.service.ts` inverted `if (words.length <= maxWords)`, appending `"..."` to short lessons (both before and after the disclaimer) while leaving lessons over `250` words untruncated. Python truncates only when `len(words) > max_words` and returns shorter text unchanged (with exact word count `<= 250`).
 - **8. `/auth/google/callback` workspace creation and contract (`POST /api/auth/google/callback`):**
   Creates a personal `Workspace` and `WorkspaceMember(MEMBER)` on first Google login, embeds `role` and `workspaceId` in the issued JWT, accepts both web `{ code, redirectUri }` and Android `{ idToken }`, enforces `aud == GOOGLE_CLIENT_ID`, and requires `email_verified` to be boolean `True` or string `"true"`.
 
@@ -71,6 +73,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Python raises `500` when `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is unconfigured (`AppError(500, ...)`), whereas Node catches the error generically as `400`.
 - **35. Legacy plaintext `UserApiKeys` decrypt fallback (`app/services/llm/client.py`):**
   When decrypting a stored per-user Gemini or Groq key fails (e.g., an unmigrated plaintext row written by legacy Node or missing `API_KEY_ENCRYPTION_KEY`), Python logs a warning without key material and falls back to the server environment key (or no-key deterministic fallback) instead of crashing the request. One-off encryption of legacy rows remains required before Phase 9 cutover.
+- **36. `compact_prompt` Unicode code-point slicing (`POST /api/agents/respond`):**
+  JavaScript `.slice(0, 500)` slices UTF-16 code units, whereas Python `[:500]` slices Unicode code points. When a multi-unit emoji sequence straddles position `500` (e.g., 498 ASCII characters followed by `"💪🏽🥗🔥"`), Node cuts after `"💪"` while Python preserves `"💪🏽"` (never splitting surrogate pairs).
 
 ## Phase 9 Cutover Checklist
 
