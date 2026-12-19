@@ -270,6 +270,12 @@ export default function MarketingLandingPage() {
       : activeRole === UserRole.COACH
       ? '/coach'
       : '/dashboard';
+  const roleName =
+    activeRole === UserRole.ADMIN
+      ? 'Admin'
+      : activeRole === UserRole.COACH
+      ? 'Coach'
+      : 'Member';
   useEffect(() => {
     if (!isAuthenticated) {
       setUserName('');
@@ -1472,7 +1478,7 @@ export default function MarketingLandingPage() {
               <ul className="mt-3 space-y-2">
                 <li>
                   <Link href={getProtectedHref('/coach')} className="hover:text-[#1d140d] dark:hover:text-white transition">
-                    🩺 Doctor / Coach Center
+                    🧭 Coach Workspace
                   </Link>
                 </li>
                 <li>
