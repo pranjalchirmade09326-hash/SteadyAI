@@ -51,6 +51,8 @@ SEED_CHALLENGE_ID = "50000000-0000-4000-8000-000000000001"
 SEED_POST_ID = "80000000-0000-4000-8000-000000000001"
 SEED_ENTRY_ID = "61000000-0000-4000-8000-000000000001"
 SEED_PRODUCT_ID = "90000000-0000-4000-8000-000000000001"
+SEED_PRODUCT_2_ID = "90000000-0000-4000-8000-000000000002"
+SEED_INACTIVE_PRODUCT_ID = "90000000-0000-4000-8000-000000000003"
 SEED_FEEDBACK_REQ_ID = "92000000-0000-4000-8000-000000000002"
 OTHER_MEMBER_ID = test_contract.SEED_USERS["member_2"]["sub"]
 PRIMARY_MEMBER_ID = test_contract.SEED_USERS["member_1"]["sub"]
@@ -70,6 +72,7 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "c2a_nopw": "c2a_nopw_1",
     "c2a_del": "c2a_del_1",
     "c2a_ci": "c2a_ci_1",
+    "c2b": "c2b_1",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -106,6 +109,7 @@ RoleKind = Literal[
     "c2a_nopw",
     "c2a_del",
     "c2a_ci",
+    "c2b",
 ]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
@@ -1594,6 +1598,276 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             ),
         ),
         RouteProbeSpec(
+            "GET",
+            "/api/store/products/{product_id}",
+            f"/api/store/products/{SEED_PRODUCT_ID}",
+            f"GET /api/store/products/{SEED_PRODUCT_ID}",
+            None,
+            test_unauth=False,
+            extra_probes=(
+                ProbeCase("p2_detail", "GET", f"/api/store/products/{SEED_PRODUCT_2_ID}", None),
+                ProbeCase("inactive_404", "GET", f"/api/store/products/{SEED_INACTIVE_PRODUCT_ID}", None),
+                ProbeCase("missing_uuid_404", "GET", f"/api/store/products/{RANDOM_UUID}", None),
+                ProbeCase("malformed_id", "GET", "/api/store/products/not-a-uuid", None),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/cart",
+            "/api/store/cart",
+            "GET /api/store/cart",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/cart", "member4"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/cart", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/cart",
+            "/api/store/cart",
+            "POST /api/store/cart",
+            "member4",
+            mutating=True,
+            valid_body={"productId": SEED_PRODUCT_ID, "quantity": 1},
+            required_fields=("productId",),
+            field_types={"productId": "str", "quantity": "num"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase("default_qty", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID}, mutating=True),
+                ProbeCase("null_qty", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": None}, mutating=True),
+                ProbeCase("qty_20", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_2_ID, "quantity": 20}, mutating=True),
+                ProbeCase("qty_0", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 0}, mutating=True),
+                ProbeCase("qty_21", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 21}, mutating=True),
+                ProbeCase("qty_neg", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": -1}, mutating=True),
+                ProbeCase("qty_float", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 1.5}, mutating=True),
+                ProbeCase("cumulative_over_20", "POST", "/api/store/cart", "c2b", body={"productId": SEED_PRODUCT_ID, "quantity": 19}, mutating=True),
+                ProbeCase("inactive_product", "POST", "/api/store/cart", "member4", body={"productId": SEED_INACTIVE_PRODUCT_ID, "quantity": 1}, mutating=True),
+                ProbeCase("missing_product", "POST", "/api/store/cart", "member4", body={"productId": RANDOM_UUID, "quantity": 1}, mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/store/cart", "member4", body={"productId": "not-a-uuid", "quantity": 1}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/cart", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/store/cart", "member4", raw_content=b"{}", content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/cart", "deactivated", body={"productId": SEED_PRODUCT_ID}),
+            ),
+        ),
+        RouteProbeSpec(
+            "PATCH",
+            "/api/store/cart/{product_id}",
+            f"/api/store/cart/{SEED_PRODUCT_ID}",
+            f"PATCH /api/store/cart/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            valid_body={"quantity": 3},
+            required_fields=("quantity",),
+            field_types={"quantity": "num"},
+            extra_probes=(
+                ProbeCase("qty_1", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 1}, mutating=True),
+                ProbeCase("qty_20", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 20}, mutating=True),
+                ProbeCase("qty_0", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 0}, mutating=True),
+                ProbeCase("qty_21", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 21}, mutating=True),
+                ProbeCase("qty_neg", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": -1}, mutating=True),
+                ProbeCase("qty_float", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 1.5}, mutating=True),
+                ProbeCase("not_in_cart_member4", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "member4", body={"quantity": 2}, mutating=True),
+                ProbeCase("malformed_id", "PATCH", "/api/store/cart/not-a-uuid", "c2b", body={"quantity": 2}, mutating=True),
+                ProbeCase("text_plain_not_json", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", raw_content=b'{"quantity":2}', content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "deactivated", body={"quantity": 2}),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/store/cart/{product_id}",
+            f"/api/store/cart/{SEED_PRODUCT_ID}",
+            f"DELETE /api/store/cart/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("not_in_cart_member4", "DELETE", f"/api/store/cart/{SEED_PRODUCT_ID}", "member4", mutating=True),
+                ProbeCase("missing_uuid", "DELETE", f"/api/store/cart/{RANDOM_UUID}", "c2b", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/store/cart/not-a-uuid", "c2b", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/store/cart/{SEED_PRODUCT_ID}", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/wishlist",
+            "/api/store/wishlist",
+            "GET /api/store/wishlist",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/wishlist", "member4"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/wishlist", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/wishlist",
+            "/api/store/wishlist",
+            "POST /api/store/wishlist",
+            "member4",
+            mutating=True,
+            valid_body={"productId": SEED_PRODUCT_ID},
+            required_fields=("productId",),
+            field_types={"productId": "str"},
+            extra_probes=(
+                ProbeCase("repeat_c2b", "POST", "/api/store/wishlist", "c2b", body={"productId": SEED_PRODUCT_ID}, mutating=True),
+                ProbeCase("inactive_product", "POST", "/api/store/wishlist", "member4", body={"productId": SEED_INACTIVE_PRODUCT_ID}, mutating=True),
+                ProbeCase("missing_product", "POST", "/api/store/wishlist", "member4", body={"productId": RANDOM_UUID}, mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/store/wishlist", "member4", body={"productId": "not-a-uuid"}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/wishlist", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/store/wishlist", "member4", raw_content=f'{{"productId":"{SEED_PRODUCT_ID}"}}'.encode(), content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/wishlist", "deactivated", body={"productId": SEED_PRODUCT_ID}),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/store/wishlist/{product_id}",
+            f"/api/store/wishlist/{SEED_PRODUCT_ID}",
+            f"DELETE /api/store/wishlist/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("missing_uuid", "DELETE", f"/api/store/wishlist/{RANDOM_UUID}", "c2b", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/store/wishlist/not-a-uuid", "c2b", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/store/wishlist/{SEED_PRODUCT_ID}", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/orders/my",
+            "/api/store/orders/my",
+            "GET /api/store/orders/my",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/orders/my", "member4"),
+                ProbeCase("single_member1", "GET", "/api/store/orders/my", "member"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/orders/my", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/checkout",
+            "/api/store/checkout",
+            "POST /api/store/checkout",
+            "c2b",
+            mutating=True,
+            valid_body={
+                "customerName": "Jane Doe",
+                "customerEmail": "jane@example.com",
+                "deliveryAddress": "100 Main St",
+                "deliveryCity": "Austin",
+                "deliveryPostalCode": "78701",
+                "deliveryCountry": "US",
+            },
+            required_fields=(
+                "customerName",
+                "customerEmail",
+                "deliveryAddress",
+                "deliveryCity",
+                "deliveryPostalCode",
+                "deliveryCountry",
+            ),
+            field_types={
+                "customerName": "str",
+                "customerEmail": "str",
+                "deliveryAddress": "str",
+                "deliveryCity": "str",
+                "deliveryPostalCode": "str",
+                "deliveryCountry": "str",
+            },
+            date_sensitive_fields=frozenset({"purchasedAt"}),
+            extra_probes=(
+                ProbeCase(
+                    "empty_cart_member4",
+                    "POST",
+                    "/api/store/checkout",
+                    "member4",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "whitespace_name",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "   ",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "field_161_chars",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "A" * 161,
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_email",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "not-an-email",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "spoof_total_status",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                        "totalCents": 1,
+                        "status": "PAID",
+                    },
+                    mutating=True,
+                    date_sensitive_fields=frozenset({"purchasedAt"}),
+                ),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/checkout", "c2b", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase(
+                    "text_plain_json_str",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    raw_content=b'{"customerName":"A","customerEmail":"a@b.co","deliveryAddress":"x","deliveryCity":"y","deliveryPostalCode":"1","deliveryCountry":"US"}',
+                    content_type="text/plain",
+                ),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/checkout", "deactivated", body={}),
+            ),
+        ),
+        RouteProbeSpec(
             "POST",
             "/api/store/recommendations",
             "/api/store/recommendations",
@@ -2165,6 +2439,19 @@ def _classify_difference(
         and probe_name == "notif_empty_list"
     ):
         return True, "DIVERGENCES #41 (empty list rejected cleanly as 400 vs Node Prisma 500)"
+    if kind == "STATUS_DIFF" and (
+        (route_key == f"GET /api/store/products/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 404 and probe_name == "malformed_id")
+        or (route_key == f"PATCH /api/store/cart/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 404 and probe_name == "malformed_id")
+        or (
+            route_key == "POST /api/store/cart"
+            and node_status == 500
+            and py_status == 400
+            and (probe_name in {"malformed_id", "field:productId:empty_str"} or probe_name == "field:productId:str_10k")
+        )
+        or (route_key == f"DELETE /api/store/cart/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 204 and probe_name == "malformed_id")
+        or (route_key == f"DELETE /api/store/wishlist/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 204 and probe_name == "malformed_id")
+    ):
+        return True, "DIVERGENCES #39 (non-UUID store ID handled cleanly vs Node Prisma 500)"
     if route_key == "GET /api/user/api-keys" and "Masked" in path:
         return True, "DIVERGENCES #18 (masked suffix format)"
 
