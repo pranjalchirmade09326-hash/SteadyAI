@@ -114,6 +114,12 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-c2b-1",
     },
+    "p6b_1": {
+        "sub": "39000000-0000-4000-8000-000000000015",
+        "email": "p6b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p6b-1",
+    },
 }
 
 
@@ -1573,6 +1579,56 @@ async def _record_all(
                 "deliveryCountry": "U" * 160,
             }
             await step("c2b_store_checkout_bounds", "checkout_160_chars_201", "POST", "/api/store/checkout", user_key="member_4", body=max_160_checkout, date_sensitive_fields=["purchasedAt"])
+
+            # Group: 6b_assistant_intents (Phase 6B.1 - intent branches, F22 non-food prompts, guest, validation)
+            recorded_date = await reset_db("6b_assistant_intents")
+            await step("6b_assistant_intents", "workout_member1_prefs_media", "POST", "/api/assistant/message", user_key="member_1", body={"message": "Give me a 20 min low impact workout"})
+            await step("6b_assistant_intents", "workout_yoga_guest", "POST", "/api/assistant/message", body={"message": "gentle yoga stretch routine"})
+            await step("6b_assistant_intents", "educator_lesson_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "What does evidence say about protein timing?"})
+            await step("6b_assistant_intents", "educator_myth_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "Is it true or false that lifting makes you bulky?"})
+            await step("6b_assistant_intents", "meal_catalog_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "low calorie chicken lunch"})
+            await step("6b_assistant_intents", "meal_fallback_breakfast_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "healthy breakfast meal idea"})
+            await step("6b_assistant_intents", "habit_coach_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "I missed a few check-ins and need consistency help"})
+            await step("6b_assistant_intents", "community_guide_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "How should I write a supportive community post?"})
+            await step("6b_assistant_intents", "f22_track_progress_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "track my progress"})
+            await step("6b_assistant_intents", "f22_save_streak_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "save my streak"})
+            await step("6b_assistant_intents", "guest_custom_conv_echo", "POST", "/api/assistant/message", body={"message": "simple habit check-in", "conversationId": "guest-custom-id"})
+            await step("6b_assistant_intents", "bad_auth_optional_guest", "POST", "/api/assistant/message", headers={"Authorization": "Bearer invalid-token"}, body={"message": "simple habit check-in"})
+            await step("6b_assistant_intents", "deactivated_optional_guest", "POST", "/api/assistant/message", user_key="deactivated_1", body={"message": "simple habit check-in"})
+            await step("6b_assistant_intents", "overlong_message_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "habit " * 300})
+            await step("6b_assistant_intents", "unknown_extra_keys_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "habit check", "extra": 123, "userId": "30000000-0000-4000-8000-000000000001"})
+            await step("6b_assistant_intents", "empty_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": ""})
+            await step("6b_assistant_intents", "whitespace_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": "   \t\n  "})
+            await step("6b_assistant_intents", "missing_message_400", "POST", "/api/assistant/message", user_key="member_2", body={})
+            await step("6b_assistant_intents", "wrong_type_num_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": 123})
+            await step("6b_assistant_intents", "null_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": None})
+
+            # Group: 6b_assistant_nutrition (Phase 6B.1 - nutrition log auth & guest)
+            recorded_date = await reset_db("6b_assistant_nutrition")
+            await step("6b_assistant_nutrition", "known_meal_member1", "POST", "/api/assistant/message", user_key="member_1", body={"message": "Log my lunch: lemon herb chicken salad"}, date_sensitive_fields=["consumedAt"])
+            await step("6b_assistant_nutrition", "heuristic_meal_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "I ate a turkey sandwich for lunch"}, date_sensitive_fields=["consumedAt"])
+            await step("6b_assistant_nutrition", "guest_401", "POST", "/api/assistant/message", body={"message": "Log my lunch: lemon herb chicken salad"})
+
+            # Group: 6b_assistant_continue (Phase 6B.1 - existing own conversationId continuation)
+            recorded_date = await reset_db("6b_assistant_continue")
+            await step("6b_assistant_continue", "continue_own_conv_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "quick habit tip", "conversationId": "6b000000-0000-4000-8000-000000000001"})
+
+            # Group: 6b_assistant_history (Phase 6B.1 - GET /api/assistant/history)
+            recorded_date = await reset_db("6b_assistant_history")
+            await step("6b_assistant_history", "populated_p6b1", "GET", "/api/assistant/history", user_key="p6b_1")
+            await step("6b_assistant_history", "legacy_agent_run_only_member1", "GET", "/api/assistant/history", user_key="member_1")
+            await step("6b_assistant_history", "empty_member4", "GET", "/api/assistant/history", user_key="member_4")
+            await step("6b_assistant_history", "no_auth_401", "GET", "/api/assistant/history")
+            await step("6b_assistant_history", "bad_auth_401", "GET", "/api/assistant/history", headers={"Authorization": "Bearer invalid-token"})
+            await step("6b_assistant_history", "deactivated_401", "GET", "/api/assistant/history", user_key="deactivated_1")
+
+            # Group: 6b_assistant_conversations (Phase 6B.1 - GET /api/assistant/conversations)
+            recorded_date = await reset_db("6b_assistant_conversations")
+            await step("6b_assistant_conversations", "populated_take5_p6b1", "GET", "/api/assistant/conversations", user_key="p6b_1")
+            await step("6b_assistant_conversations", "empty_member4", "GET", "/api/assistant/conversations", user_key="member_4")
+            await step("6b_assistant_conversations", "no_auth_401", "GET", "/api/assistant/conversations")
+            await step("6b_assistant_conversations", "bad_auth_401", "GET", "/api/assistant/conversations", headers={"Authorization": "Bearer invalid-token"})
+            await step("6b_assistant_conversations", "deactivated_401", "GET", "/api/assistant/conversations", user_key="deactivated_1")
 
         return counts
     finally:

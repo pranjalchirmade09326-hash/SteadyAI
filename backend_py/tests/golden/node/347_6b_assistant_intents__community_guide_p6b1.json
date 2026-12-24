@@ -1,0 +1,71 @@
+{
+  "order": 347,
+  "group": "6b_assistant_intents",
+  "name": "community_guide_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "How should I write a supportive community post?"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Encourage small, regular interactions and simple post prompts to build consistency.\n\n**Post idea \u2014 Weekly check-in**: Share one update about your should and one next step for tomorrow. (A structured prompt makes posting easier and more consistent.)\n\n**Peer outreach**: Send one supportive check-in to a community member today.",
+    "conversationId": "31495bc9-4b76-4133-880d-ab0916165cde",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "COMMUNITY_GUIDE",
+    "intent": "COMMUNITY",
+    "toolInvocations": [
+      "steadyai.ask_agent"
+    ],
+    "agentRunId": "caec8257-55b7-4d98-93f1-419d350841de",
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Encourage small, regular interactions and simple post prompts to build consistency.\n\n**Post idea \u2014 Weekly check-in**: Share one update about your should and one next step for tomorrow. (A structured prompt makes posting easier and more consistent.)\n\n**Peer outreach**: Send one supportive check-in to a community member today."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Intent: Used your context to shape community suggestions: \"How should I write a supportive community post?\".",
+          "Fairness: No popularity ranking was used in recommendations.",
+          "Quick win: One fast action identified for immediate engagement.",
+          "Execution: Selected one post prompt and one outreach prompt for low-friction action."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for one post draft.",
+          "Ask for one supportive reply.",
+          "Ask for one peer outreach message."
+        ],
+        "actions": [
+          {
+            "label": "Draft Post",
+            "prompt": "Draft one supportive community post I can publish today."
+          },
+          {
+            "label": "Reply Draft",
+            "prompt": "Draft one supportive reply to a peer who missed check-ins."
+          },
+          {
+            "label": "Peer Outreach",
+            "prompt": "Give one short peer outreach message I can send."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

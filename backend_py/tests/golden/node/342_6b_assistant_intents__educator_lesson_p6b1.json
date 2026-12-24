@@ -1,0 +1,68 @@
+{
+  "order": 342,
+  "group": "6b_assistant_intents",
+  "name": "educator_lesson_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "What does evidence say about protein timing?"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "You asked: \"What does evidence say about protein timing?\". A practical evidence-based approach is to pick one small action you can repeat daily, measure it, and adjust weekly. Focus first on consistency before intensity: repeated moderate effort usually produces better long-term results than short bursts of extreme effort. Use a simple loop: plan one action, complete it, log the result, and review patterns every 7 days. Evidence lens: basic sports nutrition and energy balance principles.... Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician....",
+    "conversationId": "eef5133f-f265-463f-ba4d-bc8fbd104f53",
+    "disclaimer": "Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician.",
+    "routedTo": "EDUCATOR",
+    "intent": "EDUCATION",
+    "toolInvocations": [
+      "steadyai.educator_help"
+    ],
+    "agentRunId": "fe5ef0ec-15e7-4a8b-8824-3d2b3d842118",
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "You asked: \"What does evidence say about protein timing?\". A practical evidence-based approach is to pick one small action you can repeat daily, measure it, and adjust weekly. Focus first on consistency before intensity: repeated moderate effort usually produces better long-term results than short bursts of extreme effort. Use a simple loop: plan one action, complete it, log the result, and review patterns every 7 days. Evidence lens: basic sports nutrition and energy balance principles.... Disclaimer: This is general educational information, not medical advice. For diagnosis or treatment, consult a licensed clinician...."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Route: Routed to educator flow for evidence-oriented clarification."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for one practical example.",
+          "Ask for one citation-backed clarification.",
+          "Ask for a myth-safe rephrase."
+        ],
+        "actions": [
+          {
+            "label": "Practical Example",
+            "prompt": "Give me one practical example I can apply this week."
+          },
+          {
+            "label": "Cited Clarification",
+            "prompt": "Clarify this with one citation-backed explanation."
+          },
+          {
+            "label": "Non-Confrontational Rephrase",
+            "prompt": "Rephrase this correction in a non-confrontational tone."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -573,3 +573,163 @@ INSERT INTO "StoreOrderItem" (
 ) VALUES
   ('c2b40000-0000-4000-8000-000000000001', 'c2b30000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', 'Legacy Form Pack', 'https://cdn.example.com/legacy.png', 2900, 1, 2900),
   ('c2b40000-0000-4000-8000-000000000002', 'c2b30000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000003', 'Legacy Recovery Band', NULL, 1500, 1, 1500);
+
+-- Phase 6B assistant fixtures: dedicated user p6b_1 (vegetarian preference enabled),
+-- 6 AssistantConversations (tests take: 5 cap, ASSISTANT preview priority, USER fallback, empty preview),
+-- and 4 MealTemplates (3 active LUNCH/DINNER + 1 inactive LUNCH; no BREAKFAST so breakfast tests fallback).
+INSERT INTO "User" (
+  "id", "email", "username", "displayName", "primaryGoal", "experienceLevel",
+  "dietaryPreferences", "timeAvailability", "personalizedRecommendations", "onboardingCompleted",
+  "deactivatedAt", "createdAt", "updatedAt", "passwordHash", "role"
+) VALUES
+  (
+    '39000000-0000-4000-8000-000000000015',
+    'p6b@seed.steadyai.test',
+    'seed_p6b',
+    'Seed Phase 6B Assistant User',
+    'Lean strength',
+    'intermediate',
+    ARRAY['vegetarian']::TEXT[],
+    '30 min',
+    true,
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  );
+
+INSERT INTO "Workspace" ("id", "name", "ownerId", "createdAt", "updatedAt") VALUES
+  ('ws-p6b-1', 'Seed Phase 6B User''s Personal Space', '39000000-0000-4000-8000-000000000015', '2026-12-01 00:00:00.000', '2026-12-07 00:00:00.000');
+
+INSERT INTO "WorkspaceMember" ("id", "workspaceId", "userId", "role", "createdAt") VALUES
+  ('wsm-p6b-1', 'ws-p6b-1', '39000000-0000-4000-8000-000000000015', 'MEMBER'::"UserRole", '2026-12-01 00:00:00.000');
+
+INSERT INTO "AssistantConversation" ("id", "userId", "title", "createdAt", "updatedAt") VALUES
+  ('6b000000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000015', 'Morning Strength Chat', '2026-12-06 08:00:00.000', '2026-12-07 14:00:00.000'),
+  ('6b000000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000015', 'User Only Chat', '2026-12-06 07:00:00.000', '2026-12-07 13:00:00.000'),
+  ('6b000000-0000-4000-8000-000000000003', '39000000-0000-4000-8000-000000000015', 'Empty Draft Chat', '2026-12-06 06:00:00.000', '2026-12-07 12:00:00.000'),
+  ('6b000000-0000-4000-8000-000000000004', '39000000-0000-4000-8000-000000000015', 'Meal Prep Notes', '2026-12-05 09:00:00.000', '2026-12-07 11:00:00.000'),
+  ('6b000000-0000-4000-8000-000000000005', '39000000-0000-4000-8000-000000000015', 'Sleep Habits', '2026-12-04 09:00:00.000', '2026-12-07 10:00:00.000'),
+  ('6b000000-0000-4000-8000-000000000006', '39000000-0000-4000-8000-000000000015', 'Oldest Archived Chat', '2026-12-01 09:00:00.000', '2026-12-01 09:00:00.000');
+
+INSERT INTO "AssistantMessage" ("id", "conversationId", "role", "content", "createdAt") VALUES
+  ('6b100000-0000-4000-8000-000000000001', '6b000000-0000-4000-8000-000000000001', 'USER'::"AssistantMessageRole", 'How do I stay consistent?', '2026-12-07 13:50:00.000'),
+  ('6b100000-0000-4000-8000-000000000002', '6b000000-0000-4000-8000-000000000001', 'ASSISTANT'::"AssistantMessageRole", 'Start with a 10-minute baseline habit.', '2026-12-07 13:51:00.000'),
+  ('6b100000-0000-4000-8000-000000000003', '6b000000-0000-4000-8000-000000000001', 'USER'::"AssistantMessageRole", 'Can I add short walks?', '2026-12-07 13:59:00.000'),
+  ('6b100000-0000-4000-8000-000000000004', '6b000000-0000-4000-8000-000000000001', 'ASSISTANT'::"AssistantMessageRole", 'Yes, two 10-minute walks work great.', '2026-12-07 14:00:00.000'),
+  ('6b100000-0000-4000-8000-000000000005', '6b000000-0000-4000-8000-000000000002', 'USER'::"AssistantMessageRole", 'Only user message so far', '2026-12-07 13:00:00.000'),
+  ('6b100000-0000-4000-8000-000000000006', '6b000000-0000-4000-8000-000000000004', 'ASSISTANT'::"AssistantMessageRole", 'Prep veggies on Sunday.', '2026-12-07 11:00:00.000'),
+  ('6b100000-0000-4000-8000-000000000007', '6b000000-0000-4000-8000-000000000005', 'ASSISTANT'::"AssistantMessageRole", 'Aim for a consistent bedtime.', '2026-12-07 10:00:00.000'),
+  ('6b100000-0000-4000-8000-000000000008', '6b000000-0000-4000-8000-000000000006', 'ASSISTANT'::"AssistantMessageRole", 'Should be excluded by take 5.', '2026-12-01 09:00:00.000');
+
+INSERT INTO "MealTemplate" (
+  "id", "slug", "name", "description", "mealType", "calories", "proteinG", "carbsG", "fatG", "fiberG",
+  "prepTimeMin", "servings", "goalTags", "dietTags", "cuisineTags", "ingredients", "steps",
+  "imageUrl", "youtubeSearchQuery", "videoUrls", "source", "isActive", "createdAt", "updatedAt"
+) VALUES
+  (
+    '6b200000-0000-4000-8000-000000000001',
+    '6b-lunch-chicken',
+    'Grilled Chicken Quinoa Bowl',
+    'High-protein low-calorie lunch bowl.',
+    'LUNCH'::"MealType",
+    420,
+    40.00,
+    34.00,
+    12.00,
+    6.00,
+    15,
+    1,
+    ARRAY['high-protein', 'low-calorie']::TEXT[],
+    ARRAY['gluten-free']::TEXT[],
+    ARRAY['mediterranean']::TEXT[],
+    '["4 oz grilled chicken","1 cup cooked quinoa","2 cups romaine"]'::jsonb,
+    '["Grill chicken","Assemble bowl with quinoa and romaine"]'::jsonb,
+    'https://images.example.com/chicken-quinoa.jpg',
+    'grilled chicken quinoa bowl recipe',
+    ARRAY['https://www.youtube.com/watch?v=example1']::TEXT[],
+    'CURATED'::"MealTemplateSource",
+    true,
+    '2026-12-01 00:00:00.000',
+    '2026-12-01 00:00:00.000'
+  ),
+  (
+    '6b200000-0000-4000-8000-000000000002',
+    '6b-lunch-veggie',
+    'Chickpea Spinach Salad',
+    'Quick vegetarian protein salad.',
+    'LUNCH'::"MealType",
+    390,
+    24.00,
+    42.00,
+    11.00,
+    9.00,
+    12,
+    1,
+    ARRAY['high-protein', 'low-calorie']::TEXT[],
+    ARRAY['vegetarian']::TEXT[],
+    ARRAY['mediterranean']::TEXT[],
+    '["1 cup chickpeas","2 cups spinach","1 tbsp olive oil"]'::jsonb,
+    '["Rinse chickpeas","Toss with spinach and olive oil"]'::jsonb,
+    'https://images.example.com/chickpea-spinach.jpg',
+    NULL,
+    ARRAY[]::TEXT[],
+    'CURATED'::"MealTemplateSource",
+    true,
+    '2026-12-01 00:00:00.000',
+    '2026-12-01 00:00:00.000'
+  ),
+  (
+    '6b200000-0000-4000-8000-000000000003',
+    '6b-lunch-inactive',
+    'Archived Chicken Wrap',
+    'Inactive template that must never appear.',
+    'LUNCH'::"MealType",
+    350,
+    38.00,
+    28.00,
+    8.00,
+    4.00,
+    10,
+    1,
+    ARRAY['low-calorie', 'high-protein']::TEXT[],
+    ARRAY['vegetarian']::TEXT[],
+    ARRAY[]::TEXT[],
+    '["chicken","wrap"]'::jsonb,
+    '["Wrap it"]'::jsonb,
+    NULL,
+    NULL,
+    ARRAY[]::TEXT[],
+    'CURATED'::"MealTemplateSource",
+    false,
+    '2026-12-01 00:00:00.000',
+    '2026-12-01 00:00:00.000'
+  ),
+  (
+    '6b200000-0000-4000-8000-000000000004',
+    '6b-dinner-salmon',
+    'Baked Salmon Plate',
+    'Simple balanced dinner.',
+    'DINNER'::"MealType",
+    520,
+    38.00,
+    36.00,
+    22.00,
+    5.00,
+    20,
+    1,
+    ARRAY['high-protein']::TEXT[],
+    ARRAY['gluten-free']::TEXT[],
+    ARRAY[]::TEXT[],
+    '["5 oz salmon fillet","1 cup steamed broccoli"]'::jsonb,
+    '["Bake salmon at 400F for 15 min","Serve with broccoli"]'::jsonb,
+    NULL,
+    'baked salmon dinner recipe',
+    ARRAY[]::TEXT[],
+    'CURATED'::"MealTemplateSource",
+    true,
+    '2026-12-01 00:00:00.000',
+    '2026-12-01 00:00:00.000'
+  );

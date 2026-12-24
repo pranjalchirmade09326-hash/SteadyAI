@@ -1,0 +1,18 @@
+{
+  "order": 374,
+  "group": "6b_assistant_conversations",
+  "name": "deactivated_401",
+  "method": "GET",
+  "route": "/api/assistant/conversations",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "deactivated_1",
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -116,6 +116,12 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-c2b-1",
     },
+    "p6b_1": {
+        "sub": "39000000-0000-4000-8000-000000000015",
+        "email": "p6b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p6b-1",
+    },
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
@@ -132,6 +138,7 @@ _WALL_CLOCK_PATHS = frozenset(
         ("POST /api/member/water", "logged.loggedAt"),
         ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
         ("POST /api/store/coach-feedback", "purchase.purchasedAt"),
+        ("POST /api/assistant/message", "nutritionLog.consumedAt"),
     }
 )
 _DYNAMIC_UUID_KEYS = frozenset(
@@ -148,6 +155,9 @@ _DYNAMIC_UUID_PATHS = frozenset(
     {
         ("POST /api/store/checkout", "orderId"),
         ("POST /api/store/checkout", "items[*].orderId"),
+        ("POST /api/assistant/message", "agentRunId"),
+        ("POST /api/assistant/message", "conversationId"),
+        ("POST /api/assistant/message", "nutritionLog.entryId"),
     }
 )
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
