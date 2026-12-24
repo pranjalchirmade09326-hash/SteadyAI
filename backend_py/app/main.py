@@ -17,6 +17,7 @@ from app.core.rate_limit import configure_rate_limiter
 from app.routers.admin import router as admin_router
 from app.routers.agents import router as agents_router
 from app.routers.apps_mcp import router as apps_mcp_router
+from app.routers.assistant import router as assistant_router
 from app.routers.auth import router as auth_router
 from app.routers.challenges import router as challenges_router
 from app.routers.check_ins import router as check_ins_router
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(store_router, prefix="/api")
     application.include_router(user_router, prefix="/api")
     application.include_router(agents_router, prefix="/api")
+    application.include_router(assistant_router, prefix="/api")
     application.include_router(educator_router, prefix="/api")
     application.include_router(mcp_router, prefix="/api")
 

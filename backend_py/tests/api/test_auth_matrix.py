@@ -36,6 +36,7 @@ OPTIONAL_AUTH_ROUTES: frozenset[RouteKey] = frozenset(
     {
         ("GET", "/api/challenges"),
         ("GET", "/api/challenges/{challenge_id}"),
+        ("POST", "/api/assistant/message"),
     }
 )
 
@@ -130,6 +131,9 @@ AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
         ("POST", "/api/agents/respond"),
         ("POST", "/api/educator"),
         ("POST", "/api/mcp/user-summary"),
+        # Phase 6B assistant
+        ("GET", "/api/assistant/history"),
+        ("GET", "/api/assistant/conversations"),
     }
 )
 
@@ -286,6 +290,30 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
             assert resp.status_code != 401, (
                 f"Public/optional route {method} {path} unexpectedly returned 401 without Bearer token: {resp.text}"
             )
+
+        # Assistant optional-auth specifics: bad token falls back to guest (200), guest nutrition log returns 401.
+        guest_bad_tok = await client.post(
+            "/api/assistant/message",
+            headers={"Authorization": "Bearer invalid-token"},
+            json={"message": "simple habit check-in"},
+        )
+        assert guest_bad_tok.status_code == 200, guest_bad_tok.text
+        assert guest_bad_tok.json()["agentRunId"] is None
+
+        guest_nut_log = await client.post(
+            "/api/assistant/message",
+            json={"message": "Log my lunch: lemon herb chicken salad"},
+        )
+        assert guest_nut_log.status_code == 401, guest_nut_log.text
+        assert guest_nut_log.json() == {"error": "Sign in is required to log nutrition."}
+
+        for assistant_auth_path in ("/api/assistant/history", "/api/assistant/conversations"):
+            bad_tok_resp = await client.get(
+                assistant_auth_path,
+                headers={"Authorization": "Bearer invalid-token"},
+            )
+            assert bad_tok_resp.status_code == 401, f"{assistant_auth_path}: {bad_tok_resp.text}"
+            assert bad_tok_resp.json() == {"error": "Unauthorized"}
 
 
 @pytest.mark.asyncio
