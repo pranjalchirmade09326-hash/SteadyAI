@@ -108,6 +108,12 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-c2a-ci-1",
     },
+    "c2b_1": {
+        "sub": "39000000-0000-4000-8000-000000000014",
+        "email": "c2b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2b-1",
+    },
 }
 
 
@@ -1431,6 +1437,142 @@ async def _record_all(
             await step("c2a_user_delete", "correct_delete_200", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "DELETE MY ACCOUNT"})
             await step("c2a_user_delete", "me_after_delete_401", "GET", "/api/auth/me", user_key="c2a_del_1")
             await step("c2a_user_delete", "login_after_delete_401", "POST", "/api/auth/login", body={"email": "c2adel@seed.steadyai.test", "password": "SteadyPass123!"})
+
+            # Group: c2b_store_product_detail (C2B.1 - public GET /api/store/products/:id)
+            p1 = "90000000-0000-4000-8000-000000000001"
+            p2 = "90000000-0000-4000-8000-000000000002"
+            p_inactive = "90000000-0000-4000-8000-000000000003"
+            p_missing = "99999999-0000-4000-8000-000000000099"
+            recorded_date = await reset_db("c2b_store_product_detail")
+            await step("c2b_store_product_detail", "get_p1_public", "GET", f"/api/store/products/{p1}")
+            await step("c2b_store_product_detail", "get_p2_public", "GET", f"/api/store/products/{p2}")
+            await step("c2b_store_product_detail", "get_inactive_404", "GET", f"/api/store/products/{p_inactive}")
+            await step("c2b_store_product_detail", "get_missing_404", "GET", f"/api/store/products/{p_missing}")
+
+            # Group: c2b_store_cart (C2B.1 - GET/POST/PATCH/DELETE /api/store/cart)
+            recorded_date = await reset_db("c2b_store_cart")
+            await step("c2b_store_cart", "get_empty_member4", "GET", "/api/store/cart", user_key="member_4")
+            await step("c2b_store_cart", "get_seeded_c2b1_filters_inactive", "GET", "/api/store/cart", user_key="c2b_1")
+            await step("c2b_store_cart", "get_no_auth_401", "GET", "/api/store/cart")
+            await step("c2b_store_cart", "get_bad_auth_401", "GET", "/api/store/cart", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_cart", "get_deactivated_401", "GET", "/api/store/cart", user_key="deactivated_1")
+            await step("c2b_store_cart", "post_default_qty_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1})
+            await step("c2b_store_cart", "post_null_qty_defaults_1", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": None})
+            await step("c2b_store_cart", "post_qty_1_unknown_extra", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1, "priceCents": 1, "extra": True})
+            await step("c2b_store_cart", "post_qty_over_20_cumulative_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 18})
+            await step("c2b_store_cart", "post_qty_20_exact_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p2, "quantity": 20})
+            await step("c2b_store_cart", "post_qty_0_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 0})
+            await step("c2b_store_cart", "post_qty_21_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 21})
+            await step("c2b_store_cart", "post_qty_neg_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": -1})
+            await step("c2b_store_cart", "post_qty_float_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1.5})
+            await step("c2b_store_cart", "post_qty_str_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": "2"})
+            await step("c2b_store_cart", "post_missing_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={})
+            await step("c2b_store_cart", "post_null_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": None})
+            await step("c2b_store_cart", "post_num_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": 123})
+            await step("c2b_store_cart", "post_inactive_product_404", "POST", "/api/store/cart", user_key="member_4", body={"productId": p_inactive, "quantity": 1})
+            await step("c2b_store_cart", "post_missing_product_404", "POST", "/api/store/cart", user_key="member_4", body={"productId": p_missing, "quantity": 1})
+            await step("c2b_store_cart", "post_no_auth_401", "POST", "/api/store/cart", body={"productId": p1})
+            await step("c2b_store_cart", "post_bad_auth_401", "POST", "/api/store/cart", headers={"Authorization": "Bearer invalid-token"}, body={"productId": p1})
+            await step("c2b_store_cart", "post_deactivated_401", "POST", "/api/store/cart", user_key="deactivated_1", body={"productId": p1})
+            await step("c2b_store_cart", "patch_qty_1_member4", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_qty_20_unknown_extra", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 20, "extra": True})
+            await step("c2b_store_cart", "patch_qty_0_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 0})
+            await step("c2b_store_cart", "patch_qty_21_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 21})
+            await step("c2b_store_cart", "patch_qty_neg_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": -1})
+            await step("c2b_store_cart", "patch_qty_float_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 1.5})
+            await step("c2b_store_cart", "patch_qty_str_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": "2"})
+            await step("c2b_store_cart", "patch_missing_qty_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={})
+            await step("c2b_store_cart", "patch_null_qty_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": None})
+            await step("c2b_store_cart", "patch_not_in_cart_404", "PATCH", f"/api/store/cart/{p_missing}", user_key="member_4", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_no_auth_401", "PATCH", f"/api/store/cart/{p1}", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_bad_auth_401", "PATCH", f"/api/store/cart/{p1}", headers={"Authorization": "Bearer invalid-token"}, body={"quantity": 1})
+            await step("c2b_store_cart", "patch_deactivated_401", "PATCH", f"/api/store/cart/{p1}", user_key="deactivated_1", body={"quantity": 1})
+            await step("c2b_store_cart", "delete_existing_204", "DELETE", f"/api/store/cart/{p1}", user_key="member_4")
+            await step("c2b_store_cart", "delete_twice_204", "DELETE", f"/api/store/cart/{p1}", user_key="member_4")
+            await step("c2b_store_cart", "delete_missing_uuid_204", "DELETE", f"/api/store/cart/{p_missing}", user_key="member_4")
+            await step("c2b_store_cart", "delete_no_auth_401", "DELETE", f"/api/store/cart/{p1}")
+            await step("c2b_store_cart", "delete_bad_auth_401", "DELETE", f"/api/store/cart/{p1}", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_cart", "delete_deactivated_401", "DELETE", f"/api/store/cart/{p1}", user_key="deactivated_1")
+
+            # Group: c2b_store_wishlist (C2B.1 - GET/POST/DELETE /api/store/wishlist)
+            recorded_date = await reset_db("c2b_store_wishlist")
+            await step("c2b_store_wishlist", "get_empty_member4", "GET", "/api/store/wishlist", user_key="member_4")
+            await step("c2b_store_wishlist", "get_seeded_c2b1_keeps_inactive", "GET", "/api/store/wishlist", user_key="c2b_1")
+            await step("c2b_store_wishlist", "get_no_auth_401", "GET", "/api/store/wishlist")
+            await step("c2b_store_wishlist", "get_bad_auth_401", "GET", "/api/store/wishlist", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_wishlist", "get_deactivated_401", "GET", "/api/store/wishlist", user_key="deactivated_1")
+            await step("c2b_store_wishlist", "post_add_member4", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p1})
+            await step("c2b_store_wishlist", "post_add_repeat_idempotent", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p1, "extra": True})
+            await step("c2b_store_wishlist", "post_inactive_404", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p_inactive})
+            await step("c2b_store_wishlist", "post_missing_uuid_404", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p_missing})
+            await step("c2b_store_wishlist", "post_invalid_uuid_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": "not-a-uuid"})
+            await step("c2b_store_wishlist", "post_missing_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={})
+            await step("c2b_store_wishlist", "post_null_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": None})
+            await step("c2b_store_wishlist", "post_num_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": 123})
+            await step("c2b_store_wishlist", "post_no_auth_401", "POST", "/api/store/wishlist", body={"productId": p1})
+            await step("c2b_store_wishlist", "post_bad_auth_401", "POST", "/api/store/wishlist", headers={"Authorization": "Bearer invalid-token"}, body={"productId": p1})
+            await step("c2b_store_wishlist", "post_deactivated_401", "POST", "/api/store/wishlist", user_key="deactivated_1", body={"productId": p1})
+            await step("c2b_store_wishlist", "delete_existing_204", "DELETE", f"/api/store/wishlist/{p1}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_twice_204", "DELETE", f"/api/store/wishlist/{p1}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_missing_uuid_204", "DELETE", f"/api/store/wishlist/{p_missing}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_no_auth_401", "DELETE", f"/api/store/wishlist/{p1}")
+            await step("c2b_store_wishlist", "delete_bad_auth_401", "DELETE", f"/api/store/wishlist/{p1}", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_wishlist", "delete_deactivated_401", "DELETE", f"/api/store/wishlist/{p1}", user_key="deactivated_1")
+
+            # Group: c2b_store_orders (C2B.1 - GET /api/store/orders/my)
+            recorded_date = await reset_db("c2b_store_orders")
+            await step("c2b_store_orders", "get_empty_member4", "GET", "/api/store/orders/my", user_key="member_4")
+            await step("c2b_store_orders", "get_single_member1", "GET", "/api/store/orders/my", user_key="member_1")
+            await step("c2b_store_orders", "get_grouped_and_legacy_c2b1", "GET", "/api/store/orders/my", user_key="c2b_1")
+            await step("c2b_store_orders", "get_no_auth_401", "GET", "/api/store/orders/my")
+            await step("c2b_store_orders", "get_bad_auth_401", "GET", "/api/store/orders/my", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_orders", "get_deactivated_401", "GET", "/api/store/orders/my", user_key="deactivated_1")
+
+            # Group: c2b_store_checkout (C2B.1 - POST /api/store/checkout validation & flow)
+            recorded_date = await reset_db("c2b_store_checkout")
+            valid_checkout = {
+                "customerName": "  Jane Doe  ",
+                "customerEmail": "  JANE@Example.COM  ",
+                "deliveryAddress": "  100 Main St  ",
+                "deliveryCity": "  Austin  ",
+                "deliveryPostalCode": "  78701  ",
+                "deliveryCountry": "  US  ",
+            }
+            await step("c2b_store_checkout", "empty_cart_409_member4", "POST", "/api/store/checkout", user_key="member_4", body=valid_checkout)
+            await step("c2b_store_checkout", "empty_body_400", "POST", "/api/store/checkout", user_key="c2b_1", body={})
+            for missing_key in ("customerName", "customerEmail", "deliveryAddress", "deliveryCity", "deliveryPostalCode", "deliveryCountry"):
+                await step(
+                    "c2b_store_checkout",
+                    f"missing_{missing_key}_400",
+                    "POST",
+                    "/api/store/checkout",
+                    user_key="c2b_1",
+                    body={k: v for k, v in valid_checkout.items() if k != missing_key},
+                )
+            await step("c2b_store_checkout", "whitespace_name_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "customerName": "   "})
+            await step("c2b_store_checkout", "null_city_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryCity": None})
+            await step("c2b_store_checkout", "num_country_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryCountry": 123})
+            await step("c2b_store_checkout", "field_161_chars_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryAddress": "A" * 161})
+            await step("c2b_store_checkout", "bad_email_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "customerEmail": "not-an-email"})
+            await step("c2b_store_checkout", "no_auth_401", "POST", "/api/store/checkout", body=valid_checkout)
+            await step("c2b_store_checkout", "bad_auth_401", "POST", "/api/store/checkout", headers={"Authorization": "Bearer invalid-token"}, body=valid_checkout)
+            await step("c2b_store_checkout", "deactivated_401", "POST", "/api/store/checkout", user_key="deactivated_1", body=valid_checkout)
+            await step("c2b_store_checkout", "valid_c2b1_201", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "totalCents": 1, "status": "PAID"}, date_sensitive_fields=["purchasedAt"])
+            await step("c2b_store_checkout", "cart_empty_after_checkout_200", "GET", "/api/store/cart", user_key="c2b_1")
+            await step("c2b_store_checkout", "second_checkout_409", "POST", "/api/store/checkout", user_key="c2b_1", body=valid_checkout)
+
+            # Group: c2b_store_checkout_bounds (C2B.1 - 160-char delivery fields boundary)
+            recorded_date = await reset_db("c2b_store_checkout_bounds")
+            await step("c2b_store_checkout_bounds", "add_item_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1})
+            max_160_checkout = {
+                "customerName": "N" * 160,
+                "customerEmail": ("a" * 148) + "@example.com",
+                "deliveryAddress": "A" * 160,
+                "deliveryCity": "C" * 160,
+                "deliveryPostalCode": "P" * 160,
+                "deliveryCountry": "U" * 160,
+            }
+            await step("c2b_store_checkout_bounds", "checkout_160_chars_201", "POST", "/api/store/checkout", user_key="member_4", body=max_160_checkout, date_sensitive_fields=["purchasedAt"])
 
         return counts
     finally:

@@ -1,0 +1,54 @@
+{
+  "order": 258,
+  "group": "c2b_store_cart",
+  "name": "post_qty_20_exact_member4",
+  "method": "POST",
+  "route": "/api/store/cart",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000002",
+    "quantity": 20
+  },
+  "status": 200,
+  "responseBody": {
+    "item": {
+      "id": "506759d3-0cf4-48ad-8c79-70eb5ac0572e",
+      "userId": "30000000-0000-4000-8000-000000000004",
+      "productId": "90000000-0000-4000-8000-000000000002",
+      "quantity": 20,
+      "createdAt": "2026-12-24T18:10:16.741Z",
+      "updatedAt": "2026-12-24T18:10:16.741Z",
+      "product": {
+        "id": "90000000-0000-4000-8000-000000000002",
+        "creatorId": "20000000-0000-4000-8000-000000000002",
+        "name": "Nutrition Macro Review",
+        "description": "Coach macro check-in",
+        "priceCents": 3900,
+        "currency": "USD",
+        "category": "Wellness Essentials",
+        "galleryUrls": [],
+        "imageUrl": null,
+        "imageGallery": [],
+        "rating": 4.8,
+        "reviewCount": 0,
+        "benefits": [],
+        "materials": null,
+        "ingredientsOrMaterials": null,
+        "shortDescription": null,
+        "stockCount": 50,
+        "isFeatured": false,
+        "isNewArrival": false,
+        "isPopular": false,
+        "isRecommended": false,
+        "isActive": true,
+        "createdAt": "2026-12-18T00:00:00.000Z",
+        "updatedAt": "2026-12-18T00:00:00.000Z"
+      }
+    }
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,22 @@
+{
+  "order": 305,
+  "group": "c2b_store_wishlist",
+  "name": "post_bad_auth_401",
+  "method": "POST",
+  "route": "/api/store/wishlist",
+  "query": {},
+  "requestHeaders": {
+    "Authorization": "Bearer invalid-token"
+  },
+  "userKey": null,
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000001"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

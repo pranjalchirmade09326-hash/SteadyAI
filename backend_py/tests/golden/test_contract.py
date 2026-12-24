@@ -110,6 +110,12 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-c2a-ci-1",
     },
+    "c2b_1": {
+        "sub": "39000000-0000-4000-8000-000000000014",
+        "email": "c2b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2b-1",
+    },
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
@@ -136,6 +142,12 @@ _DYNAMIC_UUID_KEYS = frozenset(
         "assignedCommunityGroupId",
         "assignedChallengeId",
         "purchaseId",
+    }
+)
+_DYNAMIC_UUID_PATHS = frozenset(
+    {
+        ("POST /api/store/checkout", "orderId"),
+        ("POST /api/store/checkout", "items[*].orderId"),
     }
 )
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
@@ -392,6 +404,12 @@ def _collect_diffs(
         return
 
     if leaf in _DYNAMIC_UUID_KEYS and isinstance(expected, str) and isinstance(actual, str):
+        return
+
+    wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
+    if (route_key, wildcard_path) in _DYNAMIC_UUID_PATHS and isinstance(expected, str) and isinstance(actual, str):
+        uuid.UUID(expected)
+        uuid.UUID(actual)
         return
 
     if not already_shifted and leaf in date_sensitive_fields:

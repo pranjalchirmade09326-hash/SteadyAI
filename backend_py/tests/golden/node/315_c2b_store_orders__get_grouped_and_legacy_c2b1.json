@@ -1,0 +1,137 @@
+{
+  "order": 315,
+  "group": "c2b_store_orders",
+  "name": "get_grouped_and_legacy_c2b1",
+  "method": "GET",
+  "route": "/api/store/orders/my",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2b_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "orderId": "c2b50000-0000-4000-8000-000000000002",
+        "createdAt": "2026-12-23T11:00:00.000Z",
+        "status": "PAID",
+        "totalCents": 2900,
+        "items": [
+          {
+            "id": "c2b20000-0000-4000-8000-000000000003",
+            "orderId": "c2b50000-0000-4000-8000-000000000002",
+            "buyerId": "39000000-0000-4000-8000-000000000014",
+            "productId": "90000000-0000-4000-8000-000000000001",
+            "quantity": 1,
+            "totalCents": 2900,
+            "status": "PAID",
+            "customerName": "Seed C2B",
+            "customerEmail": "c2b@seed.steadyai.test",
+            "deliveryAddress": "10 Market St",
+            "deliveryCity": "Austin",
+            "deliveryPostalCode": "78701",
+            "deliveryCountry": "US",
+            "purchasedAt": "2026-12-23T11:00:00.000Z",
+            "createdAt": "2026-12-23T11:00:00.000Z",
+            "updatedAt": "2026-12-23T11:00:00.000Z",
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000001",
+              "name": "1:1 Form Check Pack",
+              "imageUrl": null,
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      {
+        "orderId": "c2b30000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-22T12:00:00.000Z",
+        "status": "CONFIRMED",
+        "totalCents": 4400,
+        "items": [
+          {
+            "id": "c2b40000-0000-4000-8000-000000000001",
+            "quantity": 1,
+            "totalCents": 2900,
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000001",
+              "name": "Legacy Form Pack",
+              "imageUrl": "https://cdn.example.com/legacy.png",
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "c2b40000-0000-4000-8000-000000000002",
+            "quantity": 1,
+            "totalCents": 1500,
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000003",
+              "name": "Legacy Recovery Band",
+              "imageUrl": null,
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      {
+        "orderId": "c2b50000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-21T10:01:00.000Z",
+        "status": "PENDING",
+        "totalCents": 9700,
+        "items": [
+          {
+            "id": "c2b20000-0000-4000-8000-000000000002",
+            "orderId": "c2b50000-0000-4000-8000-000000000001",
+            "buyerId": "39000000-0000-4000-8000-000000000014",
+            "productId": "90000000-0000-4000-8000-000000000002",
+            "quantity": 1,
+            "totalCents": 3900,
+            "status": "PENDING",
+            "customerName": "Seed C2B",
+            "customerEmail": "c2b@seed.steadyai.test",
+            "deliveryAddress": "10 Market St",
+            "deliveryCity": "Austin",
+            "deliveryPostalCode": "78701",
+            "deliveryCountry": "US",
+            "purchasedAt": "2026-12-21T10:01:00.000Z",
+            "createdAt": "2026-12-21T10:01:00.000Z",
+            "updatedAt": "2026-12-21T10:01:00.000Z",
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000002",
+              "name": "Nutrition Macro Review",
+              "imageUrl": null,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "c2b20000-0000-4000-8000-000000000001",
+            "orderId": "c2b50000-0000-4000-8000-000000000001",
+            "buyerId": "39000000-0000-4000-8000-000000000014",
+            "productId": "90000000-0000-4000-8000-000000000001",
+            "quantity": 2,
+            "totalCents": 5800,
+            "status": "PENDING",
+            "customerName": "Seed C2B",
+            "customerEmail": "c2b@seed.steadyai.test",
+            "deliveryAddress": "10 Market St",
+            "deliveryCity": "Austin",
+            "deliveryPostalCode": "78701",
+            "deliveryCountry": "US",
+            "purchasedAt": "2026-12-21T10:00:00.000Z",
+            "createdAt": "2026-12-21T10:00:00.000Z",
+            "updatedAt": "2026-12-21T10:00:00.000Z",
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000001",
+              "name": "1:1 Form Check Pack",
+              "imageUrl": null,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

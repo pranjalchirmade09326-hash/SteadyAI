@@ -1,0 +1,25 @@
+{
+  "order": 319,
+  "group": "c2b_store_checkout",
+  "name": "empty_cart_409_member4",
+  "method": "POST",
+  "route": "/api/store/checkout",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "customerName": "  Jane Doe  ",
+    "customerEmail": "  JANE@Example.COM  ",
+    "deliveryAddress": "  100 Main St  ",
+    "deliveryCity": "  Austin  ",
+    "deliveryPostalCode": "  78701  ",
+    "deliveryCountry": "  US  "
+  },
+  "status": 409,
+  "responseBody": {
+    "error": "Your cart is empty."
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

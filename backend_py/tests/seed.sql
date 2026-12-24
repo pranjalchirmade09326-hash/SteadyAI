@@ -504,3 +504,72 @@ INSERT INTO "AssistantConversation" ("id", "userId", "title", "createdAt", "upda
 
 INSERT INTO "AssistantMessage" ("id", "conversationId", "role", "content", "createdAt") VALUES
   ('c2a70000-0000-4000-8000-000000000001', 'c2a60000-0000-4000-8000-000000000001', 'USER'::"AssistantMessageRole", 'Hello', '2026-12-05 00:00:00.000');
+
+-- C2B store fixtures: dedicated user c2b_1, 1 inactive product (hidden from public listing/recommendations),
+-- cart items (2 active + 1 inactive), wishlist items (1 active + 1 inactive), grouped Purchase rows,
+-- standalone newer Purchase row, and legacy StoreOrder + StoreOrderItems.
+INSERT INTO "User" (
+  "id", "email", "username", "displayName", "onboardingCompleted",
+  "deactivatedAt", "createdAt", "updatedAt", "passwordHash", "role"
+) VALUES
+  (
+    '39000000-0000-4000-8000-000000000014',
+    'c2b@seed.steadyai.test',
+    'seed_c2b',
+    'Seed C2B Store User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  );
+
+INSERT INTO "Product" (
+  "id", "creatorId", "name", "description", "priceCents", "currency",
+  "isActive", "category", "stockCount", "createdAt", "updatedAt"
+) VALUES
+  (
+    '90000000-0000-4000-8000-000000000003',
+    '20000000-0000-4000-8000-000000000001',
+    'Archived Recovery Band',
+    'Limited time archived band',
+    1500,
+    'USD',
+    false,
+    'recovery self-care',
+    0,
+    '2026-11-25 00:00:00.000',
+    '2026-11-25 00:00:00.000'
+  );
+
+INSERT INTO "CartItem" ("id", "userId", "productId", "quantity", "createdAt", "updatedAt") VALUES
+  ('c2b00000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000001', 2, '2026-12-06 08:00:00.000', '2026-12-06 08:00:00.000'),
+  ('c2b00000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000002', 1, '2026-12-06 09:00:00.000', '2026-12-06 09:00:00.000'),
+  ('c2b00000-0000-4000-8000-000000000003', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000003', 1, '2026-12-06 10:00:00.000', '2026-12-06 10:00:00.000');
+
+INSERT INTO "WishlistItem" ("id", "userId", "productId", "createdAt") VALUES
+  ('c2b10000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000001', '2026-12-05 08:00:00.000'),
+  ('c2b10000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000003', '2026-12-05 09:00:00.000');
+
+INSERT INTO "Purchase" (
+  "id", "orderId", "buyerId", "productId", "quantity", "totalCents", "status",
+  "customerName", "customerEmail", "deliveryAddress", "deliveryCity", "deliveryPostalCode", "deliveryCountry",
+  "purchasedAt", "createdAt", "updatedAt"
+) VALUES
+  ('c2b20000-0000-4000-8000-000000000001', 'c2b50000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000001', 2, 5800, 'PENDING'::"PurchaseStatus", 'Seed C2B', 'c2b@seed.steadyai.test', '10 Market St', 'Austin', '78701', 'US', '2026-12-04 10:00:00.000', '2026-12-04 10:00:00.000', '2026-12-04 10:00:00.000'),
+  ('c2b20000-0000-4000-8000-000000000002', 'c2b50000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000002', 1, 3900, 'PENDING'::"PurchaseStatus", 'Seed C2B', 'c2b@seed.steadyai.test', '10 Market St', 'Austin', '78701', 'US', '2026-12-04 10:01:00.000', '2026-12-04 10:01:00.000', '2026-12-04 10:01:00.000'),
+  ('c2b20000-0000-4000-8000-000000000003', 'c2b50000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000014', '90000000-0000-4000-8000-000000000001', 1, 2900, 'PAID'::"PurchaseStatus", 'Seed C2B', 'c2b@seed.steadyai.test', '10 Market St', 'Austin', '78701', 'US', '2026-12-06 11:00:00.000', '2026-12-06 11:00:00.000', '2026-12-06 11:00:00.000');
+
+INSERT INTO "StoreOrder" (
+  "id", "userId", "orderNumber", "status", "subtotalCents", "shippingCents", "totalCents", "currency",
+  "customerName", "customerEmail", "customerPhone", "shippingAddress", "city", "state", "postalCode", "country",
+  "createdAt", "updatedAt"
+) VALUES
+  ('c2b30000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000014', 'ORD-C2B-0001', 'CONFIRMED'::"StoreOrderStatus", 4400, 0, 4400, 'USD', 'Seed C2B', 'c2b@seed.steadyai.test', '555-0199', '10 Market St', 'Austin', 'TX', '78701', 'United States', '2026-12-05 12:00:00.000', '2026-12-05 12:00:00.000');
+
+INSERT INTO "StoreOrderItem" (
+  "id", "orderId", "productId", "productName", "productImageUrl", "unitPriceCents", "quantity", "totalCents"
+) VALUES
+  ('c2b40000-0000-4000-8000-000000000001', 'c2b30000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001', 'Legacy Form Pack', 'https://cdn.example.com/legacy.png', 2900, 1, 2900),
+  ('c2b40000-0000-4000-8000-000000000002', 'c2b30000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000003', 'Legacy Recovery Band', NULL, 1500, 1, 1500);

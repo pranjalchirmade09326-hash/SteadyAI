@@ -1,0 +1,21 @@
+{
+  "order": 262,
+  "group": "c2b_store_cart",
+  "name": "post_qty_float_400",
+  "method": "POST",
+  "route": "/api/store/cart",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000001",
+    "quantity": 1.5
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "quantity must be a whole number between 1 and 20"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

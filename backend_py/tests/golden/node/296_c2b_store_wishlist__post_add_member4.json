@@ -1,0 +1,23 @@
+{
+  "order": 296,
+  "group": "c2b_store_wishlist",
+  "name": "post_add_member4",
+  "method": "POST",
+  "route": "/api/store/wishlist",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "productId": "90000000-0000-4000-8000-000000000001"
+  },
+  "status": 200,
+  "responseBody": {
+    "item": {
+      "id": "c1072bd1-8d1c-4bc1-9670-d65920758edc",
+      "productId": "90000000-0000-4000-8000-000000000001"
+    }
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
