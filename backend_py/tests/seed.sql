@@ -733,3 +733,55 @@ INSERT INTO "MealTemplate" (
     '2026-12-01 00:00:00.000',
     '2026-12-01 00:00:00.000'
   );
+
+-- Phase 7 notification fixtures: isolated users p7_1 and p7_optout (strictly invisible to 01-374).
+INSERT INTO "User" (
+  "id", "email", "username", "displayName", "onboardingCompleted",
+  "deactivatedAt", "createdAt", "updatedAt", "passwordHash", "role"
+) VALUES
+  (
+    '39000000-0000-4000-8000-000000000016',
+    'p7_1@seed.steadyai.test',
+    'seed_p7_1',
+    'Seed Phase 7 User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  ),
+  (
+    '39000000-0000-4000-8000-000000000017',
+    'p7_optout@seed.steadyai.test',
+    'seed_p7_optout',
+    'Seed Phase 7 OptOut User',
+    true,
+    NULL,
+    '2026-12-01 00:00:00.000',
+    '2026-12-06 00:00:00.000',
+    '1cc7d7e14080ed46716f7414b57c0a36:d4a6c5e182489ff2e3ad7baf8b315cfff547a23d95d74bb6b7cf1aa4b9816f42cb8d84f80e07484af67763a2e12d578a934fe8a4fd0062b7f4d0381ef5ae27e1',
+    'MEMBER'::"UserRole"
+  );
+
+INSERT INTO "Workspace" ("id", "name", "ownerId", "createdAt", "updatedAt") VALUES
+  ('ws-p7-1', 'Seed Phase 7 User''s Personal Space', '39000000-0000-4000-8000-000000000016', '2026-12-01 00:00:00.000', '2026-12-07 00:00:00.000'),
+  ('ws-p7-optout', 'Seed Phase 7 OptOut''s Personal Space', '39000000-0000-4000-8000-000000000017', '2026-12-01 00:00:00.000', '2026-12-07 00:00:00.000');
+
+INSERT INTO "WorkspaceMember" ("id", "workspaceId", "userId", "role", "createdAt") VALUES
+  ('wsm-p7-1', 'ws-p7-1', '39000000-0000-4000-8000-000000000016', 'MEMBER'::"UserRole", '2026-12-01 00:00:00.000'),
+  ('wsm-p7-optout', 'ws-p7-optout', '39000000-0000-4000-8000-000000000017', 'MEMBER'::"UserRole", '2026-12-01 00:00:00.000');
+
+INSERT INTO "UserNotificationSettings" (
+  "id", "userId", "dailyCheckInReminder", "weeklyReflection", "communityReplies",
+  "emailNotifications", "pushNotifications", "challengeUpdates", "aiRecommendations",
+  "timezone", "dailyReminderHourLocal", "weeklyReflectionDayLocal", "weeklyReflectionHourLocal",
+  "communityReplyCooldownMinutes", "createdAt", "updatedAt"
+) VALUES
+  ('73000000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000016', true, true, true, true, false, true, true, 'UTC', 1, 1, 1, 30, '2026-12-01 00:00:00.000', '2026-12-01 00:00:00.000'),
+  ('73000000-0000-4000-8000-000000000002', '39000000-0000-4000-8000-000000000017', false, false, false, true, false, true, true, 'UTC', 9, 1, 18, 30, '2026-12-01 00:00:00.000', '2026-12-01 00:00:00.000');
+
+INSERT INTO "NotificationDispatchLog" (
+  "id", "userId", "type", "status", "channel", "scheduledAtUtc", "dispatchedAtUtc", "dedupeKey", "payload", "createdAt", "updatedAt"
+) VALUES
+  ('74000000-0000-4000-8000-000000000001', '39000000-0000-4000-8000-000000000016', 'DAILY_CHECK_IN_REMINDER'::"NotificationType", 'SENT'::"NotificationDeliveryStatus", 'IN_APP', '2026-12-07 01:00:00.000', '2026-12-07 01:00:00.000', 'DAILY_CHECK_IN_REMINDER:39000000-0000-4000-8000-000000000016:2026-12-07', '{"kind":"daily-check-in","supportiveTone":true}'::jsonb, '2026-12-07 01:00:00.000', '2026-12-07 01:00:00.000');

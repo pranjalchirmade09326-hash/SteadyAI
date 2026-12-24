@@ -120,6 +120,18 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-p6b-1",
     },
+    "p7_1": {
+        "sub": "39000000-0000-4000-8000-000000000016",
+        "email": "p7_1@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-1",
+    },
+    "p7_optout": {
+        "sub": "39000000-0000-4000-8000-000000000017",
+        "email": "p7_optout@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-optout",
+    },
 }
 
 
@@ -1629,6 +1641,253 @@ async def _record_all(
             await step("6b_assistant_conversations", "no_auth_401", "GET", "/api/assistant/conversations")
             await step("6b_assistant_conversations", "bad_auth_401", "GET", "/api/assistant/conversations", headers={"Authorization": "Bearer invalid-token"})
             await step("6b_assistant_conversations", "deactivated_401", "GET", "/api/assistant/conversations", user_key="deactivated_1")
+
+            # Group: 7_notifications_inbox (7.1 - GET /api/notifications)
+            recorded_date = await reset_db("7_notifications_inbox")
+            await step("7_notifications_inbox", "populated_member1", "GET", "/api/notifications", user_key="member_1")
+            await step("7_notifications_inbox", "populated_p7_1", "GET", "/api/notifications", user_key="p7_1")
+            await step("7_notifications_inbox", "empty_member4", "GET", "/api/notifications", user_key="member_4")
+            await step("7_notifications_inbox", "no_auth_401", "GET", "/api/notifications")
+            await step("7_notifications_inbox", "bad_auth_401", "GET", "/api/notifications", headers={"Authorization": "Bearer invalid-token"})
+            await step("7_notifications_inbox", "deactivated_401", "GET", "/api/notifications", user_key="deactivated_1")
+
+            # Group: 7_notifications_schedule (7.1 - POST /api/notifications/daily-check-in/schedule)
+            recorded_date = await reset_db("7_notifications_schedule")
+            valid_opt_in = {
+                "dailyCheckInReminder": True,
+                "weeklyReflection": True,
+                "communityReplies": True,
+            }
+            valid_sched = {
+                "timezone": "UTC",
+                "dailyReminderHourLocal": 1,
+                "weeklyReflectionDayLocal": 1,
+                "weeklyReflectionHourLocal": 1,
+            }
+            await step(
+                "7_notifications_schedule",
+                "valid_no_dispatch_p7_1",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched, "dispatchNow": False},
+                date_sensitive_fields=["jobId"],
+            )
+            await step(
+                "7_notifications_schedule",
+                "valid_dispatch_now_p7_1",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched, "dispatchNow": True},
+                date_sensitive_fields=["jobId"],
+            )
+            await step(
+                "7_notifications_schedule",
+                "optout_p7_optout",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_optout",
+                body={
+                    "optIn": {"dailyCheckInReminder": False, "weeklyReflection": False, "communityReplies": False},
+                    "schedule": valid_sched,
+                },
+            )
+            await step(
+                "7_notifications_schedule",
+                "foreign_userid_403",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={
+                    "userId": SEED_USERS["member_2"]["sub"],
+                    "optIn": valid_opt_in,
+                    "schedule": valid_sched,
+                },
+            )
+            await step(
+                "7_notifications_schedule",
+                "missing_optin_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "missing_schedule_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in},
+            )
+            await step(
+                "7_notifications_schedule",
+                "empty_body_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_timezone_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "timezone": "Invalid/Zone"}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_hour_24_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "dailyReminderHourLocal": 24}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_hour_neg_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "dailyReminderHourLocal": -1}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "no_auth_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "bad_auth_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "deactivated_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="deactivated_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+
+            # Group: 7_notifications_replies (7.1 - POST /api/notifications/replies/event)
+            recorded_date = await reset_db("7_notifications_replies")
+            p7_1_id = SEED_USERS["p7_1"]["sub"]
+            p7_optout_id = SEED_USERS["p7_optout"]["sub"]
+            await step(
+                "7_notifications_replies",
+                "valid_notified_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={
+                    "targetUserId": p7_1_id,
+                    "replyCount": 2,
+                    "occurredAtUtc": "2026-12-07T10:00:00.000Z",
+                },
+            )
+            await step(
+                "7_notifications_replies",
+                "cooldown_repeat_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={"targetUserId": p7_1_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "optout_p7_optout",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={"targetUserId": p7_optout_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "optout_no_settings_member2",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": SEED_USERS["member_2"]["sub"], "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "self_reply_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="p7_1",
+                body={"targetUserId": p7_1_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "foreign_actor_403",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"actorUserId": SEED_USERS["member_2"]["sub"], "targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "empty_actor_403",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"actorUserId": "", "targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "missing_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={},
+            )
+            await step(
+                "7_notifications_replies",
+                "num_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": 123},
+            )
+            await step(
+                "7_notifications_replies",
+                "null_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": None},
+            )
+            await step(
+                "7_notifications_replies",
+                "no_auth_401",
+                "POST",
+                "/api/notifications/replies/event",
+                body={"targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "bad_auth_401",
+                "POST",
+                "/api/notifications/replies/event",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "deactivated_401",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="deactivated_1",
+                body={"targetUserId": p7_1_id},
+            )
 
         return counts
     finally:

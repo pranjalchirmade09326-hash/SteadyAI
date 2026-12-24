@@ -122,6 +122,18 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-p6b-1",
     },
+    "p7_1": {
+        "sub": "39000000-0000-4000-8000-000000000016",
+        "email": "p7_1@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-1",
+    },
+    "p7_optout": {
+        "sub": "39000000-0000-4000-8000-000000000017",
+        "email": "p7_optout@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-optout",
+    },
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
@@ -139,6 +151,9 @@ _WALL_CLOCK_PATHS = frozenset(
         ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
         ("POST /api/store/coach-feedback", "purchase.purchasedAt"),
         ("POST /api/assistant/message", "nutritionLog.consumedAt"),
+        ("POST /api/notifications/daily-check-in/schedule", "dispatched.dispatchedAtUtc"),
+        ("POST /api/notifications/replies/event", "job.scheduledAtUtc"),
+        ("POST /api/notifications/replies/event", "dispatch.dispatchedAtUtc"),
     }
 )
 _DYNAMIC_UUID_KEYS = frozenset(
@@ -163,6 +178,12 @@ _DYNAMIC_UUID_PATHS = frozenset(
 _DYNAMIC_PREFIXED_ID_PATTERNS: dict[tuple[str, str], re.Pattern[str]] = {
     ("POST /api/assistant/message", "workoutPlan.planId"): re.compile(r"^plan-[a-z0-9]{6,10}$"),
     ("POST /api/assistant/message", "mealPlan.planId"): re.compile(r"^meal-[a-z0-9]{6,10}$"),
+    ("POST /api/notifications/replies/event", "job.jobId"): re.compile(
+        r"^COMMUNITY_REPLIES:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{14}$"
+    ),
+    ("POST /api/notifications/replies/event", "dispatch.jobId"): re.compile(
+        r"^COMMUNITY_REPLIES:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{14}$"
+    ),
 }
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
 
@@ -295,11 +316,25 @@ def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
 def _shift_embedded_dates(value: str, delta_days: int) -> str:
     if delta_days == 0:
         return value
-    return re.sub(
+    shifted = re.sub(
         r"\b(\d{4}-\d{2}-\d{2})\b",
         lambda match: (dt.date.fromisoformat(match.group(1)) + dt.timedelta(days=delta_days)).isoformat(),
         value,
     )
+    if shifted == value:
+        shifted = re.sub(
+            r":(\d{8})(\d{6})$",
+            lambda match: (
+                ":"
+                + (
+                    dt.date(int(match.group(1)[:4]), int(match.group(1)[4:6]), int(match.group(1)[6:8]))
+                    + dt.timedelta(days=delta_days)
+                ).strftime("%Y%m%d")
+                + match.group(2)
+            ),
+            value,
+        )
+    return shifted
 
 
 def _normalize_date_sensitive_value(value: Any, delta_days: int, *, date_only_cmp: bool = False) -> Any:
@@ -446,6 +481,10 @@ def _collect_diffs(
         and isinstance(actual, str)
         and prefix_re.match(expected)
         and prefix_re.match(actual)
+        and (
+            route_key != "POST /api/notifications/replies/event"
+            or expected[:-14] == actual[:-14]
+        )
     ):
         return
 

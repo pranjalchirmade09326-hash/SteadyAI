@@ -1,0 +1,31 @@
+{
+  "order": 383,
+  "group": "7_notifications_schedule",
+  "name": "optout_p7_optout",
+  "method": "POST",
+  "route": "/api/notifications/daily-check-in/schedule",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_optout",
+  "requestBody": {
+    "optIn": {
+      "dailyCheckInReminder": false,
+      "weeklyReflection": false,
+      "communityReplies": false
+    },
+    "schedule": {
+      "timezone": "UTC",
+      "dailyReminderHourLocal": 1,
+      "weeklyReflectionDayLocal": 1,
+      "weeklyReflectionHourLocal": 1
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "scheduled": false,
+    "reason": "User is not opted in to daily check-in reminders."
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

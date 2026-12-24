@@ -1,0 +1,20 @@
+{
+  "order": 403,
+  "group": "7_notifications_replies",
+  "name": "null_target_400",
+  "method": "POST",
+  "route": "/api/notifications/replies/event",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "targetUserId": null
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "targetUserId is required"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
