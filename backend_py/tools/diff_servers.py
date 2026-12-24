@@ -850,6 +850,10 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("avatar_js", "PATCH", "/api/user/settings", "member4", body={"avatarUrl": "javascript:alert(1)"}, mutating=True),
                 ProbeCase("age_float", "PATCH", "/api/user/settings", "member4", body={"age": 25.5}, mutating=True),
                 ProbeCase("notif_unknown_key", "PATCH", "/api/user/settings", "member4", body={"notifications": {"bogus": True}}, mutating=True),
+                ProbeCase("notif_empty_list", "PATCH", "/api/user/settings", "member4", body={"notifications": []}, mutating=True),
+                ProbeCase("notif_str_list", "PATCH", "/api/user/settings", "member4", body={"notifications": ["x"]}, mutating=True),
+                ProbeCase("text_plain_not_json", "PATCH", "/api/user/settings", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "PATCH", "/api/user/settings", "member4", raw_content=b"{}", content_type="text/plain"),
                 ProbeCase("deactivated_user_bearer", "PATCH", "/api/user/settings", "deactivated", body={}),
             ),
         ),
@@ -869,6 +873,8 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("reuse_same_password", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": SEED_PASSWORD}, mutating=True),
                 ProbeCase("new_7_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "1234567"}, mutating=True),
                 ProbeCase("new_129_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "x" * 129}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/user/password", "c2a_pw", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/user/password", "c2a_pw", raw_content=b'{"currentPassword":"x","newPassword":"12345678"}', content_type="text/plain"),
                 ProbeCase("deactivated_user_bearer", "POST", "/api/user/password", "deactivated", body={"currentPassword": "x", "newPassword": "NewStrongPassword99!"}),
             ),
         ),
@@ -884,6 +890,8 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             field_types={"confirmation": "str"},
             extra_probes=(
                 ProbeCase("lowercase_confirm", "POST", "/api/user/account/delete", "c2a_del", body={"confirmation": "delete my account"}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/user/account/delete", "c2a_del", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/user/account/delete", "c2a_del", raw_content=b'{"confirmation":"DELETE MY ACCOUNT"}', content_type="text/plain"),
                 ProbeCase("deactivated_user_bearer", "POST", "/api/user/account/delete", "deactivated", body={"confirmation": "DELETE MY ACCOUNT"}),
             ),
         ),
@@ -1043,6 +1051,8 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                     },
                     mutating=True,
                 ),
+                ProbeCase("text_plain_not_json", "POST", "/api/check-ins", "c2a_ci", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/check-ins", "c2a_ci", raw_content=b"{}", content_type="text/plain"),
                 ProbeCase("deactivated_user_bearer", "POST", "/api/check-ins", "deactivated", body={}),
             ),
         ),
@@ -2147,6 +2157,14 @@ def _classify_difference(
         k in path for k in ("fiberG", "sodiumMg", "sugarG", "saturatedFatG")
     ):
         return True, "DIVERGENCES #2 (extended micronutrients)"
+    if (
+        route_key == "PATCH /api/user/settings"
+        and node_status == 500
+        and py_status == 400
+        and kind == "STATUS_DIFF"
+        and probe_name == "notif_empty_list"
+    ):
+        return True, "DIVERGENCES #41 (empty list rejected cleanly as 400 vs Node Prisma 500)"
     if route_key == "GET /api/user/api-keys" and "Masked" in path:
         return True, "DIVERGENCES #18 (masked suffix format)"
 

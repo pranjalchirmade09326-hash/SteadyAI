@@ -148,6 +148,7 @@ def test_validate_settings_payload_patch_null_vs_omitted() -> None:
         {"notifications": {"badKey": True}},
         {"notifications": {"pushNotifications": 1}},
         {"notifications": ["x"]},
+        {"notifications": []},
     ):
         with pytest.raises(AppError) as exc:
             validate_settings_payload(bad)

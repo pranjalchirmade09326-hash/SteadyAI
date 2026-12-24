@@ -285,12 +285,33 @@ async def test_c2a_routes_end_to_end_and_delete_transaction(
             r_sempty = await client.patch("/api/user/settings", headers=headers, json={})
             assert r_sempty.status_code == 200
             assert r_sempty.json()["notifications"] is None
+            r_snotif_empty = await client.patch(
+                "/api/user/settings",
+                headers=headers,
+                json={"notifications": []},
+            )
+            assert r_snotif_empty.status_code == 400
+            assert r_snotif_empty.json() == {"error": "Notification preferences must be boolean values."}
+            r_snotif_bad = await client.patch(
+                "/api/user/settings",
+                headers=headers,
+                json={"notifications": ["x"]},
+            )
+            assert r_snotif_bad.status_code == 400
+            assert r_snotif_bad.json() == {"error": "Notification preferences must be boolean values."}
             r_sbad = await client.patch(
                 "/api/user/settings",
                 headers={**headers, "Content-Type": "text/plain"},
                 content=b"{bad",
             )
             assert r_sbad.status_code == 400
+            r_sbad_json_text = await client.patch(
+                "/api/user/settings",
+                headers={**headers, "Content-Type": "text/plain"},
+                content=b"{}",
+            )
+            assert r_sbad_json_text.status_code == 400
+            assert r_sbad_json_text.json() == {"error": "Settings payload must be an object."}
             r_spatch = await client.patch(
                 "/api/user/settings",
                 headers=headers,
@@ -306,6 +327,12 @@ async def test_c2a_routes_end_to_end_and_delete_transaction(
             assert r_semail.status_code == 409
 
             # 4. Password change + 5/min rate limit (DIVERGENCES #40)
+            r_pw_plain = await client.post(
+                "/api/user/password",
+                headers={**headers, "Content-Type": "text/plain"},
+                content=b'{"currentPassword":"InitialPass1!","newPassword":"NewPassword2!"}',
+            )
+            assert r_pw_plain.status_code == 400
             assert (
                 await client.post(
                     "/api/user/password",
@@ -313,7 +340,7 @@ async def test_c2a_routes_end_to_end_and_delete_transaction(
                     json={"currentPassword": "x", "newPassword": "NewPassword1!"},
                 )
             ).status_code == 409
-            for _ in range(5):
+            for _ in range(4):
                 r_pw = await client.post(
                     "/api/user/password",
                     headers=headers,
@@ -329,6 +356,13 @@ async def test_c2a_routes_end_to_end_and_delete_transaction(
             assert r_rl.json() == {"error": "Rate limit exceeded"}
 
             # 5. Account deletion
+            r_del_plain = await client.post(
+                "/api/user/account/delete",
+                headers={**headers, "Content-Type": "text/plain"},
+                content=b'{"confirmation":"DELETE MY ACCOUNT"}',
+            )
+            assert r_del_plain.status_code == 400
+            assert r_del_plain.json() == {"error": "Type DELETE MY ACCOUNT to confirm account deletion."}
             r_del_bad = await client.post(
                 "/api/user/account/delete",
                 headers=headers,

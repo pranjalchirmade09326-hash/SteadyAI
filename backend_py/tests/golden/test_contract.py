@@ -113,6 +113,9 @@ SEED_USERS: dict[str, dict[str, str]] = {
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+_FULL_ISO_TS_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$"
+)
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _WALL_CLOCK_KEYS = frozenset({"savedAt", "lastSyncedAt"})
 _WALL_CLOCK_PATHS = frozenset(
@@ -213,6 +216,43 @@ async def contract_app_env() -> AsyncIterator[Any]:
         get_settings.cache_clear()
 
 
+def _parse_full_iso_instant(value: str) -> dt.datetime | None:
+    if not _FULL_ISO_TS_RE.match(value):
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(dt.UTC)
+
+
+def _extract_static_request_instants(
+    request_body: Any,
+    date_sensitive_fields: set[str],
+) -> frozenset[dt.datetime]:
+    """Collect full ISO timestamps from requestBody excluding dateSensitiveFields."""
+    instants: set[dt.datetime] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in date_sensitive_fields:
+                    continue
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, str):
+            parsed = _parse_full_iso_instant(node)
+            if parsed is not None:
+                instants.add(parsed)
+
+    walk(request_body)
+    return frozenset(instants)
+
+
 def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
     if delta_days == 0:
         return value
@@ -306,6 +346,7 @@ def _collect_diffs(
     allow_rules: list[dict[str, Any]],
     diffs: list[str],
     already_shifted: bool = False,
+    static_request_instants: frozenset[dt.datetime] = frozenset(),
 ) -> None:
     leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
     if leaf in GLOBAL_IGNORED_KEYS:
@@ -391,6 +432,7 @@ def _collect_diffs(
                 allow_rules=allow_rules,
                 diffs=diffs,
                 already_shifted=already_shifted,
+                static_request_instants=static_request_instants,
             )
         return
 
@@ -410,6 +452,7 @@ def _collect_diffs(
                 allow_rules=allow_rules,
                 diffs=diffs,
                 already_shifted=already_shifted,
+                static_request_instants=static_request_instants,
             )
         return
 
@@ -426,7 +469,14 @@ def _collect_diffs(
         diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
         return
 
-    norm_expected = expected if (already_shifted or not isinstance(expected, str)) else _shift_iso_or_date_str(expected, delta_days)
+    if already_shifted or not isinstance(expected, str):
+        norm_expected = expected
+    else:
+        exp_instant = _parse_full_iso_instant(expected) if static_request_instants else None
+        if exp_instant is not None and exp_instant in static_request_instants:
+            norm_expected = expected
+        else:
+            norm_expected = _shift_iso_or_date_str(expected, delta_days)
     if norm_expected != actual:
         if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
             return
@@ -456,6 +506,7 @@ def _prepare_request(data: dict[str, Any], replay_date: dt.date) -> tuple[dict[s
 @pytest.mark.parametrize(("group_name", "fixtures"), FIXTURE_GROUPS, ids=[g for g, _ in FIXTURE_GROUPS])
 async def test_golden_contract_group(
     contract_app_env: Any,
+    contract_day_offset: int,
     group_name: str,
     fixtures: list[FixtureSpec],
 ) -> None:
@@ -466,8 +517,9 @@ async def test_golden_contract_group(
     # Ensure get_session_factory has initialized engine before seeding
     get_session_factory()
     engine = get_engine()
+    target_date = timeutil.utc_now().date() + dt.timedelta(days=contract_day_offset)
     async with engine.begin() as conn:
-        replay_date = await reset_and_load_seed(conn)
+        replay_date = await reset_and_load_seed(conn, target_utc_date=target_date)
 
     limiter.reset()
     pinned_now = dt.datetime.combine(replay_date, dt.time(23, 29, 10), tzinfo=dt.UTC)
@@ -511,6 +563,11 @@ async def test_golden_contract_group(
 
                 route_key = f"{method} {route}"
                 allow_rules = allowed_map.get(route_key, [])
+                sensitive_fields = set(data.get("dateSensitiveFields") or [])
+                static_instants = _extract_static_request_instants(
+                    data.get("requestBody"),
+                    sensitive_fields,
+                )
                 diffs: list[str] = []
                 _collect_diffs(
                     data["responseBody"],
@@ -519,9 +576,10 @@ async def test_golden_contract_group(
                     path="",
                     status=resp.status_code,
                     delta_days=delta_days,
-                    date_sensitive_fields=set(data.get("dateSensitiveFields") or []),
+                    date_sensitive_fields=sensitive_fields,
                     allow_rules=allow_rules,
                     diffs=diffs,
+                    static_request_instants=static_instants,
                 )
                 assert not diffs, (
                     f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)

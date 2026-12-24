@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.deps import CurrentUser, authenticate
-from app.core.errors import AppError
+from app.core.errors import parse_json_body_strict
 from app.core.rate_limit import limiter
 from app.schemas.user import SimpleMessageResponse, UserSettingsResponse
 from app.services.user import (
@@ -43,10 +43,10 @@ async def patch_settings_route(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[CurrentUser, Depends(authenticate)],
 ) -> UserSettingsResponse:
-    try:
-        raw_body: Any = await request.json()
-    except (ValueError, UnicodeDecodeError) as exc:
-        raise AppError(400, "Settings payload must be an object.") from exc
+    raw_body = await parse_json_body_strict(
+        request,
+        invalid_json_error="Settings payload must be an object.",
+    )
     return await patch_user_settings(session, uuid.UUID(current_user.user_id), raw_body)
 
 
@@ -61,10 +61,7 @@ async def change_password_route(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[CurrentUser, Depends(authenticate)],
 ) -> SimpleMessageResponse:
-    try:
-        raw_body: Any = await request.json()
-    except (ValueError, UnicodeDecodeError):
-        raw_body = None
+    raw_body = await parse_json_body_strict(request)
     return await change_user_password(session, uuid.UUID(current_user.user_id), raw_body)
 
 
@@ -78,8 +75,5 @@ async def delete_account_route(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[CurrentUser, Depends(authenticate)],
 ) -> SimpleMessageResponse:
-    try:
-        raw_body: Any = await request.json()
-    except (ValueError, UnicodeDecodeError):
-        raw_body = None
+    raw_body = await parse_json_body_strict(request)
     return await delete_user_account(session, uuid.UUID(current_user.user_id), raw_body)
