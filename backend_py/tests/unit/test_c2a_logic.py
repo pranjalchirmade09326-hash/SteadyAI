@@ -147,6 +147,7 @@ def test_validate_settings_payload_patch_null_vs_omitted() -> None:
         {"shareHealthData": "true"},
         {"notifications": {"badKey": True}},
         {"notifications": {"pushNotifications": 1}},
+        {"notifications": ["x"]},
     ):
         with pytest.raises(AppError) as exc:
             validate_settings_payload(bad)

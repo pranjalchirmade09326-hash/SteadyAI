@@ -160,6 +160,8 @@ def validate_settings_payload(raw: Any) -> tuple[dict[str, Any], dict[str, bool]
     notif_updates: dict[str, bool] | None = None
     if "notifications" in raw:
         notif_raw = raw["notifications"]
+        if isinstance(notif_raw, list):
+            raise AppError(400, "Notification preferences must be boolean values.")
         if not isinstance(notif_raw, dict):
             raise AppError(400, "notifications must be an object.")
         parsed_notif: dict[str, bool] = {}

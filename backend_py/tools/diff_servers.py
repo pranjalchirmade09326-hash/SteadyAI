@@ -66,6 +66,10 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "member4": "member_4",
     "deactivated": "deactivated_1",
     "deleted": "deleted_1",
+    "c2a_pw": "c2a_pw_1",
+    "c2a_nopw": "c2a_nopw_1",
+    "c2a_del": "c2a_del_1",
+    "c2a_ci": "c2a_ci_1",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -77,10 +81,14 @@ PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
-# Rate-limited routes on FastAPI (10/min auth, 20/min LLM per-IP/user bucket).
-RATE_LIMITED_PATHS: frozenset[str] = frozenset(
-    {"/api/auth/register", "/api/auth/login", "/api/agents/respond", "/api/educator"}
-)
+# Rate-limited routes on FastAPI (10/min auth, 20/min LLM, 5/min password change).
+RATE_LIMITED_PATHS: dict[str, int] = {
+    "/api/auth/register": 8,
+    "/api/auth/login": 8,
+    "/api/agents/respond": 8,
+    "/api/educator": 8,
+    "/api/user/password": 4,
+}
 
 FieldKind = Literal["str", "num", "bool", "list", "dict", "rpe"]
 RoleKind = Literal[
@@ -94,6 +102,10 @@ RoleKind = Literal[
     "admin",
     "deactivated",
     "deleted",
+    "c2a_pw",
+    "c2a_nopw",
+    "c2a_del",
+    "c2a_ci",
 ]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
@@ -793,6 +805,90 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
         ),
         RouteProbeSpec(
             "GET",
+            "/api/user/settings",
+            "/api/user/settings",
+            "GET /api/user/settings",
+            "member4",
+            extra_probes=(
+                ProbeCase("with_notif_row", "GET", "/api/user/settings", "c2a_del"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/user/settings", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "PATCH",
+            "/api/user/settings",
+            "/api/user/settings",
+            "PATCH /api/user/settings",
+            "member4",
+            mutating=True,
+            valid_body={
+                "displayName": "Updated Name",
+                "age": 30,
+                "avatarUrl": "https://cdn.example.com/a.png",
+                "primaryGoal": "Consistency",
+                "dietaryPreferences": ["high-protein"],
+                "wellnessInterests": ["sleep", "sleep"],
+                "shareHealthData": True,
+                "personalizedRecommendations": False,
+                "notifications": {"pushNotifications": True},
+            },
+            field_types={
+                "displayName": "str",
+                "email": "str",
+                "age": "num",
+                "avatarUrl": "str",
+                "primaryGoal": "str",
+                "shareHealthData": "bool",
+                "personalizedRecommendations": "bool",
+                "notifications": "dict",
+            },
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase("empty_body", "PATCH", "/api/user/settings", "member4", body={}, mutating=True),
+                ProbeCase("duplicate_email", "PATCH", "/api/user/settings", "member4", body={"email": "member1@seed.steadyai.test"}, mutating=True),
+                ProbeCase("avatar_http", "PATCH", "/api/user/settings", "member4", body={"avatarUrl": "http://example.com/a.png"}, mutating=True),
+                ProbeCase("avatar_js", "PATCH", "/api/user/settings", "member4", body={"avatarUrl": "javascript:alert(1)"}, mutating=True),
+                ProbeCase("age_float", "PATCH", "/api/user/settings", "member4", body={"age": 25.5}, mutating=True),
+                ProbeCase("notif_unknown_key", "PATCH", "/api/user/settings", "member4", body={"notifications": {"bogus": True}}, mutating=True),
+                ProbeCase("deactivated_user_bearer", "PATCH", "/api/user/settings", "deactivated", body={}),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/user/password",
+            "/api/user/password",
+            "POST /api/user/password",
+            "c2a_pw",
+            mutating=True,
+            valid_body={"currentPassword": SEED_PASSWORD, "newPassword": "NewStrongPassword99!"},
+            required_fields=("currentPassword", "newPassword"),
+            field_types={"currentPassword": "str", "newPassword": "str"},
+            extra_probes=(
+                ProbeCase("oauth_no_hash", "POST", "/api/user/password", "c2a_nopw", body={"currentPassword": "x", "newPassword": "NewStrongPassword99!"}, mutating=True),
+                ProbeCase("wrong_current", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": "wrong", "newPassword": "NewStrongPassword99!"}, mutating=True),
+                ProbeCase("reuse_same_password", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": SEED_PASSWORD}, mutating=True),
+                ProbeCase("new_7_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "1234567"}, mutating=True),
+                ProbeCase("new_129_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "x" * 129}, mutating=True),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/user/password", "deactivated", body={"currentPassword": "x", "newPassword": "NewStrongPassword99!"}),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/user/account/delete",
+            "/api/user/account/delete",
+            "POST /api/user/account/delete",
+            "c2a_del",
+            mutating=True,
+            valid_body={"confirmation": "DELETE MY ACCOUNT"},
+            required_fields=("confirmation",),
+            field_types={"confirmation": "str"},
+            extra_probes=(
+                ProbeCase("lowercase_confirm", "POST", "/api/user/account/delete", "c2a_del", body={"confirmation": "delete my account"}, mutating=True),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/user/account/delete", "deactivated", body={"confirmation": "DELETE MY ACCOUNT"}),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
             "/api/admin/agentops/runs",
             "/api/admin/agentops/runs",
             "GET /api/admin/agentops/runs",
@@ -823,6 +919,131 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("unauth", "GET", f"/api/challenges/{SEED_CHALLENGE_ID}", None),
                 ProbeCase("not_found_uuid", "GET", f"/api/challenges/{RANDOM_UUID}", "member"),
                 ProbeCase("malformed_id", "GET", "/api/challenges/not-a-uuid", "member"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/challenges/{challenge_id}/join",
+            f"/api/challenges/{SEED_CHALLENGE_ID}/join",
+            f"POST /api/challenges/{SEED_CHALLENGE_ID}/join",
+            "member4",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("already_joined", "POST", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "member", mutating=True),
+                ProbeCase("inactive_challenge", "POST", "/api/challenges/50000000-0000-4000-8000-000000000002/join", "member4", mutating=True),
+                ProbeCase("not_found_uuid", "POST", f"/api/challenges/{RANDOM_UUID}/join", "member4", mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/challenges/not-a-uuid/join", "member4", mutating=True),
+                ProbeCase("deactivated_user_bearer", "POST", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/challenges/{challenge_id}/join",
+            f"/api/challenges/{SEED_CHALLENGE_ID}/join",
+            f"DELETE /api/challenges/{SEED_CHALLENGE_ID}/join",
+            "member",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("not_joined_member4", "DELETE", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "member4", mutating=True),
+                ProbeCase("not_found_uuid", "DELETE", f"/api/challenges/{RANDOM_UUID}/join", "member", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/challenges/not-a-uuid/join", "member", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/check-ins",
+            "/api/check-ins",
+            "GET /api/check-ins",
+            "c2a_ci",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/check-ins", "member4"),
+                ProbeCase("from_gt_to", "GET", "/api/check-ins", "c2a_ci", query={"from": today_iso, "to": "2020-01-01"}),
+                ProbeCase("impossible_date", "GET", "/api/check-ins", "c2a_ci", query={"from": "2026-02-30"}),
+                ProbeCase("span_367_days", "GET", "/api/check-ins", "c2a_ci", query={"from": "2025-12-01", "to": "2026-12-19"}),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/check-ins", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/check-ins",
+            "/api/check-ins",
+            "POST /api/check-ins",
+            "c2a_ci",
+            mutating=True,
+            valid_body={
+                "mood": "HAPPY",
+                "waterIntakeMl": 2000,
+                "physicalActivity": True,
+                "healthyEating": True,
+                "sleepQuality": False,
+                "mindfulness": True,
+                "consistency": "COMPLETED",
+                "reflection": "Consistent day",
+            },
+            required_fields=("mood", "waterIntakeMl", "physicalActivity", "healthyEating", "sleepQuality", "mindfulness", "consistency"),
+            field_types={
+                "mood": "str",
+                "waterIntakeMl": "num",
+                "physicalActivity": "bool",
+                "healthyEating": "bool",
+                "sleepQuality": "bool",
+                "mindfulness": "bool",
+                "consistency": "str",
+                "reflection": "str",
+            },
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "lowercase_mood",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "happy",
+                        "waterIntakeMl": 1000,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "water_float",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "HAPPY",
+                        "waterIntakeMl": 1.5,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "reflection_null",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "HAPPY",
+                        "waterIntakeMl": 1000,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                        "reflection": None,
+                    },
+                    mutating=True,
+                ),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/check-ins", "deactivated", body={}),
             ),
         ),
         RouteProbeSpec(
@@ -1983,7 +2204,7 @@ async def _send_probe(
         headers["Authorization"] = case.auth_header
     elif case.role is not None:
         headers["Authorization"] = f"Bearer {tokens[case.role]}"
-    kwargs: dict[str, Any] = {"headers": headers, "timeout": 15.0}
+    kwargs: dict[str, Any] = {"headers": headers, "timeout": 60.0}
     if case.query:
         kwargs["params"] = case.query
     if case.files is not None:
@@ -2176,7 +2397,17 @@ def _build_batch_seed_sql(target_utc_date: dt.date) -> str:
 
 
 async def _exec_batch_sql(engine: AsyncEngine, batch_sql: str) -> None:
-    for attempt in range(2):
+    transient_tokens = (
+        "connection is closed",
+        "closed",
+        "timed out",
+        "timeout",
+        "connection reset",
+        "getaddrinfo",
+        "temporarily unavailable",
+        "authentication",
+    )
+    for attempt in range(4):
         try:
             async with engine.connect() as conn:
                 raw_conn = await conn.get_raw_connection()
@@ -2184,8 +2415,10 @@ async def _exec_batch_sql(engine: AsyncEngine, batch_sql: str) -> None:
                 await driver_conn.execute(batch_sql)
             return
         except Exception as exc:
-            if attempt == 0 and ("connection is closed" in str(exc).lower() or "closed" in type(exc).__name__.lower()):
+            msg = f"{type(exc).__name__}: {exc}".lower()
+            if attempt < 3 and any(tok in msg for tok in transient_tokens):
                 await engine.dispose()
+                await asyncio.sleep(2**attempt)
                 continue
             raise
 
@@ -2221,6 +2454,7 @@ async def _clear_both(verify_engine: AsyncEngine, test_engine: AsyncEngine) -> N
 async def run_differential_audit(
     *,
     route_filter: str | None = None,
+    batch: str | None = None,
     include_error_text: bool = False,
     verbose: bool = False,
     json_out: Path | None = None,
@@ -2248,6 +2482,17 @@ async def run_differential_audit(
     _verify_all_ported_routes_covered(specs)
     if route_filter:
         specs = [s for s in specs if route_filter in s.route_key]
+    if batch:
+        k_str, _, n_str = batch.partition("/")
+        if not k_str or not n_str:
+            raise ValueError(f"Invalid --batch format {batch!r}; expected K/N (e.g. 1/4)")
+        k_idx, n_total = int(k_str), int(n_str)
+        if n_total < 1 or k_idx < 1 or k_idx > n_total:
+            raise ValueError(f"Invalid --batch range {batch!r}; must satisfy 1 <= K <= N")
+        total_specs = len(specs)
+        start = ((k_idx - 1) * total_specs) // n_total
+        end = (k_idx * total_specs) // n_total
+        specs = specs[start:end]
 
     allowed_diffs = test_contract._load_allowed_diffs()
     tokens: dict[str, str] = {
@@ -2287,7 +2532,7 @@ async def run_differential_audit(
                     for case in cases:
                         if case.path in RATE_LIMITED_PATHS:
                             rl_counter[case.path] = rl_counter.get(case.path, 0) + 1
-                            if rl_counter[case.path] >= 8:
+                            if rl_counter[case.path] >= RATE_LIMITED_PATHS[case.path]:
                                 py_stack.close()
                                 py_port = _find_free_port()
                                 while py_port == node_port:
@@ -2377,6 +2622,12 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Differential audit comparing Node/Fastify and Python/FastAPI.")
     parser.add_argument("--route", type=str, default=None, help="Filter routes containing this substring.")
     parser.add_argument(
+        "--batch",
+        type=str,
+        default=None,
+        help="Optional K/N batch slice over all route specs (e.g. 1/4..4/4).",
+    )
+    parser.add_argument(
         "--include-error-text",
         action="store_true",
         help="Also report 4xx/5xx error text wording diffs when status and JSON shape match.",
@@ -2395,6 +2646,7 @@ def main() -> None:
     code = asyncio.run(
         run_differential_audit(
             route_filter=args.route,
+            batch=args.batch,
             include_error_text=args.include_error_text,
             verbose=args.verbose,
             json_out=args.json_out,
