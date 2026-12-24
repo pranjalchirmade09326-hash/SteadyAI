@@ -134,6 +134,10 @@ AUTHENTICATED_ROUTES: frozenset[RouteKey] = frozenset(
         # Phase 6B assistant
         ("GET", "/api/assistant/history"),
         ("GET", "/api/assistant/conversations"),
+        # Phase 7 notifications
+        ("GET", "/api/notifications"),
+        ("POST", "/api/notifications/daily-check-in/schedule"),
+        ("POST", "/api/notifications/replies/event"),
     }
 )
 
@@ -307,13 +311,29 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
         assert guest_nut_log.status_code == 401, guest_nut_log.text
         assert guest_nut_log.json() == {"error": "Sign in is required to log nutrition."}
 
-        for assistant_auth_path in ("/api/assistant/history", "/api/assistant/conversations"):
+        for auth_path in (
+            "/api/assistant/history",
+            "/api/assistant/conversations",
+            "/api/notifications",
+        ):
             bad_tok_resp = await client.get(
-                assistant_auth_path,
+                auth_path,
                 headers={"Authorization": "Bearer invalid-token"},
             )
-            assert bad_tok_resp.status_code == 401, f"{assistant_auth_path}: {bad_tok_resp.text}"
+            assert bad_tok_resp.status_code == 401, f"{auth_path}: {bad_tok_resp.text}"
             assert bad_tok_resp.json() == {"error": "Unauthorized"}
+
+        for notif_post_path in (
+            "/api/notifications/daily-check-in/schedule",
+            "/api/notifications/replies/event",
+        ):
+            bad_post_resp = await client.post(
+                notif_post_path,
+                headers={"Authorization": "Bearer invalid-token"},
+                json={},
+            )
+            assert bad_post_resp.status_code == 401, f"{notif_post_path}: {bad_post_resp.text}"
+            assert bad_post_resp.json() == {"error": "Unauthorized"}
 
 
 @pytest.mark.asyncio

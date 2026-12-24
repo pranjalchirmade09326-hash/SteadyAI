@@ -27,6 +27,7 @@ from app.routers.educator import router as educator_router
 from app.routers.health import router as health_router
 from app.routers.mcp import router as mcp_router
 from app.routers.member import router as member_router
+from app.routers.notifications import router as notifications_router
 from app.routers.nutrition import router as nutrition_router
 from app.routers.onboarding import router as onboarding_router
 from app.routers.platform import router as platform_router
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(nutrition_router, prefix="/api")
     application.include_router(workouts_router, prefix="/api")
     application.include_router(member_router, prefix="/api")
+    application.include_router(notifications_router, prefix="/api")
     application.include_router(reports_router, prefix="/api")
     application.include_router(coach_router, prefix="/api")
     application.include_router(store_router, prefix="/api")
