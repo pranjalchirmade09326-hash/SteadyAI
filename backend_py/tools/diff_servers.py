@@ -56,6 +56,8 @@ SEED_INACTIVE_PRODUCT_ID = "90000000-0000-4000-8000-000000000003"
 SEED_FEEDBACK_REQ_ID = "92000000-0000-4000-8000-000000000002"
 OTHER_MEMBER_ID = test_contract.SEED_USERS["member_2"]["sub"]
 PRIMARY_MEMBER_ID = test_contract.SEED_USERS["member_1"]["sub"]
+P7_USER_ID = test_contract.SEED_USERS["p7_1"]["sub"]
+P7_OPTOUT_USER_ID = test_contract.SEED_USERS["p7_optout"]["sub"]
 RANDOM_UUID = "99999999-0000-4000-8000-000000000099"
 
 _ROLE_TO_SEED_KEY: dict[str, str] = {
@@ -74,6 +76,8 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "c2a_ci": "c2a_ci_1",
     "c2b": "c2b_1",
     "p6b": "p6b_1",
+    "p7_1": "p7_1",
+    "p7_optout": "p7_optout",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -113,6 +117,8 @@ RoleKind = Literal[
     "c2a_ci",
     "c2b",
     "p6b",
+    "p7_1",
+    "p7_optout",
 ]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
@@ -2476,6 +2482,330 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ),
             ),
         ),
+        RouteProbeSpec(
+            "GET",
+            "/api/notifications",
+            "/api/notifications",
+            "GET /api/notifications",
+            "member",
+            omit_body_supported=True,
+            extra_probes=(
+                ProbeCase("p7_1_inbox", "GET", "/api/notifications", "p7_1", omit_body=True),
+                ProbeCase("empty_member4", "GET", "/api/notifications", "member4", omit_body=True),
+                ProbeCase("deactivated", "GET", "/api/notifications", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/notifications", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/notifications",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/notifications/daily-check-in/schedule",
+            "/api/notifications/daily-check-in/schedule",
+            "POST /api/notifications/daily-check-in/schedule",
+            "p7_1",
+            mutating=True,
+            valid_body={
+                "optIn": {
+                    "dailyCheckInReminder": True,
+                    "weeklyReflection": True,
+                    "communityReplies": False,
+                },
+                "schedule": {
+                    "timezone": "America/New_York",
+                    "dailyReminderHourLocal": 9,
+                    "weeklyReflectionDayLocal": 0,
+                    "weeklyReflectionHourLocal": 18,
+                },
+                "dispatchNow": False,
+            },
+            required_fields=("optIn", "schedule"),
+            field_types={"optIn": "dict", "schedule": "dict", "dispatchNow": "bool"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "dispatch_now_true",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "America/New_York",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 0,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                        "dispatchNow": True,
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "opt_out_false",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": False,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "opt_in_list_invalid",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": [],
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "invalid_timezone_opted_out",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": False,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "Invalid/Zone",
+                            "dailyReminderHourLocal": 99,
+                            "weeklyReflectionDayLocal": 9,
+                            "weeklyReflectionHourLocal": -1,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "invalid_timezone_opted_in",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "Invalid/Zone",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_hour_24",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 24,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_weekly_day_7",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 7,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "deactivated",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "deactivated",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    None,
+                    body={},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/notifications/replies/event",
+            "/api/notifications/replies/event",
+            "POST /api/notifications/replies/event",
+            "member2",
+            mutating=True,
+            valid_body={
+                "targetUserId": P7_USER_ID,
+                "replyCount": 1,
+                "occurredAtUtc": "2026-12-07T12:00:00.000Z",
+            },
+            required_fields=("targetUserId",),
+            field_types={"targetUserId": "str", "replyCount": "num", "occurredAtUtc": "str"},
+            extra_probes=(
+                ProbeCase(
+                    "optout_target",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={
+                        "targetUserId": P7_OPTOUT_USER_ID,
+                        "replyCount": 1,
+                        "occurredAtUtc": "2026-12-07T12:00:00.000Z",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "self_reply",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "p7_1",
+                    body={"targetUserId": P7_USER_ID, "replyCount": 1},
+                ),
+                ProbeCase(
+                    "deactivated_target",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": test_contract.SEED_USERS["deactivated_1"]["sub"]},
+                ),
+                ProbeCase(
+                    "other_actor_403",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"actorUserId": PRIMARY_MEMBER_ID, "targetUserId": P7_USER_ID},
+                ),
+                ProbeCase(
+                    "malformed_id",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": "not-a-uuid"},
+                ),
+                ProbeCase(
+                    "not_found_uuid",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": RANDOM_UUID},
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "deactivated",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "deactivated",
+                    body={"targetUserId": P7_USER_ID},
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    None,
+                    body={"targetUserId": P7_USER_ID},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
     ]
 
 
@@ -2758,6 +3088,67 @@ def _classify_difference(
             and path.startswith("conversation.")
         ):
             return True, "DIVERGENCES #44 (honors ?conversationId= filter)"
+    if route_key == "POST /api/notifications/daily-check-in/schedule":
+        if (
+            probe_name == "empty_json_body"
+            and node_status == 400
+            and py_status == 400
+            and kind == "SHAPE_KEY_DIFF"
+            and path in {"code", "message", "statusCode"}
+        ):
+            return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+        if (
+            kind == "ERROR_TEXT_DIFF"
+            and node_status == 400
+            and py_status == 400
+            and probe_name in {"field:schedule:str_for_dict", "field:schedule:num_for_dict", "field:schedule:array"}
+        ):
+            return True, "DIVERGENCES #24 (strict schedule object check wording)"
+        if kind == "STATUS_DIFF" and node_status == 200 and py_status == 400:
+            if probe_name in {
+                "field:optIn:str_for_dict",
+                "field:optIn:num_for_dict",
+                "field:optIn:array",
+                "opt_in_list_invalid",
+                "invalid_timezone_opted_out",
+                "bad_weekly_day_7",
+            }:
+                return True, "DIVERGENCES #45 (pre-DB schedule & optIn validation)"
+            if probe_name.startswith("field:dispatchNow:"):
+                return True, "DIVERGENCES #26 (strict boolean dispatchNow validation)"
+    if route_key == "POST /api/notifications/replies/event":
+        if (
+            probe_name == "empty_json_body"
+            and node_status == 400
+            and py_status == 400
+            and kind == "SHAPE_KEY_DIFF"
+            and path in {"code", "message", "statusCode"}
+        ):
+            return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+        if (
+            kind == "ERROR_TEXT_DIFF"
+            and node_status == 400
+            and py_status == 400
+            and probe_name in {"malformed_id", "field:targetUserId:str_10k"}
+        ):
+            return True, "DIVERGENCES #39 (sanitized Invalid targetUserId vs Node Prisma error leak)"
+        if kind == "STATUS_DIFF" and node_status == 400 and py_status == 404 and probe_name == "not_found_uuid":
+            return True, "DIVERGENCES #39 (explicit 404 Target user not found vs Node FK error)"
+        if (
+            kind == "STATUS_DIFF"
+            and node_status == 200
+            and py_status == 400
+            and probe_name.startswith(("field:replyCount:", "field:occurredAtUtc:"))
+        ):
+            return True, "DIVERGENCES #26 (strict replyCount/occurredAtUtc type validation)"
+        if (
+            kind == "VALUE_DIFF"
+            and node_status == 200
+            and py_status == 200
+            and probe_name == "deactivated_target"
+            and path == "reason"
+        ):
+            return True, "DIVERGENCES #46 (deactivated target check in replies/event)"
 
     # Known route+status security/feature intentional divergences (#2, #10, #11, #12, #18):
     if route_key == "POST /api/onboarding" and probe_name == "unauthenticated" and node_status == 200 and py_status == 401:
