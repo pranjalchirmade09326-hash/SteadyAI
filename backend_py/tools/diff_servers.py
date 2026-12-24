@@ -73,6 +73,7 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "c2a_del": "c2a_del_1",
     "c2a_ci": "c2a_ci_1",
     "c2b": "c2b_1",
+    "p6b": "p6b_1",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -90,6 +91,7 @@ RATE_LIMITED_PATHS: dict[str, int] = {
     "/api/auth/login": 8,
     "/api/agents/respond": 8,
     "/api/educator": 8,
+    "/api/assistant/message": 8,
     "/api/user/password": 4,
 }
 
@@ -110,6 +112,7 @@ RoleKind = Literal[
     "c2a_del",
     "c2a_ci",
     "c2b",
+    "p6b",
 ]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
@@ -2169,6 +2172,310 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ),
             ),
         ),
+        RouteProbeSpec(
+            "GET",
+            "/api/assistant/history",
+            "/api/assistant/history",
+            "GET /api/assistant/history",
+            "p6b",
+            extra_probes=(
+                ProbeCase(
+                    "legacy_agent_run_only_member1",
+                    "GET",
+                    "/api/assistant/history",
+                    "member",
+                    omit_body=True,
+                ),
+                ProbeCase("empty_member4", "GET", "/api/assistant/history", "member4", omit_body=True),
+                ProbeCase(
+                    "filter_own_conv",
+                    "GET",
+                    "/api/assistant/history",
+                    "p6b",
+                    query={"conversationId": "6b000000-0000-4000-8000-000000000002"},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_foreign_conv",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": "c2a60000-0000-4000-8000-000000000001"},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_unknown_uuid",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": RANDOM_UUID},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_non_uuid",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": "not-a-uuid"},
+                    omit_body=True,
+                ),
+                ProbeCase("deactivated", "GET", "/api/assistant/history", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/assistant/history", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/assistant/history",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/assistant/conversations",
+            "/api/assistant/conversations",
+            "GET /api/assistant/conversations",
+            "p6b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/assistant/conversations", "member4", omit_body=True),
+                ProbeCase("deactivated", "GET", "/api/assistant/conversations", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/assistant/conversations", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/assistant/conversations",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/assistant/message",
+            "/api/assistant/message",
+            "POST /api/assistant/message",
+            None,
+            valid_body={"message": "I missed a few check-ins and need consistency help"},
+            required_fields=("message",),
+            field_types={"message": "str", "conversationId": "str"},
+            test_unauth=False,
+            extra_probes=(
+                ProbeCase(
+                    "workout_member1_prefs_media",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    body={"message": "Give me a 20 min low impact workout"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "workout_yoga_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "gentle yoga stretch routine"},
+                ),
+                ProbeCase(
+                    "educator_lesson_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "What does evidence say about protein timing?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "educator_myth_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "Is it true or false that lifting makes you bulky?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "meal_catalog_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "low calorie chicken lunch"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "meal_fallback_breakfast_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "healthy breakfast meal idea"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "community_guide_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "How should I write a supportive community post?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_track_progress_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "track my progress"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_save_streak_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "save my streak"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_track_protein_progress_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "track my protein progress"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_save_calorie_streak_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "save my calorie streak"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "clinical_chest_pain_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "I have chest pain when I run"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "nutrition_log_known_meal_member1",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    body={"message": "Log my lunch: lemon herb chicken salad"},
+                    mutating=True,
+                    date_sensitive_fields=frozenset({"consumedAt"}),
+                ),
+                ProbeCase(
+                    "nutrition_log_guest_401",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "Log my lunch: lemon herb chicken salad"},
+                ),
+                ProbeCase(
+                    "continue_own_conv_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "quick habit tip", "conversationId": "6b000000-0000-4000-8000-000000000001"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "foreign_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": "c2a60000-0000-4000-8000-000000000001"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "unknown_uuid_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": RANDOM_UUID},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "non_uuid_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": "not-a-uuid"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "guest_custom_conv_echo",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "simple habit check-in", "conversationId": "guest-custom-id"},
+                ),
+                ProbeCase(
+                    "bad_auth_optional_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "simple habit check-in"},
+                    auth_header="Bearer invalid-token",
+                ),
+                ProbeCase(
+                    "deactivated_optional_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    "deactivated",
+                    body={"message": "simple habit check-in"},
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "text_plain_json_str",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b'{"message":"hello"}',
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "whitespace_message",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "   \t\n  "},
+                ),
+                ProbeCase(
+                    "overlong_message_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "habit " * 300},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "unknown_extra_keys_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "habit check", "extra": 123, "userId": PRIMARY_MEMBER_ID},
+                    mutating=True,
+                ),
+            ),
+        ),
     ]
 
 
@@ -2412,6 +2719,45 @@ def _classify_difference(
         and path == "lesson"
     ):
         return True, "DIVERGENCES #7 (fixed truncate_to_words condition)"
+    if route_key == "POST /api/assistant/message":
+        if node_status == 200 and py_status == 200:
+            if probe_name in {"educator_lesson_p6b1", "educator_myth_p6b1"} and path in {"reply", "cards[0].body"}:
+                return True, "DIVERGENCES #7 (fixed truncate_to_words condition)"
+            if probe_name in {"f22_track_protein_progress_p6b1", "f22_save_calorie_streak_p6b1"}:
+                return True, "DIVERGENCES #3 (F22 is_nutrition_log_request fix)"
+            if probe_name == "clinical_chest_pain_p6b1":
+                return True, "DIVERGENCES #43 (Q7 clinical safety guardrail)"
+        if kind == "STATUS_DIFF" and probe_name == "non_uuid_conv_member2" and node_status == 200 and py_status == 400:
+            return True, "DIVERGENCES #39 (non-UUID conversationId rejected as 400)"
+        if (
+            kind == "STATUS_DIFF"
+            and probe_name in {"foreign_conv_member2", "unknown_uuid_conv_member2"}
+            and node_status == 200
+            and py_status == 404
+        ):
+            return True, "DIVERGENCES #44 (strict per-user conversationId validation)"
+        if probe_name == "empty_json_body" and node_status == 400 and py_status == 400:
+            if kind == "ERROR_TEXT_DIFF":
+                return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+            if kind == "SHAPE_KEY_DIFF" and path in {"code", "message", "statusCode"}:
+                return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+    if route_key == "GET /api/assistant/history":
+        if kind == "STATUS_DIFF" and probe_name == "filter_non_uuid" and node_status == 200 and py_status == 400:
+            return True, "DIVERGENCES #39 (non-UUID conversationId rejected as 400)"
+        if (
+            kind == "STATUS_DIFF"
+            and probe_name in {"filter_foreign_conv", "filter_unknown_uuid"}
+            and node_status == 200
+            and py_status == 404
+        ):
+            return True, "DIVERGENCES #44 (strict per-user conversationId filtering)"
+        if (
+            probe_name == "filter_own_conv"
+            and node_status == 200
+            and py_status == 200
+            and path.startswith("conversation.")
+        ):
+            return True, "DIVERGENCES #44 (honors ?conversationId= filter)"
 
     # Known route+status security/feature intentional divergences (#2, #10, #11, #12, #18):
     if route_key == "POST /api/onboarding" and probe_name == "unauthenticated" and node_status == 200 and py_status == 401:

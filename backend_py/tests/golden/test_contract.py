@@ -423,26 +423,31 @@ def _collect_diffs(
     wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
     if (route_key, wildcard_path) in _DYNAMIC_UUID_PATHS and isinstance(expected, str) and isinstance(actual, str):
         if route_key == "POST /api/assistant/message" and wildcard_path == "conversationId":
-            if expected.startswith("guest-") and actual.startswith("guest-"):
-                try:
+            try:
+                if expected.startswith("guest-") and actual.startswith("guest-"):
                     uuid.UUID(expected.removeprefix("guest-"))
                     uuid.UUID(actual.removeprefix("guest-"))
-                    return
-                except ValueError:
-                    pass
-            else:
-                uuid.UUID(expected)
-                uuid.UUID(actual)
+                else:
+                    uuid.UUID(expected)
+                    uuid.UUID(actual)
                 return
+            except ValueError:
+                # Non-UUID guest echo (e.g. "guest-custom-id") falls through to exact equality.
+                pass
         else:
             uuid.UUID(expected)
             uuid.UUID(actual)
             return
 
     prefix_re = _DYNAMIC_PREFIXED_ID_PATTERNS.get((route_key, wildcard_path))
-    if prefix_re is not None and isinstance(expected, str) and isinstance(actual, str):
-        if prefix_re.match(expected) and prefix_re.match(actual):
-            return
+    if (
+        prefix_re is not None
+        and isinstance(expected, str)
+        and isinstance(actual, str)
+        and prefix_re.match(expected)
+        and prefix_re.match(actual)
+    ):
+        return
 
     if not already_shifted and leaf in date_sensitive_fields:
         expected = _normalize_date_sensitive_value(expected, delta_days, date_only_cmp=True)
