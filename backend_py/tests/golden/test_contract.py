@@ -160,6 +160,10 @@ _DYNAMIC_UUID_PATHS = frozenset(
         ("POST /api/assistant/message", "nutritionLog.entryId"),
     }
 )
+_DYNAMIC_PREFIXED_ID_PATTERNS: dict[tuple[str, str], re.Pattern[str]] = {
+    ("POST /api/assistant/message", "workoutPlan.planId"): re.compile(r"^plan-[a-z0-9]{6,10}$"),
+    ("POST /api/assistant/message", "mealPlan.planId"): re.compile(r"^meal-[a-z0-9]{6,10}$"),
+}
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
 
 
@@ -418,9 +422,27 @@ def _collect_diffs(
 
     wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
     if (route_key, wildcard_path) in _DYNAMIC_UUID_PATHS and isinstance(expected, str) and isinstance(actual, str):
-        uuid.UUID(expected)
-        uuid.UUID(actual)
-        return
+        if route_key == "POST /api/assistant/message" and wildcard_path == "conversationId":
+            if expected.startswith("guest-") and actual.startswith("guest-"):
+                try:
+                    uuid.UUID(expected.removeprefix("guest-"))
+                    uuid.UUID(actual.removeprefix("guest-"))
+                    return
+                except ValueError:
+                    pass
+            else:
+                uuid.UUID(expected)
+                uuid.UUID(actual)
+                return
+        else:
+            uuid.UUID(expected)
+            uuid.UUID(actual)
+            return
+
+    prefix_re = _DYNAMIC_PREFIXED_ID_PATTERNS.get((route_key, wildcard_path))
+    if prefix_re is not None and isinstance(expected, str) and isinstance(actual, str):
+        if prefix_re.match(expected) and prefix_re.match(actual):
+            return
 
     if not already_shifted and leaf in date_sensitive_fields:
         expected = _normalize_date_sensitive_value(expected, delta_days, date_only_cmp=True)

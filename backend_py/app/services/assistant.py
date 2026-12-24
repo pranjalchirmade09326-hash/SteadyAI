@@ -689,7 +689,7 @@ async def build_meal_plan(
 def format_meal_reply(plan: AssistantMealPlan) -> str:
     """Format meal plan text verbatim from Node formatMealReply."""
     lines = [
-        f"{idx}. {opt.name} - about {opt.calories} calories, {opt.protein_g}g protein, {opt.prep_time_min} min prep."
+        f"{idx}. {opt.name} - about {opt.calories} calories, {_num(float(opt.protein_g))}g protein, {opt.prep_time_min} min prep."
         for idx, opt in enumerate(plan.options, start=1)
     ]
     return (
@@ -741,7 +741,7 @@ def format_nutrition_log_reply(log: AssistantNutritionLog) -> str:
     """Format nutrition log confirmation verbatim from Node formatNutritionLogReply."""
     noun = "entry" if log.today_summary.entries == 1 else "entries"
     return (
-        f"Logged {log.meal_text}. Estimated {log.totals.calories} calories and {log.totals.protein_g}g protein. "
+        f"Logged {log.meal_text}. Estimated {log.totals.calories} calories and {_num(float(log.totals.protein_g))}g protein. "
         f"Today you have {log.today_summary.entries} nutrition {noun} logged."
     )
 
