@@ -83,6 +83,8 @@ Tracked allowlist of intentional differences between the hardened Python/FastAPI
   Legacy Node `src/routes/store.ts` passes unvalidated string IDs to Prisma `UUID` columns on `GET /store/products/:id`, `POST /store/cart`, `PATCH/DELETE /store/cart/:productId`, and `DELETE /store/wishlist/:productId`, throwing `500`. Python returns `404 "Product not found"` on `GET /store/products/:id`, `404` on `PATCH /store/cart/:productId`, `400` on POST bodies with invalid `productId`, and `204` (idempotent no-op) on `DELETE /store/cart/:productId` and `DELETE /store/wishlist/:productId` with an invalid ID.
 - **40. Rate limiting on `POST /api/user/password` (Decision D2, Stage C2):**
   Legacy Node `src/routes/user.ts` imposes no rate limit on `POST /user/password`. Python keeps Node parity on password reuse rules while applying a `slowapi` limit of `5/minute` per authenticated user ID (`429 {"error": "Rate limit exceeded"}`).
+- **41. C2A edge-input strictness (`PATCH /api/user/settings` empty `notifications: []`, non-JSON `text/plain` bodies):**
+  On `PATCH /api/user/settings`, JavaScript `typeof [] === 'object'` causes Node to iterate zero keys on `notifications: []` and succeed (`200`), whereas Python rejects any `list` value for `notifications` with `400 {"error": "Notification preferences must be boolean values."}` (matching Node's exact response for non-empty arrays such as `["x"]`). On `POST /api/check-ins`, `PATCH /api/user/settings`, `POST /api/user/password`, and `POST /api/user/account/delete`, sending a non-JSON `text/plain` body returns `400` with each route's standard validation message instead of Fastify's `415 Unsupported Media Type`.
 
 ## Phase 9 Cutover Checklist
 
