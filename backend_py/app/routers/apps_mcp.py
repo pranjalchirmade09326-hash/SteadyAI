@@ -3,6 +3,8 @@ from __future__ import annotations
 import hmac
 import json
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 import httpx
@@ -626,10 +628,28 @@ async def oauth_token(
     return _no_store_json(400, {"error": "Unsupported grant_type"})
 
 
-async def mcp_post_handler(
-    request: Request,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> JSONResponse:
+@asynccontextmanager
+async def _open_db_session(request: Request) -> AsyncIterator[AsyncSession]:
+    """Lazily open a DB session (respecting dependency_overrides[get_db] in unit tests)."""
+    override = request.app.dependency_overrides.get(get_db)
+    if override is not None:
+        agen = override()
+        session = await agen.__anext__()
+        try:
+            yield session
+        finally:
+            try:
+                await agen.__anext__()
+            except StopAsyncIteration:
+                pass
+        return
+    from app.core.db import get_session_factory
+
+    async with get_session_factory()() as session:
+        yield session
+
+
+async def mcp_post_handler(request: Request) -> JSONResponse:
     """Handle JSON-RPC 2.0 POST requests (application/json and application/octet-stream)."""
     settings = _get_settings(request)
     raw = await request.body()
@@ -696,34 +716,35 @@ async def mcp_post_handler(
                 return _oauth_challenge_response(settings)
             return JSONResponse(status_code=401, content={"error": "Missing bearer token"})
 
-        try:
-            auth_context = await _resolve_mcp_auth_context(request, db=db, settings=settings, token=token)
-        except SupabaseAuthError:
-            if has_supabase_oauth_support(settings):
-                return _oauth_challenge_response(settings)
-            return JSONResponse(status_code=401, content={"error": "Unauthorized"})
+        async with _open_db_session(request) as db:
+            try:
+                auth_context = await _resolve_mcp_auth_context(request, db=db, settings=settings, token=token)
+            except SupabaseAuthError:
+                if has_supabase_oauth_support(settings):
+                    return _oauth_challenge_response(settings)
+                return JSONResponse(status_code=401, content={"error": "Unauthorized"})
 
-        if method == "tools/call":
-            call = await handle_tool_call(
-                payload.get("params"),
-                auth_context=auth_context,
-                db=db,
-                settings=settings,
-                http_client=_get_http_client(request),
-            )
-            return _jsonrpc_result(
-                req_id,
-                {
-                    "content": [{"type": "text", "text": call["text"]}],
-                    "structuredContent": call["data"],
-                    "_meta": call.get("meta") or {},
-                },
-            )
+            if method == "tools/call":
+                call = await handle_tool_call(
+                    payload.get("params"),
+                    auth_context=auth_context,
+                    db=db,
+                    settings=settings,
+                    http_client=_get_http_client(request),
+                )
+                return _jsonrpc_result(
+                    req_id,
+                    {
+                        "content": [{"type": "text", "text": call["text"]}],
+                        "structuredContent": call["data"],
+                        "_meta": call.get("meta") or {},
+                    },
+                )
 
-        if method == "ping":
-            return _jsonrpc_result(req_id, {"ok": True})
+            if method == "ping":
+                return _jsonrpc_result(req_id, {"ok": True})
 
-        return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")
+            return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")
     except (McpToolError, AppError) as exc:
         msg = exc.error if isinstance(exc, AppError) else str(exc)
         return _jsonrpc_error(req_id, -32000, msg)

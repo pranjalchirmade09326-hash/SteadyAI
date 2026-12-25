@@ -357,10 +357,13 @@ async def test_assistant_concurrent_posts_same_conversation(assistant_app: Any) 
         assert hist.status_code == 200
         msgs = hist.json()["conversation"]["messages"]
         # 4 seeded + 2 * (USER + ASSISTANT) = 8 messages, strictly paired USER->ASSISTANT per turn.
+        # Filter out the 4 seeded IDs because seeded timestamps are anchored at 13:50-14:00 UTC.
         assert len(msgs) == 8
-        tail_roles = [m["role"] for m in msgs[4:]]
-        assert tail_roles == ["USER", "ASSISTANT", "USER", "ASSISTANT"]
-        assert {msgs[4]["content"], msgs[6]["content"]} == {"concurrent alpha", "concurrent beta"}
+        seeded_ids = {f"6b100000-0000-4000-8000-00000000000{i}" for i in range(1, 5)}
+        new_msgs = [m for m in msgs if m["id"] not in seeded_ids]
+        assert len(new_msgs) == 4
+        assert [m["role"] for m in new_msgs] == ["USER", "ASSISTANT", "USER", "ASSISTANT"]
+        assert {new_msgs[0]["content"], new_msgs[2]["content"]} == {"concurrent alpha", "concurrent beta"}
 
 
 @pytest.mark.asyncio(loop_scope="module")
