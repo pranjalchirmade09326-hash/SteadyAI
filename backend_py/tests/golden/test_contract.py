@@ -368,11 +368,14 @@ def _match_allowed_rule(
     status: int,
     node_val: Any,
     py_val: Any,
+    fixture_order: int | None = None,
 ) -> bool:
     for rule in rules:
         if "divergences_item" not in rule:
             raise AssertionError(f"Allowlist entry missing divergences_item reference: {rule}")
         if "status" in rule and rule["status"] != status:
+            continue
+        if "fixture_order" in rule and rule["fixture_order"] != fixture_order:
             continue
 
         pattern = str(rule["path"])
@@ -404,6 +407,16 @@ def _match_allowed_rule(
     return False
 
 
+def _is_valid_uuid(value: str | None) -> bool:
+    if not value:
+        return False
+    try:
+        uuid.UUID(value)
+        return True
+    except ValueError:
+        return False
+
+
 def _collect_diffs(
     expected: Any,
     actual: Any,
@@ -417,7 +430,25 @@ def _collect_diffs(
     diffs: list[str],
     already_shifted: bool = False,
     static_request_instants: frozenset[dt.datetime] = frozenset(),
+    fixture_order: int | None = None,
+    request_conversation_id: str | None = None,
 ) -> None:
+    if (
+        path == ""
+        and route_key == "POST /api/store/checkout"
+        and status == 201
+        and isinstance(actual, dict)
+        and isinstance(actual.get("orderId"), str)
+        and isinstance(actual.get("items"), list)
+    ):
+        parent_order_id = actual["orderId"]
+        for idx, item in enumerate(actual["items"]):
+            if isinstance(item, dict) and item.get("orderId") != parent_order_id:
+                diffs.append(
+                    f"items[{idx}].orderId: sibling orderId mismatch parent={parent_order_id!r} "
+                    f"vs item={item.get('orderId')!r}"
+                )
+
     leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
     if leaf in GLOBAL_IGNORED_KEYS:
         return
@@ -467,17 +498,21 @@ def _collect_diffs(
     wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
     if (route_key, wildcard_path) in _DYNAMIC_UUID_PATHS and isinstance(expected, str) and isinstance(actual, str):
         if route_key == "POST /api/assistant/message" and wildcard_path == "conversationId":
-            try:
-                if expected.startswith("guest-") and actual.startswith("guest-"):
-                    uuid.UUID(expected.removeprefix("guest-"))
-                    uuid.UUID(actual.removeprefix("guest-"))
-                else:
-                    uuid.UUID(expected)
-                    uuid.UUID(actual)
-                return
-            except ValueError:
-                # Non-UUID guest echo (e.g. "guest-custom-id") falls through to exact equality.
+            if _is_valid_uuid(request_conversation_id):
+                # Echoed existing UUID conversationId must match exactly.
                 pass
+            else:
+                try:
+                    if expected.startswith("guest-") and actual.startswith("guest-"):
+                        uuid.UUID(expected.removeprefix("guest-"))
+                        uuid.UUID(actual.removeprefix("guest-"))
+                    else:
+                        uuid.UUID(expected)
+                        uuid.UUID(actual)
+                    return
+                except ValueError:
+                    # Non-UUID guest echo (e.g. "guest-custom-id") falls through to exact equality.
+                    pass
         else:
             uuid.UUID(expected)
             uuid.UUID(actual)
@@ -515,12 +550,26 @@ def _collect_diffs(
             if key in GLOBAL_IGNORED_KEYS:
                 continue
             if key not in expected:
-                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=None, py_val=actual[key]):
+                if _match_allowed_rule(
+                    allow_rules,
+                    path=sub_path,
+                    status=status,
+                    node_val=None,
+                    py_val=actual[key],
+                    fixture_order=fixture_order,
+                ):
                     continue
                 diffs.append(f"{sub_path}: unexpected key in Python response (value={actual[key]!r})")
                 continue
             if key not in actual:
-                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=expected[key], py_val=None):
+                if _match_allowed_rule(
+                    allow_rules,
+                    path=sub_path,
+                    status=status,
+                    node_val=expected[key],
+                    py_val=None,
+                    fixture_order=fixture_order,
+                ):
                     continue
                 diffs.append(f"{sub_path}: missing key in Python response (node={expected[key]!r})")
                 continue
@@ -536,6 +585,8 @@ def _collect_diffs(
                 diffs=diffs,
                 already_shifted=already_shifted,
                 static_request_instants=static_request_instants,
+                fixture_order=fixture_order,
+                request_conversation_id=request_conversation_id,
             )
         return
 
@@ -556,6 +607,8 @@ def _collect_diffs(
                 diffs=diffs,
                 already_shifted=already_shifted,
                 static_request_instants=static_request_instants,
+                fixture_order=fixture_order,
+                request_conversation_id=request_conversation_id,
             )
         return
 
@@ -567,7 +620,14 @@ def _collect_diffs(
         and not isinstance(actual, bool)
         and float(expected) == float(actual)
     ):
-        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+        if _match_allowed_rule(
+            allow_rules,
+            path=path,
+            status=status,
+            node_val=expected,
+            py_val=actual,
+            fixture_order=fixture_order,
+        ):
             return
         diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
         return
@@ -581,7 +641,14 @@ def _collect_diffs(
         else:
             norm_expected = _shift_iso_or_date_str(expected, delta_days)
     if norm_expected != actual:
-        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+        if _match_allowed_rule(
+            allow_rules,
+            path=path,
+            status=status,
+            node_val=expected,
+            py_val=actual,
+            fixture_order=fixture_order,
+        ):
             return
         diffs.append(f"{path}: value mismatch node={norm_expected!r} vs py={actual!r}")
 
@@ -671,6 +738,11 @@ async def test_golden_contract_group(
                     data.get("requestBody"),
                     sensitive_fields,
                 )
+                req_cid = (
+                    req_body.get("conversationId")
+                    if isinstance(req_body, dict) and isinstance(req_body.get("conversationId"), str)
+                    else None
+                )
                 diffs: list[str] = []
                 _collect_diffs(
                     data["responseBody"],
@@ -683,6 +755,8 @@ async def test_golden_contract_group(
                     allow_rules=allow_rules,
                     diffs=diffs,
                     static_request_instants=static_instants,
+                    fixture_order=spec.order,
+                    request_conversation_id=req_cid,
                 )
                 assert not diffs, (
                     f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)

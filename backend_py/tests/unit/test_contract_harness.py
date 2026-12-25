@@ -121,3 +121,147 @@ def test_mcp_protocol_version_not_day_shifted_and_mismatch_fails() -> None:
     )
     assert len(diffs_bad) == 1
     assert "node='2024-11-05'" in diffs_bad[0]
+
+
+def test_checkout_sibling_order_id_equality_enforced() -> None:
+    expected = {
+        "orderId": "11111111-1111-4111-8111-111111111111",
+        "items": [
+            {"orderId": "11111111-1111-4111-8111-111111111111"},
+            {"orderId": "11111111-1111-4111-8111-111111111111"},
+        ],
+    }
+    actual_ok = {
+        "orderId": "22222222-2222-4222-8222-222222222222",
+        "items": [
+            {"orderId": "22222222-2222-4222-8222-222222222222"},
+            {"orderId": "22222222-2222-4222-8222-222222222222"},
+        ],
+    }
+    diffs_ok: list[str] = []
+    _collect_diffs(
+        expected,
+        actual_ok,
+        route_key="POST /api/store/checkout",
+        path="",
+        status=201,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_ok,
+    )
+    assert diffs_ok == []
+
+    actual_bad = {
+        "orderId": "22222222-2222-4222-8222-222222222222",
+        "items": [
+            {"orderId": "22222222-2222-4222-8222-222222222222"},
+            {"orderId": "33333333-3333-4333-8333-333333333333"},
+        ],
+    }
+    diffs_bad: list[str] = []
+    _collect_diffs(
+        expected,
+        actual_bad,
+        route_key="POST /api/store/checkout",
+        path="",
+        status=201,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_bad,
+    )
+    assert len(diffs_bad) == 1
+    assert "sibling orderId mismatch" in diffs_bad[0]
+
+
+def test_echoed_conversation_id_requires_exact_match() -> None:
+    req_cid = "6b000000-0000-4000-8000-000000000001"
+    diffs_ok: list[str] = []
+    _collect_diffs(
+        {"conversationId": req_cid},
+        {"conversationId": req_cid},
+        route_key="POST /api/assistant/message",
+        path="",
+        status=200,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_ok,
+        request_conversation_id=req_cid,
+    )
+    assert diffs_ok == []
+
+    diffs_bad: list[str] = []
+    _collect_diffs(
+        {"conversationId": req_cid},
+        {"conversationId": "99999999-9999-4999-8999-999999999999"},
+        route_key="POST /api/assistant/message",
+        path="",
+        status=200,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_bad,
+        request_conversation_id=req_cid,
+    )
+    assert len(diffs_bad) == 1
+    assert "conversationId: value mismatch" in diffs_bad[0]
+
+    # Fresh generated conversation (no UUID in requestBody) still allows new valid UUID
+    diffs_new: list[str] = []
+    _collect_diffs(
+        {"conversationId": req_cid},
+        {"conversationId": "99999999-9999-4999-8999-999999999999"},
+        route_key="POST /api/assistant/message",
+        path="",
+        status=200,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_new,
+        request_conversation_id=None,
+    )
+    assert diffs_new == []
+
+
+def test_allowed_diff_rule_fixture_order_scoping() -> None:
+    rules = [
+        {
+            "path": "reply",
+            "status": 200,
+            "fixture_order": 342,
+            "divergences_item": 7,
+            "expected_python": "fixed-342",
+        }
+    ]
+    diffs_match: list[str] = []
+    _collect_diffs(
+        {"reply": "node-342"},
+        {"reply": "fixed-342"},
+        route_key="POST /api/assistant/message",
+        path="",
+        status=200,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=rules,
+        diffs=diffs_match,
+        fixture_order=342,
+    )
+    assert diffs_match == []
+
+    diffs_wrong_fixture: list[str] = []
+    _collect_diffs(
+        {"reply": "node-342"},
+        {"reply": "fixed-342"},
+        route_key="POST /api/assistant/message",
+        path="",
+        status=200,
+        delta_days=0,
+        date_sensitive_fields=set(),
+        allow_rules=rules,
+        diffs=diffs_wrong_fixture,
+        fixture_order=343,
+    )
+    assert len(diffs_wrong_fixture) == 1
+    assert "reply: value mismatch" in diffs_wrong_fixture[0]
