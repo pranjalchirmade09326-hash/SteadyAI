@@ -1,0 +1,42 @@
+{
+  "order": 419,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "resources_read_agent_card",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "resources/read",
+    "params": {
+      "uri": "ui://widget/steadyai-agent-card.html"
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+      "contents": [
+        {
+          "uri": "ui://widget/steadyai-agent-card.html",
+          "mimeType": "text/html;profile=mcp-app",
+          "text": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>SteadyAI Agent Card</title>\n    <style>\n      :root {\n        color-scheme: light dark;\n        --border: color-mix(in oklab, canvasText 18%, transparent);\n        --muted: color-mix(in oklab, canvasText 64%, transparent);\n        --surface: color-mix(in oklab, canvas 95%, canvasText 5%);\n      }\n      body {\n        margin: 0;\n        font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;\n        color: canvasText;\n        background: transparent;\n      }\n      .card {\n        border: 1px solid var(--border);\n        border-radius: 14px;\n        padding: 12px;\n        background: var(--surface);\n        display: grid;\n        gap: 10px;\n      }\n      .title {\n        margin: 0;\n        font-size: 13px;\n        color: var(--muted);\n      }\n      .body {\n        margin: 0;\n        font-size: 14px;\n        white-space: pre-wrap;\n      }\n      .actions {\n        display: flex;\n        gap: 8px;\n        flex-wrap: wrap;\n      }\n      .action-block {\n        border: 1px solid var(--border);\n        border-radius: 10px;\n        padding: 8px;\n        display: grid;\n        gap: 6px;\n      }\n      .action-title {\n        margin: 0;\n        font-size: 12px;\n        font-weight: 700;\n      }\n      .action-help {\n        margin: 0;\n        font-size: 12px;\n        color: var(--muted);\n      }\n      .button-row {\n        display: flex;\n        gap: 8px;\n        flex-wrap: wrap;\n      }\n      button {\n        border: 1px solid var(--border);\n        background: canvas;\n        color: canvasText;\n        border-radius: 10px;\n        padding: 8px 10px;\n        font: inherit;\n        cursor: pointer;\n      }\n      .primary {\n        background: canvasText;\n        color: canvas;\n      }\n      .meta {\n        margin: 0;\n        color: var(--muted);\n        font-size: 12px;\n      }\n    </style>\n  </head>\n  <body>\n    <main class=\"card\">\n      <p id=\"agent\" class=\"title\">SteadyAI Agent</p>\n      <p id=\"text\" class=\"body\">Loading response...</p>\n      <div class=\"actions\">\n        <button id=\"simplify\" class=\"primary\">Make simpler</button>\n        <button id=\"weekly\">7-day version</button>\n        <button id=\"expand\">Expand</button>\n      </div>\n      <p id=\"status\" class=\"meta\"></p>\n    </main>\n    <script>\n      const openaiHost = window.openai;\n      const textEl = document.getElementById(\"text\");\n      const agentEl = document.getElementById(\"agent\");\n      const statusEl = document.getElementById(\"status\");\n      const simplifyBtn = document.getElementById(\"simplify\");\n      const weeklyBtn = document.getElementById(\"weekly\");\n      const expandBtn = document.getElementById(\"expand\");\n\n      function currentToolOutput() {\n        return openaiHost?.toolOutput || {};\n      }\n\n      function currentToolInput() {\n        return openaiHost?.toolInput || {};\n      }\n\n      function render() {\n        const output = currentToolOutput();\n        const input = currentToolInput();\n        const responseText = typeof output?.text === \"string\" ? output.text : \"No response available.\";\n        const agentType = typeof input?.agentType === \"string\" ? input.agentType : \"AGENT\";\n        textEl.textContent = responseText;\n        agentEl.textContent = \"SteadyAI \" + agentType.replaceAll(\"_\", \" \");\n      }\n\n      async function askFollowUp(instruction) {\n        if (!openaiHost?.sendFollowUpMessage) {\n          statusEl.textContent = \"Follow-up actions are unavailable in this client.\";\n          return;\n        }\n        const input = currentToolInput();\n        const basePrompt = typeof input?.prompt === \"string\" ? input.prompt : \"\";\n        const nextPrompt = basePrompt ? basePrompt + \" \" + instruction : instruction;\n        statusEl.textContent = \"Sending follow-up...\";\n        await openaiHost.sendFollowUpMessage({ prompt: nextPrompt, scrollToBottom: true });\n        statusEl.textContent = \"Follow-up sent.\";\n      }\n\n      simplifyBtn.addEventListener(\"click\", () => askFollowUp(\"Please make this simpler and shorter.\"));\n      weeklyBtn.addEventListener(\"click\", () => askFollowUp(\"Turn this into a practical 7-day plan.\"));\n      expandBtn.addEventListener(\"click\", async () => {\n        if (!openaiHost?.requestDisplayMode) {\n          statusEl.textContent = \"Expand mode is unavailable in this client.\";\n          return;\n        }\n        await openaiHost.requestDisplayMode({ mode: \"fullscreen\" });\n      });\n\n      window.addEventListener(\n        \"openai:set_globals\",\n        () => {\n          render();\n        },\n        { passive: true }\n      );\n\n      render();\n    </script>\n  </body>\n</html>",
+          "_meta": {
+            "ui": {
+              "prefersBorder": true
+            },
+            "openai/widgetDescription": "Interactive SteadyAI coaching card with quick follow-up actions and fullscreen expansion.",
+            "openai/widgetPrefersBorder": true
+          }
+        }
+      ]
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

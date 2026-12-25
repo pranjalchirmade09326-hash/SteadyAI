@@ -1889,6 +1889,132 @@ async def _record_all(
                 body={"targetUserId": p7_1_id},
             )
 
+            if only_groups is None or "8_apps_mcp_discovery" in only_groups:
+                await reset_db("8_apps_mcp_discovery")
+                await step("8_apps_mcp_discovery", "root_manifest", "GET", "/apps/manifest")
+                await step("8_apps_mcp_discovery", "api_manifest", "GET", "/api/apps/manifest")
+                await step("8_apps_mcp_discovery", "root_mcp_info", "GET", "/mcp")
+                await step("8_apps_mcp_discovery", "api_mcp_info", "GET", "/api/mcp")
+
+            if only_groups is None or "8_apps_mcp_oauth_unconfigured" in only_groups:
+                await reset_db("8_apps_mcp_oauth_unconfigured")
+                await step("8_apps_mcp_oauth_unconfigured", "authorize_503", "GET", "/oauth/authorize")
+                await step("8_apps_mcp_oauth_unconfigured", "login_503", "GET", "/oauth/login")
+                await step(
+                    "8_apps_mcp_oauth_unconfigured",
+                    "login_password_503",
+                    "POST",
+                    "/oauth/login/password",
+                    body={"email": "a@b.test", "password": "pw", "return_to": "https://api.steadyai.test/oauth/authorize"},
+                )
+                await step("8_apps_mcp_oauth_unconfigured", "callback_503", "GET", "/oauth/callback")
+                await step(
+                    "8_apps_mcp_oauth_unconfigured",
+                    "token_503",
+                    "POST",
+                    "/oauth/token",
+                    body={"grant_type": "authorization_code", "code": "x"},
+                )
+
+            if only_groups is None or "8_apps_mcp_jsonrpc" in only_groups:
+                await reset_db("8_apps_mcp_jsonrpc")
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "initialize",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "tools_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "resources_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 3, "method": "resources/list"},
+                )
+                for uri_name, uri_val in (
+                    ("agent_card", "ui://widget/steadyai-agent-card.html"),
+                    ("educator_card", "ui://widget/steadyai-educator-card.html"),
+                    ("summary_card", "ui://widget/steadyai-summary-card.html"),
+                    ("workout_card", "ui://widget/steadyai-workout-card.html"),
+                    ("nutrition_card", "ui://widget/steadyai-nutrition-card-v3.html"),
+                ):
+                    await step(
+                        "8_apps_mcp_jsonrpc",
+                        f"resources_read_{uri_name}",
+                        "POST",
+                        "/mcp",
+                        body={"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": uri_val}},
+                    )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "resources_read_missing",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://missing"}},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "invalid_jsonrpc",
+                    "POST",
+                    "/mcp",
+                    body={"hello": "world"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "ping_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 6, "method": "ping"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "tools_call_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 7,
+                        "method": "tools/call",
+                        "params": {"name": "steadyai.generate_checkin_draft", "arguments": {}},
+                    },
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "unknown_method_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 8, "method": "foo/bar"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "apps_mcp_initialize",
+                    "POST",
+                    "/apps/mcp",
+                    body={"jsonrpc": "2.0", "id": 9, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "api_mcp_initialize",
+                    "POST",
+                    "/api/mcp",
+                    body={"jsonrpc": "2.0", "id": 10, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "api_apps_mcp_ping_no_auth_401",
+                    "POST",
+                    "/api/apps/mcp",
+                    body={"jsonrpc": "2.0", "id": 11, "method": "ping"},
+                )
+
         return counts
     finally:
         proc.terminate()

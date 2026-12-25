@@ -1,0 +1,527 @@
+{
+  "order": 407,
+  "group": "8_apps_mcp_discovery",
+  "name": "root_manifest",
+  "method": "GET",
+  "route": "/apps/manifest",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "name": "SteadyAI",
+    "description": "SteadyAI coaching tools. For habit reset, meal, and community guidance use steadyai.ask_agent. For creating or modifying workout plans and showing the workout card with demo links, use steadyai.workout_coach.",
+    "mcpServer": {
+      "transport": "http",
+      "url": "/mcp"
+    },
+    "tools": [
+      {
+        "name": "steadyai.get_user_summary",
+        "title": "Get User Summary",
+        "description": "Create a concise MCP-safe user summary from profile, engagement, and purchase inputs (without raw health data).",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile"
+          ],
+          "properties": {
+            "profile": {
+              "type": "object"
+            },
+            "challengeActivity": {
+              "type": "object"
+            },
+            "communityEngagement": {
+              "type": "object"
+            },
+            "purchaseHistory": {
+              "type": "object"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-summary-card.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-summary-card.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Building summary...",
+          "openai/toolInvocation/invoked": "Summary ready"
+        }
+      },
+      {
+        "name": "steadyai.ask_agent",
+        "title": "SteadyAI Coach",
+        "description": "Primary coaching tool. Use this for meal planning, habit reset/check-in recovery, and community engagement guidance.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agentType",
+            "prompt"
+          ],
+          "properties": {
+            "agentType": {
+              "type": "string",
+              "enum": [
+                "MEAL_PLANNER",
+                "HABIT_COACH",
+                "COMMUNITY_GUIDE"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": true,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-agent-card.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-agent-card.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Generating guidance...",
+          "openai/toolInvocation/invoked": "Guidance ready",
+          "usageHints": {
+            "whenToUse": [
+              "User asks for a reset plan after missed check-ins",
+              "User asks for a meal plan, grocery planning, or nutrition routine",
+              "User asks for post ideas, outreach ideas, or community participation support"
+            ],
+            "routing": {
+              "HABIT_COACH": [
+                "reset",
+                "missed check-ins",
+                "consistency",
+                "routine",
+                "habit"
+              ],
+              "MEAL_PLANNER": [
+                "meal",
+                "grocery",
+                "nutrition",
+                "protein",
+                "plan"
+              ],
+              "COMMUNITY_GUIDE": [
+                "community",
+                "post",
+                "engagement",
+                "peer",
+                "reply"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "steadyai.educator_help",
+        "title": "Educator Help",
+        "description": "Generate either an educational lesson or a non-confrontational myth correction with context and citations.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "userQuestion": {
+              "type": "string"
+            },
+            "threadContext": {
+              "type": "string"
+            },
+            "communityPostText": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": true,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-educator-card.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-educator-card.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Preparing educator response...",
+          "openai/toolInvocation/invoked": "Educator response ready"
+        }
+      },
+      {
+        "name": "steadyai.workout_coach",
+        "title": "Personalized Workout Coach",
+        "description": "Generate and render today's personalized workout plan. Use this whenever a user asks for a workout, wants today's routine, asks to modify an exercise plan, or wants the SteadyAI workout card with exercise demo links.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "userId": {
+              "type": "string"
+            },
+            "currentPlan": {
+              "type": "object"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-workout-card.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-workout-card.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Building today's workout...",
+          "openai/toolInvocation/invoked": "Workout ready"
+        }
+      },
+      {
+        "name": "steadyai.log_workout_session",
+        "title": "Log Workout Session",
+        "description": "Persist completed workout session summary for a user.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "sessionId",
+            "totalDurationMinutes",
+            "completedExercises",
+            "totalExercises"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "startedAt": {
+              "type": "string"
+            },
+            "completedAt": {
+              "type": "string"
+            },
+            "totalDurationMinutes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "completedExercises": {
+              "type": "number",
+              "minimum": 0
+            },
+            "totalExercises": {
+              "type": "number",
+              "minimum": 0
+            },
+            "workoutPlan": {
+              "type": "object"
+            },
+            "feedback": {
+              "type": "string",
+              "enum": [
+                "TOO_EASY",
+                "JUST_RIGHT",
+                "TOO_HARD"
+              ]
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "openai/toolInvocation/invoking": "Saving workout session...",
+          "openai/toolInvocation/invoked": "Workout session saved"
+        }
+      },
+      {
+        "name": "steadyai.get_current_user_context",
+        "title": "Get Current User Context",
+        "description": "Returns current user context for tools/widgets. If userId is provided, validates it; otherwise uses the authenticated user when available.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "userId": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "openai/toolInvocation/invoking": "Resolving user context...",
+          "openai/toolInvocation/invoked": "User context ready"
+        }
+      },
+      {
+        "name": "steadyai.generate_checkin_draft",
+        "title": "Generate Check-In Draft",
+        "description": "Generate a community CHECK_IN draft from workout session stats and weekly insights.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "totalDurationMinutes",
+            "completedExercises",
+            "totalExercises"
+          ],
+          "properties": {
+            "totalDurationMinutes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "completedExercises": {
+              "type": "number",
+              "minimum": 0
+            },
+            "totalExercises": {
+              "type": "number",
+              "minimum": 0
+            },
+            "feedback": {
+              "type": "string",
+              "enum": [
+                "TOO_EASY",
+                "JUST_RIGHT",
+                "TOO_HARD"
+              ]
+            },
+            "weeklyInsight": {
+              "type": "object"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "openai/toolInvocation/invoking": "Generating check-in draft...",
+          "openai/toolInvocation/invoked": "Check-in draft ready"
+        }
+      },
+      {
+        "name": "steadyai.create_checkin_post",
+        "title": "Create CHECK_IN Post",
+        "description": "Publish a CHECK_IN community post from draft content.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "content"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "openai/toolInvocation/invoking": "Publishing CHECK_IN post...",
+          "openai/toolInvocation/invoked": "CHECK_IN post created"
+        }
+      },
+      {
+        "name": "steadyai.update_workout_preferences",
+        "title": "Update Workout Preferences",
+        "description": "Save workout personalization preferences (duration, impact, equipment, auto-post check-in).",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "preferredDurationMinutes": {
+              "type": "number",
+              "minimum": 5,
+              "maximum": 90
+            },
+            "preferredImpact": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            },
+            "equipment": {
+              "type": "string",
+              "enum": [
+                "NONE",
+                "HOME",
+                "GYM"
+              ]
+            },
+            "autoPostCheckIn": {
+              "type": "boolean"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "openai/toolInvocation/invoking": "Saving workout preferences...",
+          "openai/toolInvocation/invoked": "Workout preferences saved"
+        }
+      },
+      {
+        "name": "steadyai.nutrition_coach",
+        "title": "Nutrition Coach",
+        "description": "Analyze a meal and return the interactive calorie and macro tracker card with quick adjustment and logging actions.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mealText"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "mealText": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "DEFAULT",
+                "LIGHTER",
+                "HIGH_PROTEIN",
+                "BALANCED",
+                "SWAP_CARB"
+              ]
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": true,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-nutrition-card-v3.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-nutrition-card-v3.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Analyzing nutrition...",
+          "openai/toolInvocation/invoked": "Nutrition guidance ready"
+        }
+      },
+      {
+        "name": "steadyai.log_nutrition_intake",
+        "title": "Log Nutrition Intake",
+        "description": "Log a nutrition entry for the current user and return the updated interactive calorie tracker card.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mealText"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "mealText": {
+              "type": "string",
+              "minLength": 1
+            },
+            "consumedAt": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "openWorldHint": true,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://widget/steadyai-nutrition-card-v3.html",
+            "visibility": [
+              "model",
+              "app"
+            ]
+          },
+          "openai/outputTemplate": "ui://widget/steadyai-nutrition-card-v3.html",
+          "openai/widgetAccessible": true,
+          "openai/toolInvocation/invoking": "Logging nutrition...",
+          "openai/toolInvocation/invoked": "Nutrition logged"
+        }
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

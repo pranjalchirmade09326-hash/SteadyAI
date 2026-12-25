@@ -1,0 +1,26 @@
+{
+  "order": 427,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "tools_call_no_auth_401",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "tools/call",
+    "params": {
+      "name": "steadyai.generate_checkin_draft",
+      "arguments": {}
+    }
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing bearer token"
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
