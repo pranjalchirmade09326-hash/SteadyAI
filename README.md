@@ -51,7 +51,7 @@ cd backend_py
 uv sync
 ```
 
-Copy `.env.production.example` from the repo root to `.env` (or export environment variables in your shell) and set at least `DATABASE_URL` and `DIRECT_URL`. In `development`, `JWT_SECRET` gets a per-process random fallback if unset; in `production`, `JWT_SECRET` (`>= 32` chars), `DATABASE_URL`, `REDIS_URL`, and `API_KEY_ENCRYPTION_KEY` (valid Fernet key) are mandatory.
+Copy `.env.production.example` from the repo root to `.env` (there is no separate `backend_py/.env.example`) or export environment variables in your shell and set at least `DATABASE_URL` and `DIRECT_URL`. In `development`, `JWT_SECRET` gets a per-process random fallback if unset; in `production`, `JWT_SECRET` (`>= 32` chars), `DATABASE_URL`, `REDIS_URL`, and `API_KEY_ENCRYPTION_KEY` (valid Fernet key) are mandatory.
 
 ### 2. Apply Database Migrations
 Migrations never run automatically on app startup:
@@ -110,7 +110,7 @@ See [`docs/RUNBOOK.md`](./docs/RUNBOOK.md) for full cutover, database migration,
    - `APP_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`
    - `JWT_SECRET` (`>= 32` chars), `API_KEY_ENCRYPTION_KEY` (Fernet key)
    - `APP_DOMAIN`, `API_DOMAIN`, `PUBLIC_BASE_URL` (`https://...`), `CORS_ORIGINS=https://${APP_DOMAIN}`
-   - `TRUSTED_PROXY_IPS` (reverse-proxy IPs/CIDRs trusted for `X-Forwarded-For` / `X-Real-IP`; empty ignores forwarded headers; never `*`)
+   - `TRUSTED_PROXY_IPS` (reverse-proxy IPs/CIDRs trusted for `X-Forwarded-For` / `X-Real-IP`; `docker-compose.yml` defaults to `172.16.0.0/12` for Caddy on the Docker bridge pool — narrow to your exact proxy IP/subnet via `docker network inspect`; never `*`)
    - `OAUTH_ALLOWED_REDIRECT_URIS` (exact comma-separated redirect URLs of external MCP/ChatGPT clients; empty blocks them all)
    - `APPS_MCP_API_KEY` (optional; unset disables service-key access; `>= 32` chars when set)
 2. Run database migrations explicitly (never at container start):
@@ -168,6 +168,7 @@ uv run alembic check
 uv run pytest -q -rs
 uv run pytest -q -rs tests/golden/test_contract.py --contract-day-offset=0
 uv run python -m tools.compare_schema
+# 113 mounted routes classified in test_auth_matrix.py (109 probed by diff_servers; 4 Python-only)
 uv run python -m tools.diff_servers --include-error-text
 ```
 

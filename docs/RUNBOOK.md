@@ -14,7 +14,9 @@ Copy `.env.production.example` to `.env` and populate real values before startin
 | :--- | :--- | :--- |
 | `APP_ENV` | `production` | Enables fail-fast validation, Redis-backed rate limits/OAuth, and production safety guards |
 | `DATABASE_URL` | Non-empty PostgreSQL URL | App runtime connection (`DB_POOLER=true` for PgBouncer / Neon `-pooler`) |
+| `DB_POOLER` | `true` / `false` | Set `true` for PgBouncer / Neon `-pooler` (disables asyncpg prepared-statement caches) |
 | `DIRECT_URL` | Non-empty PostgreSQL URL | Used by Alembic migrations (`alembic upgrade head`, `stamp`, `check`) |
+| `WEB_CONCURRENCY` | Integer (default `2`) | Gunicorn Uvicorn worker count (safe multi-worker state lives in Redis) |
 | `REDIS_URL` | `redis://` or `rediss://` | Required in production for `slowapi` rate limiting and `RedisOAuthStateStore` (Redis 6.2+ with `GETDEL`) |
 | `JWT_SECRET` | `>= 32` chars | Signing/verifying bearer JWTs (rotating forces all active sessions to re-login) |
 | `API_KEY_ENCRYPTION_KEY` | Valid Fernet key | Encrypting/decrypting `UserApiKeys` at rest |
@@ -26,7 +28,7 @@ Copy `.env.production.example` to `.env` and populate real values before startin
 | `PAYMENTS_ENABLED` | `false` | Keep `false` until real payment verification is integrated |
 | `APPS_MCP_API_KEY` | Empty or `>= 32` chars | Unset disables service-key access; minimum length enforced because its holder can act as any user |
 | `OAUTH_ALLOWED_REDIRECT_URIS` | Comma-separated exact URLs | Required before go-live if external MCP/ChatGPT OAuth clients are used; empty rejects all external redirects |
-| `TRUSTED_PROXY_IPS` | Comma-separated IPs/CIDRs | Reverse-proxy peers trusted to supply `X-Forwarded-For` / `X-Real-IP` (empty ignores forwarded headers; never `*`) |
+| `TRUSTED_PROXY_IPS` | Comma-separated IPs/CIDRs | Reverse-proxy peers trusted for `X-Forwarded-For` / `X-Real-IP` (`docker-compose.yml` defaults to `172.16.0.0/12` for Caddy on the default Docker bridge pool; narrow to Caddy's IP/subnet via `docker network inspect`, never `*`; standalone app default is empty, ignoring forwarded headers) |
 | `NOTIFICATION_DISPATCHER` | Real adapter (or unset) | Production refuses to mark console/in-app rows `SENT` and refuses to start the reminder worker without a real sender |
 
 Generate secrets safely (do not paste them into logs or commits):
@@ -102,7 +104,7 @@ Legacy Node stores `UserApiKeys.geminiApiKey` and `UserApiKeys.groqApiKey` in pl
    python -m scripts.encrypt_user_api_keys --apply
    ```
 
-*(Run against the target DB right before cutover, and keep a pre-migration DB backup if rollback to Node might still be required.)*
+*(Run against the target DB right before cutover, and keep a pre-migration DB backup if rollback to Node might still be required. The `scripts/` package is included in `backend_py/Dockerfile`, so the same commands also run inside the built container via `docker run --rm --env-file .env <backend-image> python -m scripts.encrypt_user_api_keys [--apply]`.)*
 
 ---
 
@@ -113,7 +115,7 @@ Legacy Node stores `UserApiKeys.geminiApiKey` and `UserApiKeys.groqApiKey` in pl
    ```bash
    docker compose up -d redis backend web caddy
    ```
-   The backend listens on port `3000` behind Caddy (`{$API_DOMAIN}`) with `--proxy-headers` configured via `TRUSTED_PROXY_IPS`.
+   The backend listens on port `3000` behind Caddy (`{$API_DOMAIN}`) with `--forwarded-allow-ips` set from `TRUSTED_PROXY_IPS` (defaulting to `172.16.0.0/12` in `docker-compose.yml` so Caddy traffic does not collapse all clients into one rate-limit bucket; narrow to the exact Caddy container IP or Docker bridge subnet from `docker network inspect` when hardening further). `postgres` and `redis` ports bind to `127.0.0.1` only.
 3. **Reminder worker is disabled by default** (behind Compose profile `worker`) because no real external email/push/SMS sender is wired yet. In `APP_ENV=production`, `python -m app.worker` refuses to start unless a real sender is configured (console/in-app senders never record rows as `SENT` in production). Once a real sender is deployed, start a single replica with:
    ```bash
    docker compose --profile worker up -d worker

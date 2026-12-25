@@ -24,6 +24,7 @@ WORKDIR /app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/app /app/app
+COPY --chown=app:app scripts ./scripts
 COPY --chown=app:app alembic ./alembic
 COPY --chown=app:app alembic.ini ./alembic.ini
 
@@ -33,6 +34,9 @@ ENV PATH="/app/.venv/bin:$PATH" \
 USER app
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/api/health', timeout=3).read()"]
 
 # Database migrations are NOT run at container startup; run explicitly before deploy:
 #   docker run --rm --env-file .env steadyai-backend-py alembic upgrade head
