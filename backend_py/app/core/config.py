@@ -135,6 +135,10 @@ class Settings(BaseSettings):
     apps_mcp_api_key: str = Field(default="", alias="APPS_MCP_API_KEY")
     public_base_url: str = Field(default="", alias="PUBLIC_BASE_URL")
     openai_apps_challenge_token: str = Field(default="", alias="OPENAI_APPS_CHALLENGE_TOKEN")
+    oauth_allowed_redirect_uris: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        alias="OAUTH_ALLOWED_REDIRECT_URIS",
+    )
 
     cors_origins: Annotated[list[str], NoDecode] | None = Field(default=None, alias="CORS_ORIGINS")
 
@@ -194,6 +198,13 @@ class Settings(BaseSettings):
             return []
         return [host.lower() for host in _parse_comma_list(value)]
 
+    @field_validator("oauth_allowed_redirect_uris", mode="before")
+    @classmethod
+    def parse_oauth_allowed_redirect_uris(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        return _parse_comma_list(value, strip_trailing_slash=False, drop_wildcard=True)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str] | None:
@@ -224,6 +235,9 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be non-empty in production")
             if not self.redis_url:
                 raise ValueError("REDIS_URL must be non-empty in production")
+            redis_scheme = urlsplit(self.redis_url).scheme.lower()
+            if redis_scheme not in {"redis", "rediss"}:
+                raise ValueError("REDIS_URL must use redis:// or rediss:// scheme in production")
             if not self.api_key_encryption_key:
                 raise ValueError("API_KEY_ENCRYPTION_KEY must be non-empty in production")
         elif not self.jwt_secret:

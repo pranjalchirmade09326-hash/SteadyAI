@@ -14,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine
 from app.core.errors import register_exception_handlers
 from app.core.rate_limit import configure_rate_limiter
+from app.mcp.oauth_store import build_oauth_store
 from app.routers.admin import router as admin_router
 from app.routers.agents import router as agents_router
 from app.routers.apps_mcp import router as apps_mcp_router
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await application.state.oauth_store.close()
             await application.state.http_client.aclose()
             await dispose_engine()
 
@@ -58,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = active_settings
+    application.state.oauth_store = build_oauth_store(active_settings)
 
     application.add_middleware(
         CORSMiddleware,
