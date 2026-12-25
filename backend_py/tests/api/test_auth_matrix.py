@@ -28,6 +28,23 @@ PUBLIC_ROUTES: frozenset[RouteKey] = frozenset(
         ("POST", "/api/auth/register"),
         ("POST", "/api/auth/login"),
         ("POST", "/api/auth/google/callback"),
+        # Phase 8 public MCP & OAuth discovery/metadata (root + /api alias per Q10)
+        ("GET", "/apps/manifest"),
+        ("GET", "/api/apps/manifest"),
+        ("GET", "/mcp"),
+        ("GET", "/api/mcp"),
+        ("GET", "/.well-known/oauth-protected-resource"),
+        ("GET", "/api/.well-known/oauth-protected-resource"),
+        ("GET", "/.well-known/oauth-protected-resource/mcp"),
+        ("GET", "/api/.well-known/oauth-protected-resource/mcp"),
+        ("GET", "/.well-known/oauth-authorization-server"),
+        ("GET", "/api/.well-known/oauth-authorization-server"),
+        ("GET", "/.well-known/oauth-authorization-server/mcp"),
+        ("GET", "/api/.well-known/oauth-authorization-server/mcp"),
+        ("GET", "/.well-known/openid-configuration"),
+        ("GET", "/api/.well-known/openid-configuration"),
+        ("GET", "/mcp/.well-known/openid-configuration"),
+        ("GET", "/api/mcp/.well-known/openid-configuration"),
     }
 )
 
@@ -40,8 +57,24 @@ OPTIONAL_AUTH_ROUTES: frozenset[RouteKey] = frozenset(
     }
 )
 
-# JSON-RPC MCP stubs (OAuth discovery and MCP auth classification occur in Phase 8).
-PHASE8_DEFERRED_ROUTES: frozenset[RouteKey] = frozenset(
+# OAuth flow endpoints guarded by allowlist, CSRF cookie, PKCE S256, and atomic single-use Redis state.
+OAUTH_FLOW_ROUTES: frozenset[RouteKey] = frozenset(
+    {
+        ("GET", "/oauth/authorize"),
+        ("GET", "/api/oauth/authorize"),
+        ("GET", "/oauth/login"),
+        ("GET", "/api/oauth/login"),
+        ("POST", "/oauth/login/password"),
+        ("POST", "/api/oauth/login/password"),
+        ("GET", "/oauth/callback"),
+        ("GET", "/api/oauth/callback"),
+        ("POST", "/oauth/token"),
+        ("POST", "/api/oauth/token"),
+    }
+)
+
+# JSON-RPC MCP endpoints: discovery methods are public; ping, tools/call, and unknown methods require Bearer auth.
+MCP_JSONRPC_ROUTES: frozenset[RouteKey] = frozenset(
     {
         ("POST", "/mcp"),
         ("POST", "/apps/mcp"),
@@ -209,7 +242,13 @@ def test_every_route_is_classified_in_auth_matrix() -> None:
     for method, path, route in _iter_api_routes(list(app.routes)):
         discovered[(method, path)] = _collect_dep_names(route.dependant)
 
-    classified_groups = (PUBLIC_ROUTES, OPTIONAL_AUTH_ROUTES, AUTHENTICATED_ROUTES, PHASE8_DEFERRED_ROUTES)
+    classified_groups = (
+        PUBLIC_ROUTES,
+        OPTIONAL_AUTH_ROUTES,
+        AUTHENTICATED_ROUTES,
+        OAUTH_FLOW_ROUTES,
+        MCP_JSONRPC_ROUTES,
+    )
     # Ensure disjoint classification sets
     all_classified: set[RouteKey] = set()
     for group in classified_groups:
@@ -220,7 +259,8 @@ def test_every_route_is_classified_in_auth_matrix() -> None:
     unclassified = sorted(set(discovered) - all_classified)
     assert not unclassified, (
         "New FastAPI route(s) added without auth classification in tests/api/test_auth_matrix.py: "
-        f"{unclassified}. Add each to PUBLIC_ROUTES, OPTIONAL_AUTH_ROUTES, AUTHENTICATED_ROUTES, or PHASE8_DEFERRED_ROUTES."
+        f"{unclassified}. Add each to PUBLIC_ROUTES, OPTIONAL_AUTH_ROUTES, AUTHENTICATED_ROUTES, "
+        "OAUTH_FLOW_ROUTES, or MCP_JSONRPC_ROUTES."
     )
 
     stale = sorted(all_classified - set(discovered))
@@ -294,6 +334,19 @@ async def test_auth_matrix_runtime_401_enforcement() -> None:
             assert resp.status_code != 401, (
                 f"Public/optional route {method} {path} unexpectedly returned 401 without Bearer token: {resp.text}"
             )
+
+        # MCP JSON-RPC endpoints: initialize allowed without auth; ping & tools/call return 401 without Bearer token.
+        for method, path in sorted(MCP_JSONRPC_ROUTES):
+            r_init = await client.request(method, path, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+            assert r_init.status_code == 200, f"{method} {path} initialize failed: {r_init.text}"
+            r_ping = await client.request(method, path, json={"jsonrpc": "2.0", "id": 2, "method": "ping"})
+            assert r_ping.status_code == 401, f"{method} {path} ping without auth returned {r_ping.status_code}"
+            r_call = await client.request(
+                method,
+                path,
+                json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "steadyai.ask_agent"}},
+            )
+            assert r_call.status_code == 401, f"{method} {path} tools/call without auth returned {r_call.status_code}"
 
         # Assistant optional-auth specifics: bad token falls back to guest (200), guest nutrition log returns 401.
         guest_bad_tok = await client.post(
