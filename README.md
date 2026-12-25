@@ -1,305 +1,192 @@
-# SteadyAI 🥗🏃
+# SteadyAI
 
 ### AI-Native Preventive Health, Nutrition & Community Coaching Platform
 
 **SteadyAI** is an AI-assisted community health and habit-formation platform designed for sustainable preventive wellness, personalized nutrition tracking, and peer accountability.
 
-The platform bridges the gap between solitary calorie counters and expensive personal coaches by uniting members in small accountability pods around structured 30-day challenges, powered by contextual AI micro-education, automated multimodal meal vision, and certified coach triage.
+It unites members in community groups around structured 30-day consistency challenges, powered by contextual AI micro-education, multimodal meal estimation, certified coach triage, and a hardened FastAPI + MCP backend.
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-- **Accountability Pods:** Automated placement into supportive 4–6 member peer cohorts to sustain long-term consistency.
-- **Multimodal AI Nutrition Vision:** Snap a photo or describe a meal to get instant, accurate macro estimations and positive feedback via Gemini 2.0 Flash & OpenAI.
-- **30-Day Consistency Cohorts:** Low-friction daily micro-task check-ins (`Completed`, `Partial`, `Skipped`) with zero punitive streaks or guilt.
-- **Interactive AI Health Coach:** Context-aware chat assistant providing evidence-based nutrition and exercise guidance.
-- **Certified Coach Triage Dashboard:** High-efficiency review queue for certified coaches to inspect member progress and dispatch feedback.
-- **Workout & Activity Tracking:** Track workouts, exercise sets, and metrics with rich media assets and activity ingestion.
-- **Model Context Protocol (MCP):** Privacy-first standardized data layer serving sanitized health context without exposing raw PII.
-- **Trust-First Wellness Store:** Curated health catalog with transparent scientific citations and contraindication warnings.
+- **Community Groups & 30-Day Challenges:** Peer community groups with low-friction daily micro-task check-ins (`Completed`, `Partial`, `Skipped`), daily wellness check-ins, and weekly reflections.
+- **Multimodal AI Nutrition Tracking:** Log meals via photo or text with macro and micronutrient persistence using Gemini, OpenAI, or Groq (with strict per-user BYOK isolation when users configure their own keys).
+- **Interactive AI Health Coach:** Context-aware assistant with clinical safety guardrails routing acute/medical prompts to licensed care guidance.
+- **Certified Coach Triage Dashboard:** Roster, review queue, feedback dispatch, and bounded member health/nutrition/workout reports.
+- **Workout & Activity Tracking:** Workouts, session summaries, preferences, exercise media assets, and Android Health Connect sync.
+- **Model Context Protocol (MCP) & OAuth:** Hardened OAuth 2.1 + PKCE (`S256`) flow backed by Redis and JSON-RPC 2.0 MCP tools/widgets served at both root (`/mcp`, `/oauth/*`) and `/api` aliases.
+- **Wellness Store:** Product catalog, cart, wishlist, order history, and demo checkout (atomic row locking; `PENDING` payment status unless `PAYMENTS_ENABLED=true`).
+- **Notifications & Standalone Reminder Worker:** In-app notification inbox, reply rate-limiting/cooldowns, and a timezone-aware standalone worker (`python -m app.worker`, disabled by default until a real external sender is wired).
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend Web** | [Next.js 15](https://nextjs.org/) & [React 19](https://react.dev/) | High-performance responsive web portal with Tailwind CSS |
-| **Frontend Mobile** | [React Native](https://reactnative.dev/) & [Expo 57](https://expo.dev/) | Cross-platform mobile app (iOS, Android, and Web preview) |
-| **Backend API** | [Fastify 5.x](https://fastify.dev/) & [TypeScript](https://www.typescriptlang.org/) | High-throughput asynchronous REST API & MCP server |
-| **Database & ORM** | [Neon](https://neon.tech/) PostgreSQL 16 & [Prisma 6](https://www.prisma.io/) | Serverless PostgreSQL with connection pooling & 32 type-safe models |
-| **AI / Multimodal** | [Google Gemini 2.0 Flash](https://ai.google.dev/) & [OpenAI](https://openai.com/) | Multimodal meal vision, habit coaching & contextual education |
-| **Protocol** | [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) | Standardized agentic context federation and tool calling |
-| **Hosting & Cloud** | [Vercel](https://vercel.com/) (Web) + [Render](https://render.com/) (API) + [Neon](https://neon.tech/) (DB) | Scalable, modern serverless cloud deployment |
+| **Frontend Web** | [Next.js 15](https://nextjs.org/) & [React 19](https://react.dev/) | Responsive web portal (`frontend/web/`) |
+| **Frontend Mobile** | [React Native](https://reactnative.dev/) & [Expo](https://expo.dev/) | Cross-platform mobile app (`frontend/mobile/`) |
+| **Frontend Android** | Kotlin / Retrofit / WorkManager | Native Android shell (`frontend/android/`) |
+| **Backend API** | [FastAPI](https://fastapi.tiangolo.com/) & Python 3.12 (`backend_py/`) | Primary REST API, MCP/OAuth server, and reminder worker |
+| **Legacy Backend** | Fastify 5.x & TypeScript (`src/`) | Retained in repo for rollback reference only |
+| **Database & Migrations** | PostgreSQL 16 ([Neon](https://neon.tech/) or Docker) & SQLAlchemy 2.0 + Alembic | 39 tables, 26 native enums, async `asyncpg` |
+| **State & Rate Limiting** | [Redis 7](https://redis.io/) | `RedisOAuthStateStore` (`GETDEL`) and `slowapi` rate limits |
+| **AI Providers** | Gemini (`gemini-2.0-flash`), OpenAI (`gpt-4.1-mini`), Groq (`llama-3.3-70b-versatile`) | Meal vision, habit coaching, and contextual education |
+| **Reverse Proxy** | [Caddy 2](https://caddyserver.com/) | Automatic TLS termination in `docker-compose.yml` |
 
 ---
 
-## 🏗️ System Architecture
+## Running the Python/FastAPI Backend Locally
 
-```text
-                     ┌─────────────────────────────────────────┐
-                     │          Clients & Presentation         │
-                     ├───────────────────┬─────────────────────┤
-                     │   Next.js 15 Web  │  Expo Mobile App    │
-                     │  (Hosted: Vercel) │  (iOS / Android)    │
-                     └─────────┬─────────┴──────────┬──────────┘
-                               │                    │
-                               │ HTTPS / JSON       │ HTTPS / JSON
-                               ▼                    ▼
-                     ┌─────────────────────────────────────────┐
-                     │       SteadyAI Fastify API Engine       │
-                     │         (Hosted: Render Cloud)          │
-                     ├─────────────────────────────────────────┤
-                     │ • /api/auth       • /api/member         │
-                     │ • /api/coach      • /api/assistant      │
-                     │ • /api/nutrition  • /api/workouts       │
-                     │ • /api/challenges • /api/health         │
-                     │ • /api/mcp        • /api/store          │
-                     └─────────┬───────────────────┬───────────┘
-                               │                   │
-                  Prisma ORM   │                   │ LLM SDK / Vision
-            (Pooled PgBouncer) │                   │
-                               ▼                   ▼
-    ┌──────────────────────────────┐   ┌───────────────────────────┐
-    │       Neon PostgreSQL        │   │    AI Multimodal APIs     │
-    │    (Serverless Database)     │   │ • Google Gemini 2.0 Flash │
-    │    32 Relational Models      │   │ • OpenAI GPT-4o-mini      │
-    └──────────────────────────────┘   └───────────────────────────┘
+### Prerequisites
+- Python 3.12 and [`uv`](https://docs.astral.sh/uv/)
+- PostgreSQL 16 (local or Neon)
+- Redis 6.2+ (optional in development; **required** in `APP_ENV=production`)
+- Node.js 20+ (only for running `frontend/web`, `frontend/mobile`, or the legacy `src/` backend)
+
+### 1. Install Dependencies & Configure Environment
+```bash
+cd backend_py
+uv sync
 ```
 
----
+Copy `.env.production.example` from the repo root to `.env` (or export environment variables in your shell) and set at least `DATABASE_URL` and `DIRECT_URL`. In `development`, `JWT_SECRET` gets a per-process random fallback if unset; in `production`, `JWT_SECRET` (`>= 32` chars), `DATABASE_URL`, `REDIS_URL`, and `API_KEY_ENCRYPTION_KEY` (valid Fernet key) are mandatory.
 
-## 🚀 Cloud Deployment (Vercel + Render + Neon)
+### 2. Apply Database Migrations
+Migrations never run automatically on app startup:
 
-SteadyAI is architected for seamless multi-cloud production deployment:
-- **Database:** [Neon](https://neon.tech/) (Serverless Postgres)
-- **Backend API:** [Render](https://render.com/) (Fastify Node.js Web Service)
-- **Frontend Web:** [Vercel](https://vercel.com/) (Next.js 15 Web Application)
+- **Fresh empty database:**
+  ```bash
+  cd backend_py
+  uv run alembic upgrade head
+  uv run alembic check
+  ```
+- **Existing Prisma-migrated database (through `20261211150000`):**
+  ```bash
+  cd backend_py
+  uv run alembic stamp 0002_origin_main_catchup
+  uv run alembic check
+  ```
 
----
-
-### Step 1: Set Up Database on Neon
-
-1. Sign up / Log in to [Neon Console](https://console.neon.tech).
-2. Click **Create Project**, name it `steadyai`, and select PostgreSQL 16.
-3. In the Neon Dashboard, go to **Connection Details**:
-   - Enable **Connection Pooling** (PgBouncer).
-   - Copy the **Pooled connection string** (contains `-pooler`):
-     ```text
-     postgresql://<user>:<password>@ep-<project-id>-pooler.<region>.aws.neon.tech/steadyai?sslmode=require
-     ```
-   - Copy the **Direct connection string** (without `-pooler`):
-     ```text
-     postgresql://<user>:<password>@ep-<project-id>.<region>.aws.neon.tech/steadyai?sslmode=require
-     ```
-4. Run migrations from your terminal to initialize all 32 models:
-   ```bash
-   # Set temporary env vars in your terminal
-   export DATABASE_URL="<your-neon-pooled-url>"
-   export DIRECT_URL="<your-neon-direct-url>"
-
-   # Push schema to Neon
-   npx prisma db push
-   # Or deploy migrations
-   npx prisma migrate deploy
-   ```
-5. *(Optional)* Seed initial store and exercise data:
-   ```bash
-   npm run seed:store
-   ```
-
----
-
-### Step 2: Deploy Backend API on Render
-
-You can deploy the Fastify backend on Render using the included `render.yaml` Blueprint or manually as a Web Service.
-
-#### Option A: 1-Click Blueprint Deploy (Recommended)
-1. Push your repository to GitHub.
-2. In [Render Dashboard](https://dashboard.render.com), click **New +** → **Blueprint**.
-3. Select your GitHub repository. Render reads [`render.yaml`](./render.yaml) automatically.
-4. Supply your secret environment variables when prompted (`DATABASE_URL`, `DIRECT_URL`, `GEMINI_API_KEY`, etc.).
-5. Click **Apply**.
-
-#### Option B: Manual Web Service Setup
-1. In Render Dashboard, click **New +** → **Web Service**.
-2. Connect your GitHub repository.
-3. Configure the service settings:
-   - **Name:** `steadyai-backend`
-   - **Runtime:** `Node`
-   - **Build Command:** `npm install && npx prisma generate && npm run build`
-   - **Start Command:** `npm start`
-   - **Health Check Path:** `/api/health`
-4. In the **Environment Variables** section, add:
-   | Key | Value | Notes |
-   | :--- | :--- | :--- |
-   | `NODE_ENV` | `production` | Production environment |
-   | `PORT` | `10000` | Render standard port |
-   | `HOST` | `0.0.0.0` | Bind to all interfaces |
-   | `DATABASE_URL` | `<neon-pooled-url>` | Neon pooled connection string |
-   | `DIRECT_URL` | `<neon-direct-url>` | Neon direct connection string |
-   | `JWT_SECRET` | `<secure-random-string>` | Min 32 characters |
-   | `GEMINI_API_KEY` | `<your-gemini-key>` | Multimodal meal vision |
-   | `LLM_PROVIDER` | `gemini` | Primary AI provider |
-   | `NUTRITION_AI_PROVIDER` | `gemini` | Vision provider |
-   | `PUBLIC_BASE_URL` | `https://steadyai-backend.onrender.com` | Your Render URL |
-5. Click **Create Web Service**. Once deployed, copy your Render service URL (e.g., `https://steadyai-backend.onrender.com`).
-
----
-
-### Step 3: Deploy Frontend Web on Vercel
-
-1. Log in to [Vercel](https://vercel.com) and click **Add New...** → **Project**.
-2. Import your SteadyAI repository.
-3. In **Configure Project**:
-   - **Framework Preset:** `Next.js`
-   - **Root Directory:** Click `Edit` and select `frontend/web`.
-   - **Build Command:** `next build` (or leave default)
-   - **Output Directory:** `.next` (default)
-4. In the **Environment Variables** section, add:
-   | Key | Value | Description |
-   | :--- | :--- | :--- |
-   | `NEXT_PUBLIC_API_BASE_URL` | `https://steadyai-backend.onrender.com` | Render Backend URL |
-   | `STEADY_API_BASE_URL` | `https://steadyai-backend.onrender.com` | Server-side rewrite URL |
-   | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | `<your-google-oauth-client-id>` | *(Optional)* Google OAuth |
-5. Click **Deploy**. Vercel will build and assign a production URL (e.g., `https://steadyai.vercel.app`).
-
----
-
-### Step 4: Configure Mobile App (Expo)
-
-To connect the mobile app to your live production cloud backend:
-1. Navigate to `frontend/mobile/`.
-2. Create or update `.env.local`:
-   ```env
-   EXPO_PUBLIC_API_BASE_URL=https://steadyai-backend.onrender.com
-   ```
-3. Start Expo:
-   ```bash
-   cd frontend/mobile
-   npm install
-   npx expo start
-   ```
-
----
-
-## 💻 Local Development Setup
-
-### 1. Prerequisites
-- **Node.js** (v20+ recommended)
-- **npm** or **pnpm**
-- **Docker Desktop** (optional, for local PostgreSQL)
-
-### 2. Backend Setup
+### 3. Start the API Server
 ```bash
-# 1. Install root backend dependencies
-npm install
-
-# 2. Configure local environment variables
-cp .env.production.example .env
-
-# 3. Generate Prisma client
-npx prisma generate
-
-# 4. Start local database (via Docker or local Postgres)
-docker run -d --name steadyai-postgres -p 5435:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=steadyai postgres:16-alpine
-
-# 5. Apply migrations & start server
-npx prisma migrate dev
-npm run dev
-# Backend runs at http://localhost:3000
+cd backend_py
+uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 3000
 ```
 
-### 3. Web Frontend Setup
+Health check endpoint: `GET http://localhost:3000/api/health`.
+
+### 4. Standalone Reminder Worker (Optional)
 ```bash
+cd backend_py
+uv run python -m app.worker --once --batch-size 100
+# Or continuous polling:
+uv run python -m app.worker --poll-interval 60 --batch-size 100
+```
+
+> Note: No real external email/push/SMS sender is wired yet. In `APP_ENV=production`, console/in-app dispatchers refuse to mark rows `SENT`, and `app.worker` refuses to start without a real sender configured.
+
+### 5. Frontend Web & Mobile
+```bash
+# Web portal (http://localhost:3001)
 cd frontend/web
 npm install
 npm run dev
-# Web Portal runs at http://localhost:3001
-```
 
-### 4. Mobile App Setup
-```bash
+# Mobile app (Expo)
 cd frontend/mobile
 npm install
 npx expo start
-# Press 'w' for web preview, or scan QR code with Expo Go on iOS/Android
 ```
 
 ---
 
-## 📂 Project Structure
+## Production Deployment (`docker-compose.yml`)
+
+See [`docs/RUNBOOK.md`](./docs/RUNBOOK.md) for full cutover, database migration, `UserApiKeys` encryption, smoke-check, and rollback instructions.
+
+1. Copy `.env.production.example` to `.env` and fill in all required values, including:
+   - `APP_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`
+   - `JWT_SECRET` (`>= 32` chars), `API_KEY_ENCRYPTION_KEY` (Fernet key)
+   - `APP_DOMAIN`, `API_DOMAIN`, `PUBLIC_BASE_URL` (`https://...`), `CORS_ORIGINS=https://${APP_DOMAIN}`
+   - `TRUSTED_PROXY_IPS` (reverse-proxy IPs/CIDRs trusted for `X-Forwarded-For` / `X-Real-IP`; empty ignores forwarded headers; never `*`)
+   - `OAUTH_ALLOWED_REDIRECT_URIS` (exact comma-separated redirect URLs of external MCP/ChatGPT clients; empty blocks them all)
+   - `APPS_MCP_API_KEY` (optional; unset disables service-key access; `>= 32` chars when set)
+2. Run database migrations explicitly (never at container start):
+   ```bash
+   docker run --rm --env-file .env <backend-image> alembic upgrade head
+   ```
+   *(For existing Prisma-migrated databases, use `alembic stamp 0002_origin_main_catchup` and encrypt plaintext `UserApiKeys` with `python -m scripts.encrypt_user_api_keys` dry-run then `--apply`.)*
+3. Start Redis, the FastAPI backend, the Next.js web app, and Caddy:
+   ```bash
+   docker compose up -d redis backend web caddy
+   ```
+   The `worker` service is under `profiles: ["worker"]` and disabled by default until a real external notification sender is configured.
+
+Legacy Node/Fastify (`src/` and `Dockerfile.backend`) stays in the repository for rollback reference; see `docs/RUNBOOK.md` for known rollback incompatibilities (encrypted `UserApiKeys`, Android `{idToken}` Google sign-in, and removed security controls).
+
+---
+
+## Project Structure
 
 ```text
 SteadyAI/
+├── backend_py/               # Primary FastAPI backend, MCP/OAuth server & worker
+│   ├── alembic/              # Alembic schema migrations (0001_baseline, 0002_origin_main_catchup)
+│   ├── app/                  # Routers, services, SQLAlchemy models, MCP/OAuth, worker
+│   ├── scripts/              # Operational scripts (create_admin, encrypt_user_api_keys)
+│   ├── tests/                # Unit, API, concurrency & Node golden contract tests
+│   ├── tools/                # Schema comparator, fixture recorder, diff_servers
+│   └── Dockerfile            # Multi-stage FastAPI container image
+├── docs/
+│   ├── DIVERGENCES.md        # Tracked intentional divergences from legacy Node
+│   └── RUNBOOK.md            # Cutover, encryption, Alembic stamp & rollback guide
+├── deploy/caddy/Caddyfile    # Reverse-proxy & TLS configuration
 ├── frontend/
-│   ├── web/                  # Next.js 15 Web Portal (Vercel deployment)
-│   │   ├── src/app/          # App router pages (dashboard, meals, coach, habits)
-│   │   ├── next.config.ts    # Next.js config with API rewrites & Vercel optimizations
-│   │   ├── vercel.json       # Vercel configuration
-│   │   └── package.json
-│   ├── mobile/               # React Native / Expo App (iOS & Android)
-│   │   ├── src/app/          # Expo router screens
-│   │   └── package.json
+│   ├── web/                  # Next.js 15 web portal
+│   ├── mobile/               # React Native / Expo app
 │   └── android/              # Native Android shell
-├── prisma/
-│   ├── schema.prisma         # 32 PostgreSQL models (Users, Pods, Meals, Workouts)
-│   └── migrations/           # Database migration history
-├── refactoragent/            # Autonomous agent framework & speech tooling
-├── src/                      # Fastify backend application (Render deployment)
-│   ├── agents/               # Meal planning, habit coaching, community agents
-│   ├── config/               # App configuration & environment loader
-│   ├── db/                   # Prisma database client instance
-│   ├── mcp/                  # Model Context Protocol tools & services
-│   ├── middleware/           # JWT authentication & RBAC middleware
-│   ├── routes/               # API routes (auth, coach, nutrition, workouts, etc.)
-│   ├── scripts/              # Seed scripts (store, exercise media, meal templates)
-│   ├── services/             # Nutrition AI vision, LLM adapters, ingestion
-│   ├── app.ts                # Fastify application factory
-│   └── server.ts             # Server entrypoint
-├── .env.neon.example         # Template for Neon & Render production deployment
-├── docker-compose.yml        # Local multi-service orchestration
-├── Dockerfile.backend        # Container specification for backend API
-├── Dockerfile.web            # Container specification for web portal
-├── render.yaml               # Render Cloud Blueprint for 1-click backend deploy
-├── package.json              # Backend dependencies & npm scripts
-└── tsconfig.json             # TypeScript compiler configuration
+├── prisma/                   # Legacy Prisma schema & migrations (kept for reference)
+├── src/                      # Legacy Node/Fastify backend (kept for rollback)
+├── refactoragent/            # Unrelated clinical project (not part of SteadyAI runtime)
+├── .env.production.example   # Production environment template
+├── docker-compose.yml        # FastAPI, Redis, web, Caddy & optional worker profile
+├── Dockerfile.backend        # Legacy Node Dockerfile (rollback reference)
+└── Dockerfile.web            # Next.js web Dockerfile
 ```
 
 ---
 
-## 🧪 Testing & Validation
+## Testing & Verification
 
 ```bash
-# Type-check backend TypeScript
-npm run typecheck
+cd backend_py
+uv run ruff check .
+uv run mypy --strict app scripts tools
+uv run alembic check
+uv run pytest -q -rs
+uv run pytest -q -rs tests/golden/test_contract.py --contract-day-offset=0
+uv run python -m tools.compare_schema
+uv run python -m tools.diff_servers --include-error-text
+```
 
-# Run Model Context Protocol (MCP) tests
-npm run test:mcp
-
-# Run coach & agent test suite
-npm run test:coach
-
-# Run integration tests
-npm run test:integration
+```bash
+cd frontend/web
+npx tsc --noEmit
 ```
 
 ---
 
-## 🔐 Health & AI Safety
+## Health & AI Safety
 
-- **Non-Diagnostic:** SteadyAI is designed for lifestyle habit formation and preventive nutrition support. It does not provide medical diagnoses or prescribe medications.
-- **Human-in-the-Loop:** Clinical, acute, or ambiguous queries are routed to certified human coaches via dedicated triage review queues.
-- **Evidence-Based Guardrails:** Contextual lessons include citations and non-judgmental feedback.
-- **Privacy-First Data Architecture:** LLMs and autonomous agents interact through sanitized context abstractions via the Model Context Protocol (MCP).
+- **Non-Diagnostic:** SteadyAI supports lifestyle habit formation and preventive nutrition tracking. It does not diagnose conditions or prescribe treatments.
+- **Clinical Safety Guardrails:** Acute, urgent, pregnancy, medication, or self-harm queries in `POST /api/assistant/message` are routed to a supportive safe-care reply advising licensed medical care without creating coach tickets or invoking LLMs.
+- **Human-in-the-Loop:** Coaches review member check-ins and reports through dedicated triage queues.
+- **Privacy-First MCP Layer:** Every MCP tool derives user identity exclusively from the authenticated session token (never from tool arguments), and per-user LLM API keys enforce strict BYOK isolation.
 
 ---
 
-## ⚠️ Disclaimer
+## Disclaimer
 
 This platform is intended for preventive health awareness, habit consistency, and demonstration purposes. It is not a substitute for professional medical advice, clinical diagnosis, or medical treatment. Always consult qualified healthcare professionals for medical conditions.
-
----
-
-**SteadyAI** • *Preventive Wellness • Community Accountability • Multimodal Nutrition Vision • 30-Day Cohorts*
