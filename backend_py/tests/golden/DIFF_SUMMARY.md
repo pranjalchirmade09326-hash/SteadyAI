@@ -1,6 +1,6 @@
 # Differential Server Audit Summary (`tools.diff_servers`)
 
-Generated directly from `python -m tools.diff_servers --include-error-text --batch K/4 --json-out ...` (combined across 4 disjoint batches covering all `109` routes cleanly) against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after Phase 8 MCP server, OAuth PKCE flow, discovery endpoints, and Redis state store with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
+Generated directly from `python -m tools.diff_servers --include-error-text --batch K/4 --json-out ...` (combined across 4 disjoint batches covering all `109` routes cleanly) against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after Phase 9 cutover preparation with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
 
 - **Routes probed:** `109` | **Total probes:** `1223` | **Total diff rows:** `586` | **Undocumented:** `0`
 - **Breakdown by kind:** `STATUS_DIFF`: `181`, `ERROR_TEXT_DIFF`: `155`, `SHAPE_TYPE_DIFF`: `101`, `VALUE_DIFF`: `98`, `SHAPE_KEY_DIFF`: `51`
