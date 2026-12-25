@@ -228,6 +228,17 @@ async def test_production_notifications_never_mark_sent_and_worker_refuses_to_st
     default_disp = build_default_dispatcher(prod_settings)
     assert (await default_disp.dispatch(job)).delivered is False
 
+    none_dev_settings = Settings.model_validate(
+        {
+            "APP_ENV": "development",
+            "NOTIFICATION_DISPATCHER": "none",
+        }
+    )
+    none_disp = build_default_dispatcher(none_dev_settings)
+    none_res = await none_disp.dispatch(job)
+    assert none_res.delivered is False
+    assert "disabled" in none_res.message.lower()
+
     with pytest.raises(worker_mod.WorkerConfigError, match="Refusing to start reminder worker in production"):
         await worker_mod.run_worker_loop(once=True, settings=prod_settings)
 

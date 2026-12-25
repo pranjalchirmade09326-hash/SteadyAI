@@ -161,9 +161,25 @@ class InAppNotificationDispatcher:
         )
 
 
+class NoopNotificationDispatcher:
+    """Disabled dispatcher used when NOTIFICATION_DISPATCHER=none (never delivers or marks SENT)."""
+
+    async def dispatch(self, job: NotificationJobData) -> NotificationDispatchResultData:
+        return NotificationDispatchResultData(
+            job_id=job.job_id,
+            user_id=job.user_id,
+            type=job.type,
+            dispatched_at_utc=_iso_ms_z(timeutil.utc_now()),
+            delivered=False,
+            message="Notification dispatcher is disabled",
+        )
+
+
 def build_default_dispatcher(settings: Settings | None = None) -> NotificationDispatcher:
     """Select the configured notification dispatcher without marking unconfigured prod deliveries SENT."""
     active = settings if settings is not None else get_settings()
+    if active.notification_dispatcher == "none":
+        return NoopNotificationDispatcher()
     if active.notification_dispatcher == "in_app":
         return InAppNotificationDispatcher(app_env=active.app_env)
     return ConsoleNotificationDispatcher(app_env=active.app_env)

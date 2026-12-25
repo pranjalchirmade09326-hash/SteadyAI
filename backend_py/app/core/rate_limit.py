@@ -5,6 +5,8 @@ import ipaddress
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from jwt import PyJWTError
+from limits.storage import storage_from_string
+from limits.strategies import STRATEGIES
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 
@@ -121,14 +123,29 @@ async def rate_limit_exceeded_handler(_request: Request, _exc: Exception) -> JSO
     return JSONResponse(status_code=429, content={"error": "Rate limit exceeded"})
 
 
+def _rebind_limiter_storage(target: Limiter, storage_uri: str) -> None:
+    """Rebind a slowapi Limiter's underlying storage backend when resolved storage URI changes."""
+    current_uri = getattr(target, "_storage_uri", None)
+    if current_uri == storage_uri:
+        return
+    storage_options = getattr(target, "_storage_options", {})
+    strategy = getattr(target, "_strategy", None) or "fixed-window"
+    new_storage = storage_from_string(storage_uri, **storage_options)
+    target._storage_uri = storage_uri
+    target._storage = new_storage
+    target._limiter = STRATEGIES[strategy](new_storage)
+    target._storage_dead = False
+
+
 def configure_rate_limiter(app: FastAPI, settings: Settings) -> Limiter:
-    """Attach limiter and 429 exception handler to a FastAPI app."""
-    if settings.app_env == "test":
+    """Rebind the shared route limiter to the app's resolved storage URI and attach 429 handler."""
+    storage_uri = resolve_rate_limit_storage_uri(settings)
+    _rebind_limiter_storage(limiter, storage_uri)
+    if settings.app_env == "test" and storage_uri == "memory://":
         limiter.reset()
-    app_limiter = create_limiter(settings)
-    app.state.limiter = app_limiter
+    app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
-    return app_limiter
+    return limiter
 
 
 limiter = create_limiter()
