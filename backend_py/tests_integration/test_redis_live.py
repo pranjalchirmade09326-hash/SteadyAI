@@ -138,8 +138,10 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
         return app
 
     try:
+        # limits.storage.RedisStorage prefixes keys with "LIMITS:" (e.g. LIMITS:LIMITER/ip:<ip>/...).
+        key_pattern = f"LIMITS:LIMITER/ip:{client_ip}/*"
         # Remove any stale keys for this IP from a prior interrupted run.
-        stale_keys = await raw_client.keys(f"LIMITER*ip:{client_ip}*")
+        stale_keys = await raw_client.keys(key_pattern)
         if stale_keys:
             await raw_client.delete(*stale_keys)
 
@@ -152,7 +154,7 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
                 resp = await client_a.post("/api/auth/login", json={})
                 assert resp.status_code == 400, f"worker A request {idx + 1}: {resp.text}"
 
-        redis_keys = await raw_client.keys(f"LIMITER*ip:{client_ip}*")
+        redis_keys = await raw_client.keys(key_pattern)
         assert len(redis_keys) >= 1, "Expected slowapi rate-limit counter key to be persisted in Redis"
 
         # Simulate a second worker sharing the same Redis-backed limiter state.
@@ -167,7 +169,7 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
             assert blocked.status_code == 429
             assert blocked.json() == {"error": "Rate limit exceeded"}
     finally:
-        cleanup_keys = await raw_client.keys(f"LIMITER*ip:{client_ip}*")
+        cleanup_keys = await raw_client.keys(f"LIMITS:LIMITER/ip:{client_ip}/*")
         if cleanup_keys:
             await raw_client.delete(*cleanup_keys)
         await raw_client.aclose()
