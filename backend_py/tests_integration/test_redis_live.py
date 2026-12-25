@@ -4,13 +4,16 @@ import asyncio
 import os
 import time
 import uuid
+from collections.abc import AsyncIterator
 
 import httpx
 import pytest
 import redis.asyncio as aioredis
 from cryptography.fernet import Fernet
+from fastapi import FastAPI
 
 from app.core.config import Settings
+from app.core.db import get_db
 from app.core.rate_limit import limiter
 from app.main import create_app
 from app.mcp.oauth_store import (
@@ -115,7 +118,7 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
     fernet_key = Fernet.generate_key().decode("ascii")
 
     # APP_ENV="development" with REDIS_URL resolves slowapi storage to Redis (unlike APP_ENV="test").
-    def _build_worker_app() -> object:
+    def _build_worker_app() -> FastAPI:
         cfg = Settings(
             _env_file=None,
             APP_ENV="development",
@@ -125,7 +128,14 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
             API_KEY_ENCRYPTION_KEY=fernet_key,
             ALLOW_DEV_AUTH=False,
         )
-        return create_app(cfg)
+        app = create_app(cfg)
+
+        async def _fake_db() -> AsyncIterator[None]:
+            yield None
+
+        # /api/auth/login validates empty JSON and triggers @limiter before touching DB.
+        app.dependency_overrides[get_db] = _fake_db
+        return app
 
     try:
         # Remove any stale keys for this IP from a prior interrupted run.
@@ -136,7 +146,7 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
         worker_a = _build_worker_app()
         assert limiter._storage_uri == redis_url  # type: ignore[attr-defined]
 
-        transport_a = httpx.ASGITransport(app=worker_a, client=(client_ip, 50000))  # type: ignore[arg-type]
+        transport_a = httpx.ASGITransport(app=worker_a, client=(client_ip, 50000))
         async with httpx.AsyncClient(transport=transport_a, base_url="http://testserver") as client_a:
             for idx in range(6):
                 resp = await client_a.post("/api/auth/login", json={})
@@ -148,7 +158,7 @@ async def test_slowapi_redis_shared_across_app_instances() -> None:
         # Simulate a second worker sharing the same Redis-backed limiter state.
         worker_b = _build_worker_app()
         assert limiter._storage_uri == redis_url  # type: ignore[attr-defined]
-        transport_b = httpx.ASGITransport(app=worker_b, client=(client_ip, 50001))  # type: ignore[arg-type]
+        transport_b = httpx.ASGITransport(app=worker_b, client=(client_ip, 50001))
         async with httpx.AsyncClient(transport=transport_b, base_url="http://testserver") as client_b:
             for idx in range(4):
                 resp = await client_b.post("/api/auth/login", json={})

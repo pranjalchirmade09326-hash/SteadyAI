@@ -104,7 +104,7 @@ def test_unknown_app_env_raises() -> None:
 
 
 def test_development_defaults_and_cors_allowlist() -> None:
-    dev = Settings(_env_file=None, APP_ENV="development")
+    dev = Settings(_env_file=None, APP_ENV="development", JWT_SECRET="")
     assert len(dev.jwt_secret) == 64
     assert dev.cors_origins_list == ["http://localhost:3001", "http://127.0.0.1:3001"]
     assert dev.llm_provider == "gemini"
