@@ -235,6 +235,7 @@ def _shared_base_env() -> dict[str, str]:
         "GEMINI_API_KEY": "",
         "GROQ_API_KEY": "",
         "APPS_MCP_API_KEY": "",
+        "PUBLIC_BASE_URL": "https://api.steadyai.test",
         "OPENAI_APPS_CHALLENGE_TOKEN": "",
         "PAYMENTS_ENABLED": "false",
         "IMAGE_URL_ALLOWED_HOSTS": "",
@@ -623,6 +624,59 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                     raw_content=b"not-json",
                     content_type="application/json",
                 ),
+                ProbeCase(
+                    "initialize",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                ),
+                ProbeCase(
+                    "tools_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                ),
+                ProbeCase(
+                    "resources_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 3, "method": "resources/list"},
+                ),
+                ProbeCase(
+                    "resources_read_agent",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 4,
+                        "method": "resources/read",
+                        "params": {"uri": "ui://widget/steadyai-agent-card.html"},
+                    },
+                ),
+                ProbeCase(
+                    "resources_read_missing",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://missing"}},
+                ),
+                ProbeCase(
+                    "octet_stream_init",
+                    "POST",
+                    "/mcp",
+                    raw_content=b'{"jsonrpc":"2.0","id":6,"method":"initialize"}',
+                    content_type="application/octet-stream",
+                ),
+                ProbeCase(
+                    "tools_call_unauth",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 7,
+                        "method": "tools/call",
+                        "params": {"name": "steadyai.generate_checkin_draft", "arguments": {}},
+                    },
+                ),
             ),
         ),
         RouteProbeSpec(
@@ -652,6 +706,61 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             valid_body={"jsonrpc": "2.0", "id": 1, "method": "ping"},
             test_unauth=False,
         ),
+        # Phase 8 discovery, metadata & OAuth routes (root + /api alias per Q10)
+        *[
+            RouteProbeSpec("GET", f"{pfx}{p}", f"{pfx}{p}", f"GET {pfx}{p}", None, test_unauth=False)
+            for pfx in ("", "/api")
+            for p in (
+                "/apps/manifest",
+                "/mcp",
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-protected-resource/mcp",
+                "/.well-known/oauth-authorization-server",
+                "/.well-known/oauth-authorization-server/mcp",
+                "/.well-known/openid-configuration",
+                "/mcp/.well-known/openid-configuration",
+                "/oauth/authorize",
+                "/oauth/login",
+                "/oauth/callback",
+            )
+        ],
+        *[
+            RouteProbeSpec(
+                "POST",
+                f"{pfx}/oauth/login/password",
+                f"{pfx}/oauth/login/password",
+                f"POST {pfx}/oauth/login/password",
+                None,
+                valid_body={
+                    "email": "a@b.test",
+                    "password": "pw",
+                    "return_to": "https://api.steadyai.test/oauth/authorize",
+                },
+                test_unauth=False,
+            )
+            for pfx in ("", "/api")
+        ],
+        *[
+            RouteProbeSpec(
+                "POST",
+                f"{pfx}/oauth/token",
+                f"{pfx}/oauth/token",
+                f"POST {pfx}/oauth/token",
+                None,
+                valid_body={"grant_type": "authorization_code", "code": "x"},
+                test_unauth=False,
+                extra_probes=(
+                    ProbeCase(
+                        "form_encoded_503",
+                        "POST",
+                        f"{pfx}/oauth/token",
+                        raw_content=b"grant_type=authorization_code&code=x",
+                        content_type="application/x-www-form-urlencoded",
+                    ),
+                ),
+            )
+            for pfx in ("", "/api")
+        ],
         RouteProbeSpec("GET", "/api/health", "/api/health", "GET /api/health", None, test_unauth=False),
         RouteProbeSpec(
             "GET",
@@ -2937,11 +3046,7 @@ _MALFORMED_UUID_404_PAIRS: dict[tuple[str, int, int], str] = {
 }
 
 _MCP_PING_STUB_PAIRS: dict[tuple[str, int, int], str] = {
-    ("POST /mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /mcp", 400, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /api/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /api/apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /mcp", 400, 200): "DIVERGENCES #28 (invalid JSON returns JSON-RPC -32600 HTTP 200 vs Fastify 400)",
 }
 
 
