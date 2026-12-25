@@ -196,7 +196,7 @@ def set_oauth_cookie(
         path="/",
         samesite="lax",
         httponly=http_only,
-        secure=get_oauth_issuer(settings).startswith("https://"),
+        secure=settings.app_env == "production" or get_oauth_issuer(settings).startswith("https://"),
     )
 
 
@@ -206,7 +206,7 @@ def clear_oauth_cookie(response: Response, name: str, *, settings: Settings) -> 
         path="/",
         samesite="lax",
         httponly=True,
-        secure=get_oauth_issuer(settings).startswith("https://"),
+        secure=settings.app_env == "production" or get_oauth_issuer(settings).startswith("https://"),
     )
 
 

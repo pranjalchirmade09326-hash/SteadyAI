@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import secrets
 from functools import lru_cache
 from typing import Annotated, Any, Literal
@@ -141,6 +142,7 @@ class Settings(BaseSettings):
     )
 
     cors_origins: Annotated[list[str], NoDecode] | None = Field(default=None, alias="CORS_ORIGINS")
+    trusted_proxy_ips: Annotated[list[str], NoDecode] = Field(default_factory=list, alias="TRUSTED_PROXY_IPS")
 
     @field_validator("app_env", mode="before")
     @classmethod
@@ -212,12 +214,28 @@ class Settings(BaseSettings):
             return None
         return _parse_comma_list(value, strip_trailing_slash=True, drop_wildcard=True)
 
+    @field_validator("trusted_proxy_ips", mode="before")
+    @classmethod
+    def parse_trusted_proxy_ips(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        entries = _parse_comma_list(value, strip_trailing_slash=False, drop_wildcard=False)
+        for entry in entries:
+            if entry == "*":
+                raise ValueError("TRUSTED_PROXY_IPS must not contain wildcard '*'")
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"Invalid IP or CIDR in TRUSTED_PROXY_IPS: {entry!r}") from exc
+        return entries
+
     @model_validator(mode="after")
     def finalize_settings(self) -> Settings:
         self.jwt_secret = self.jwt_secret.strip()
         self.database_url = self.database_url.strip()
         self.redis_url = self.redis_url.strip()
         self.api_key_encryption_key = self.api_key_encryption_key.strip()
+        self.public_base_url = self.public_base_url.strip()
 
         if self.api_key_encryption_key:
             try:
@@ -240,6 +258,14 @@ class Settings(BaseSettings):
                 raise ValueError("REDIS_URL must use redis:// or rediss:// scheme in production")
             if not self.api_key_encryption_key:
                 raise ValueError("API_KEY_ENCRYPTION_KEY must be non-empty in production")
+            if self.public_base_url:
+                pub_parts = urlsplit(self.public_base_url)
+                if pub_parts.scheme.lower() != "https" or not pub_parts.hostname:
+                    raise ValueError("PUBLIC_BASE_URL must use https:// in production")
+            elif self.supabase_url.strip() and self.supabase_publishable_key.strip():
+                raise ValueError(
+                    "PUBLIC_BASE_URL must be set to an https:// URL in production when Supabase OAuth is configured"
+                )
         elif not self.jwt_secret:
             self.jwt_secret = _PROCESS_DEV_JWT_SECRET
 
@@ -258,6 +284,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return self.cors_origins if self.cors_origins is not None else []
+
+    @property
+    def trusted_proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        return tuple(ipaddress.ip_network(entry, strict=False) for entry in self.trusted_proxy_ips)
 
     @property
     def llm_provider_order(self) -> list[LlmProvider]:
