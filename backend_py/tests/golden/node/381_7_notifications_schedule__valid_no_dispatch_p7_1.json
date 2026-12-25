@@ -1,0 +1,46 @@
+{
+  "order": 381,
+  "group": "7_notifications_schedule",
+  "name": "valid_no_dispatch_p7_1",
+  "method": "POST",
+  "route": "/api/notifications/daily-check-in/schedule",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": {
+    "optIn": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": true
+    },
+    "schedule": {
+      "timezone": "UTC",
+      "dailyReminderHourLocal": 1,
+      "weeklyReflectionDayLocal": 1,
+      "weeklyReflectionHourLocal": 1
+    },
+    "dispatchNow": false
+  },
+  "status": 200,
+  "responseBody": {
+    "scheduled": true,
+    "job": {
+      "jobId": "DAILY_CHECK_IN_REMINDER:39000000-0000-4000-8000-000000000016:20261225010000",
+      "userId": "39000000-0000-4000-8000-000000000016",
+      "type": "DAILY_CHECK_IN_REMINDER",
+      "scheduledAtUtc": "2026-12-25T01:00:00.000Z",
+      "timezone": "UTC",
+      "payload": {
+        "kind": "daily-check-in",
+        "supportiveTone": true,
+        "optIn": true
+      }
+    },
+    "dispatched": null
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "jobId"
+  ]
+}

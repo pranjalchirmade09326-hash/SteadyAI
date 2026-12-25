@@ -1,0 +1,20 @@
+{
+  "order": 265,
+  "group": "c2b_store_cart",
+  "name": "post_null_product_id_400",
+  "method": "POST",
+  "route": "/api/store/cart",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "productId": null
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "productId is required"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

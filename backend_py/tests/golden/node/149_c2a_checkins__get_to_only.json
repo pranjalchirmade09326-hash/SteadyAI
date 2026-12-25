@@ -1,0 +1,63 @@
+{
+  "order": 149,
+  "group": "c2a_checkins",
+  "name": "get_to_only",
+  "method": "GET",
+  "route": "/api/check-ins",
+  "query": {
+    "to": "2026-12-09"
+  },
+  "requestHeaders": {},
+  "userKey": "c2a_ci_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "id": "c2a00000-0000-4000-8000-000000000004",
+        "userId": "39000000-0000-4000-8000-000000000013",
+        "checkInDate": "2026-11-20T00:00:00.000Z",
+        "entryDate": "2026-11-20",
+        "mood": "TIRED",
+        "habits": {
+          "mindfulness": true,
+          "sleepQuality": false,
+          "healthyEating": false,
+          "waterIntakeMl": 1200,
+          "physicalActivity": false
+        },
+        "waterIntakeMl": 1200,
+        "physicalActivity": false,
+        "healthyEating": false,
+        "sleepQuality": false,
+        "mindfulness": true,
+        "consistency": "SKIPPED",
+        "reflection": null,
+        "reflectionPrompt": null,
+        "reflectionText": null,
+        "encouragement": null,
+        "createdAt": "2026-11-20T08:00:00.000Z",
+        "updatedAt": "2026-11-20T08:00:00.000Z"
+      }
+    ],
+    "today": "2026-12-19",
+    "weekly": {
+      "checkIns": 0,
+      "days": 7,
+      "percentage": 0
+    },
+    "monthly": {
+      "checkIns": 1,
+      "days": 30,
+      "percentage": 3
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "to",
+    "today",
+    "entryDate",
+    "checkInDate"
+  ]
+}

@@ -66,3 +66,40 @@ async def test_rate_limit_21st_request_returns_429_and_is_per_user() -> None:
         bad_tok = await client.get("/_test-limited", headers={"Authorization": "Bearer not-a-jwt"})
         assert bad_tok.status_code == 200
         assert bad_tok.json()["key"].startswith("ip:")
+
+
+def test_configure_rate_limiter_rebinds_shared_route_limiter(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.rate_limit import configure_rate_limiter, limiter
+
+    captured_uris: list[str] = []
+
+    class _FakeStorage:
+        pass
+
+    class _FakeStrategy:
+        def __init__(self, _storage: object) -> None:
+            pass
+
+    def _fake_storage_from_string(uri: str, **_kwargs: object) -> _FakeStorage:
+        captured_uris.append(uri)
+        return _FakeStorage()
+
+    monkeypatch.setattr("app.core.rate_limit.storage_from_string", _fake_storage_from_string)
+    monkeypatch.setitem(__import__("app.core.rate_limit", fromlist=["STRATEGIES"]).STRATEGIES, "fixed-window", _FakeStrategy)
+
+    original_uri = limiter._storage_uri  # type: ignore[attr-defined]
+    original_storage = limiter._storage  # type: ignore[attr-defined]
+    original_engine = limiter._limiter  # type: ignore[attr-defined]
+    try:
+        dev_cfg = Settings(_env_file=None, APP_ENV="development", REDIS_URL="redis://fake-redis:6379/2")
+        app = create_app(dev_cfg)
+        returned = configure_rate_limiter(app, dev_cfg)
+        assert returned is limiter
+        assert app.state.limiter is limiter
+        assert limiter._storage_uri == "redis://fake-redis:6379/2"  # type: ignore[attr-defined]
+        assert captured_uris == ["redis://fake-redis:6379/2"]
+    finally:
+        limiter._storage_uri = original_uri  # type: ignore[attr-defined]
+        limiter._storage = original_storage  # type: ignore[attr-defined]
+        limiter._limiter = original_engine  # type: ignore[attr-defined]
+        limiter._storage_dead = False  # type: ignore[attr-defined]

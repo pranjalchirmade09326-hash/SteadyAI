@@ -1,0 +1,18 @@
+{
+  "order": 142,
+  "group": "c2a_challenge_join",
+  "name": "join_deactivated_401",
+  "method": "POST",
+  "route": "/api/challenges/50000000-0000-4000-8000-000000000001/join",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "deactivated_1",
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

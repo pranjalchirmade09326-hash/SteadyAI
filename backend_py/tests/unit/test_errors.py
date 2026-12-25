@@ -67,10 +67,18 @@ async def test_mcp_paths_exempt_and_ignore_content_type(path: str) -> None:
         assert non_obj.status_code == 200
         assert non_obj.json() == expected
 
-        octet_valid = await client.post(
+        octet_init = await client.post(
             path,
-            content=b'{"jsonrpc":"2.0","id":7,"method":"ping"}',
+            content=b'{"jsonrpc":"2.0","id":7,"method":"initialize"}',
             headers={"Content-Type": "application/octet-stream"},
         )
-        assert octet_valid.status_code == 200
-        assert octet_valid.json() == {"jsonrpc": "2.0", "id": 7, "result": {"ok": True}}
+        assert octet_init.status_code == 200
+        assert octet_init.json()["result"]["serverInfo"]["name"] == "steadyai-mcp"
+
+        octet_ping_unauth = await client.post(
+            path,
+            content=b'{"jsonrpc":"2.0","id":8,"method":"ping"}',
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert octet_ping_unauth.status_code == 401
+        assert octet_ping_unauth.json() == {"error": "Missing bearer token"}

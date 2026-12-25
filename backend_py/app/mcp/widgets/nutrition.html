@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteadyAI Nutrition Coach</title>
+    <style>
+      :root { color-scheme: light dark; --border: color-mix(in oklab, canvasText 20%, transparent); --muted: color-mix(in oklab, canvasText 60%, transparent); }
+      body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: transparent; color: canvasText; }
+      .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+      .title { margin: 0; font-size: 15px; font-weight: 700; }
+      .muted { margin: 0; color: var(--muted); font-size: 12px; }
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+      .tile { border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+      .k { margin: 0; color: var(--muted); font-size: 11px; }
+      .v { margin: 3px 0 0; font-size: 16px; font-weight: 700; }
+      .today { border: 1px dashed var(--border); border-radius: 10px; padding: 8px; }
+      ul { margin: 0; padding-left: 18px; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      button { border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; background: canvas; color: canvasText; font: inherit; cursor: pointer; }
+      .primary { background: canvasText; color: canvas; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p class="title">Nutrition Coach</p>
+      <p id="subtitle" class="muted">Meal analysis</p>
+      <section class="stats">
+        <article class="tile"><p class="k">Calories</p><p id="cal" class="v">0</p></article>
+        <article class="tile"><p class="k">Protein</p><p id="pro" class="v">0g</p></article>
+        <article class="tile"><p class="k">Carbs</p><p id="carb" class="v">0g</p></article>
+        <article class="tile"><p class="k">Fat</p><p id="fat" class="v">0g</p></article>
+      </section>
+      <section class="today">
+        <p class="k">Today so far</p>
+        <p id="today" class="v">0 kcal · 0 entries</p>
+      </section>
+      <p class="muted">Suggestions</p>
+      <ul id="tips"></ul>
+      <div class="actions">
+        <button id="log" class="primary">Log this meal</button>
+        <button id="lighter">Make it lighter</button>
+        <button id="protein">Higher protein</button>
+        <button id="balanced">Balanced plate</button>
+        <button id="swap">Swap carb source</button>
+      </div>
+      <p id="status" class="muted"></p>
+    </main>
+    <script>
+      const openaiHost = window.openai;
+      const subtitleEl = document.getElementById("subtitle");
+      const calEl = document.getElementById("cal");
+      const proEl = document.getElementById("pro");
+      const carbEl = document.getElementById("carb");
+      const fatEl = document.getElementById("fat");
+      const todayEl = document.getElementById("today");
+      const tipsEl = document.getElementById("tips");
+      const statusEl = document.getElementById("status");
+      const logBtn = document.getElementById("log");
+      const lighterBtn = document.getElementById("lighter");
+      const proteinBtn = document.getElementById("protein");
+      const balancedBtn = document.getElementById("balanced");
+      const swapBtn = document.getElementById("swap");
+
+      function output() {
+        return openaiHost?.toolOutput || {};
+      }
+
+      function input() {
+        return openaiHost?.toolInput || {};
+      }
+
+      function safeState() {
+        return openaiHost?.widgetState || {};
+      }
+
+      async function persist(partial) {
+        if (!openaiHost?.setWidgetState) return;
+        await openaiHost.setWidgetState({
+          ...safeState(),
+          ...partial
+        });
+      }
+
+      async function resolveUserId() {
+        const outUserId = typeof output()?.userId === "string" ? output().userId : "";
+        const stateUserId = typeof safeState()?.userId === "string" ? safeState().userId : "";
+        const existing = outUserId || stateUserId;
+        if (existing) return existing;
+        if (!openaiHost?.callTool) return null;
+        try {
+          const result = await openaiHost.callTool("steadyai.get_current_user_context", {});
+          const resolved = result?.structuredContent?.userId || result?.userId || null;
+          if (typeof resolved === "string" && resolved) {
+            await persist({ userId: resolved });
+            return resolved;
+          }
+        } catch {
+          return null;
+        }
+        return null;
+      }
+
+      function render() {
+        const out = output();
+        const totals = out?.totals || {};
+        const mealText = typeof out?.mealText === "string" ? out.mealText : (typeof input()?.mealText === "string" ? input().mealText : "Meal");
+        subtitleEl.textContent = mealText.slice(0, 120);
+        calEl.textContent = String(Math.round(Number(totals.calories || 0)));
+        proEl.textContent = String(Math.round(Number(totals.proteinG || 0))) + "g";
+        carbEl.textContent = String(Math.round(Number(totals.carbsG || 0))) + "g";
+        fatEl.textContent = String(Math.round(Number(totals.fatG || 0))) + "g";
+        const tips = Array.isArray(out?.tips) ? out.tips : [];
+        tipsEl.innerHTML = "";
+        tips.forEach((tip) => {
+          const li = document.createElement("li");
+          li.textContent = String(tip);
+          tipsEl.appendChild(li);
+        });
+        const today = out?.todaySummary || safeState()?.todaySummary || {};
+        const cals = Math.round(Number(today?.calories || 0));
+        const entries = Math.round(Number(today?.entries || 0));
+        todayEl.textContent = cals + " kcal · " + entries + " entr" + (entries === 1 ? "y" : "ies");
+      }
+
+      async function sendAction(action) {
+        if (!openaiHost?.sendFollowUpMessage) {
+          statusEl.textContent = "Quick actions unavailable in this client.";
+          return;
+        }
+        const baseMeal = typeof input()?.mealText === "string" ? input().mealText : "";
+        const userId = typeof output()?.userId === "string" ? output().userId : "";
+        const payload = { mealText: baseMeal, action };
+        if (userId) payload.userId = userId;
+        const prompt = "Use steadyai.nutrition_coach with " + JSON.stringify(payload);
+        statusEl.textContent = "Requesting update...";
+        await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+      }
+
+      async function logMeal() {
+        const mealText = typeof output()?.mealText === "string" ? output().mealText : (typeof input()?.mealText === "string" ? input().mealText : "");
+        if (!mealText.trim()) {
+          statusEl.textContent = "Meal text is missing.";
+          return;
+        }
+
+        const userId = await resolveUserId();
+        if (!userId) {
+          statusEl.textContent = "Log unavailable: no user context found.";
+          return;
+        }
+
+        if (!openaiHost?.callTool) {
+          if (openaiHost?.sendFollowUpMessage) {
+            const prompt = "Use steadyai.log_nutrition_intake with " + JSON.stringify({ userId, mealText });
+            statusEl.textContent = "Submitting log request...";
+            await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+            return;
+          }
+          statusEl.textContent = "Log action unavailable in this client.";
+          return;
+        }
+
+        try {
+          statusEl.textContent = "Logging meal...";
+          const result = await openaiHost.callTool("steadyai.log_nutrition_intake", { userId, mealText });
+          const updatedToday = result?.structuredContent?.todaySummary || null;
+          if (updatedToday) {
+            await persist({ todaySummary: updatedToday, userId });
+          }
+          render();
+          statusEl.textContent = "Meal logged.";
+        } catch (error) {
+          statusEl.textContent = "Could not log meal.";
+        }
+      }
+
+      logBtn.addEventListener("click", logMeal);
+      lighterBtn.addEventListener("click", () => sendAction("LIGHTER"));
+      proteinBtn.addEventListener("click", () => sendAction("HIGH_PROTEIN"));
+      balancedBtn.addEventListener("click", () => sendAction("BALANCED"));
+      swapBtn.addEventListener("click", () => sendAction("SWAP_CARB"));
+      window.addEventListener("openai:set_globals", render, { passive: true });
+      render();
+    </script>
+  </body>
+</html>

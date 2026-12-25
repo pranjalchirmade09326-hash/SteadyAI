@@ -1,0 +1,45 @@
+{
+  "order": 292,
+  "group": "c2b_store_wishlist",
+  "name": "get_seeded_c2b1_keeps_inactive",
+  "method": "GET",
+  "route": "/api/store/wishlist",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2b_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "id": "c2b10000-0000-4000-8000-000000000002",
+        "userId": "39000000-0000-4000-8000-000000000014",
+        "productId": "90000000-0000-4000-8000-000000000003",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "product": {
+          "id": "90000000-0000-4000-8000-000000000003",
+          "name": "Archived Recovery Band",
+          "imageUrl": null,
+          "priceCents": 1500,
+          "currency": "USD"
+        }
+      },
+      {
+        "id": "c2b10000-0000-4000-8000-000000000001",
+        "userId": "39000000-0000-4000-8000-000000000014",
+        "productId": "90000000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-22T08:00:00.000Z",
+        "product": {
+          "id": "90000000-0000-4000-8000-000000000001",
+          "name": "1:1 Form Check Pack",
+          "imageUrl": null,
+          "priceCents": 2900,
+          "currency": "USD"
+        }
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

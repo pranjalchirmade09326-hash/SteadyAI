@@ -166,7 +166,8 @@ async def attach_exercise_media(
         name = str(exercise.get("name") or "")
         match_key = find_best_exercise_media_match(name, rows)
         match = by_name.get(match_key) if match_key else None
-        search_q = quote(f"{name} exercise proper form video tutorial", safe="")
+        # Match JS encodeURIComponent unescaped character set (-_.!~*'()).
+        search_q = quote(f"{name} exercise proper form video tutorial", safe="-_.!~*'()")
         default_youtube_url = f"https://www.youtube.com/results?search_query={search_q}"
 
         if match is None:

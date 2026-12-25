@@ -1,0 +1,18 @@
+{
+  "order": 387,
+  "group": "7_notifications_schedule",
+  "name": "empty_body_400",
+  "method": "POST",
+  "route": "/api/notifications/daily-check-in/schedule",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": {},
+  "status": 400,
+  "responseBody": {
+    "error": "optIn and schedule are required"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -240,6 +240,15 @@ async def test_ingest_ssrf_and_image_upload(nutrition_db_env: None) -> None:
             )
             assert bad_mime.status_code == 400
 
+            # Oversized upload bounded at read time (10 MB + 1 byte -> 400)
+            oversized = await client.post(
+                f"/api/nutrition/{entry_id}/images",
+                files={"file": ("big.png", b"\x00" * (10 * 1024 * 1024 + 256), "image/png")},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert oversized.status_code == 400
+            assert oversized.json() == {"error": "Image exceeds maximum allowed size of 10 MB"}
+
             # Other user cannot attach image to someone else's entry -> 404
             wrong_owner = await client.post(
                 f"/api/nutrition/{entry_id}/images",

@@ -223,10 +223,12 @@ async def _exchange_code_for_id_token(
             timeout=5.0,
         )
     except httpx.HTTPError as exc:
-        raise AppError(401, f"Google token exchange failed: {exc}") from exc
+        logger.warning("Google token exchange request failed: %s", type(exc).__name__)
+        raise AppError(401, "Google token exchange failed") from exc
 
     if response.status_code >= 400:
-        raise AppError(401, f"Google token exchange failed: {response.text}")
+        logger.warning("Google token exchange returned HTTP %s", response.status_code)
+        raise AppError(401, "Google token exchange failed")
 
     try:
         payload = response.json()

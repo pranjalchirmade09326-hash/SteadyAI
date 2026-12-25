@@ -1,0 +1,25 @@
+{
+  "order": 425,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "invalid_jsonrpc",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "hello": "world"
+  },
+  "status": 200,
+  "responseBody": {
+    "jsonrpc": "2.0",
+    "id": null,
+    "error": {
+      "code": -32600,
+      "message": "Invalid Request"
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

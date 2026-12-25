@@ -1,0 +1,20 @@
+{
+  "order": 281,
+  "group": "c2b_store_cart",
+  "name": "patch_not_in_cart_404",
+  "method": "PATCH",
+  "route": "/api/store/cart/99999999-0000-4000-8000-000000000099",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "quantity": 1
+  },
+  "status": 404,
+  "responseBody": {
+    "error": "Cart item not found"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteadyAI Summary Card</title>
+    <style>
+      :root { color-scheme: light dark; --border: color-mix(in oklab, canvasText 20%, transparent); --muted: color-mix(in oklab, canvasText 64%, transparent); }
+      body { margin: 0; font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: transparent; color: canvasText; }
+      .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+      .title { margin: 0; font-size: 13px; color: var(--muted); }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .tile { border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+      .k { margin: 0; font-size: 11px; color: var(--muted); }
+      .v { margin: 3px 0 0; font-size: 16px; font-weight: 600; }
+      button { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: canvas; color: canvasText; font: inherit; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p class="title">SteadyAI User Summary</p>
+      <div class="grid">
+        <article class="tile"><p class="k">Check-ins</p><p id="checkins" class="v">0</p></article>
+        <article class="tile"><p class="k">Completion Rate</p><p id="rate" class="v">0%</p></article>
+        <article class="tile"><p class="k">Posts</p><p id="posts" class="v">0</p></article>
+        <article class="tile"><p class="k">Total Purchases</p><p id="purchases" class="v">0</p></article>
+      </div>
+      <button id="expand">Expand full summary</button>
+    </main>
+    <script>
+      const openaiHost = window.openai;
+      const checkinsEl = document.getElementById("checkins");
+      const rateEl = document.getElementById("rate");
+      const postsEl = document.getElementById("posts");
+      const purchasesEl = document.getElementById("purchases");
+      const expandBtn = document.getElementById("expand");
+
+      function render() {
+        const output = openaiHost?.toolOutput || {};
+        const checkins = Number(output?.challengeActivity?.checkIns?.total || 0);
+        const rate = Number(output?.challengeActivity?.checkIns?.completionRate || 0);
+        const posts = Number(output?.communityEngagement?.postsCount || 0);
+        const purchases = Number(output?.purchaseHistory?.totalPurchases || 0);
+        checkinsEl.textContent = String(checkins);
+        rateEl.textContent = Math.round(rate * 100) + "%";
+        postsEl.textContent = String(posts);
+        purchasesEl.textContent = String(purchases);
+      }
+
+      expandBtn.addEventListener("click", async () => {
+        if (!openaiHost?.requestDisplayMode) return;
+        await openaiHost.requestDisplayMode({ mode: "fullscreen" });
+      });
+
+      window.addEventListener("openai:set_globals", render, { passive: true });
+      render();
+    </script>
+  </body>
+</html>

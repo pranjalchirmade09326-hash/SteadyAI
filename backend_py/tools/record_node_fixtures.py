@@ -84,6 +84,54 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-deleted-1",
     },
+    "c2a_pw_1": {
+        "sub": "39000000-0000-4000-8000-000000000010",
+        "email": "c2apw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-pw-1",
+    },
+    "c2a_nopw_1": {
+        "sub": "39000000-0000-4000-8000-000000000011",
+        "email": "c2anopw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-nopw-1",
+    },
+    "c2a_del_1": {
+        "sub": "39000000-0000-4000-8000-000000000012",
+        "email": "c2adel@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-del-1",
+    },
+    "c2a_ci_1": {
+        "sub": "39000000-0000-4000-8000-000000000013",
+        "email": "c2aci@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-ci-1",
+    },
+    "c2b_1": {
+        "sub": "39000000-0000-4000-8000-000000000014",
+        "email": "c2b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2b-1",
+    },
+    "p6b_1": {
+        "sub": "39000000-0000-4000-8000-000000000015",
+        "email": "p6b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p6b-1",
+    },
+    "p7_1": {
+        "sub": "39000000-0000-4000-8000-000000000016",
+        "email": "p7_1@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-1",
+    },
+    "p7_optout": {
+        "sub": "39000000-0000-4000-8000-000000000017",
+        "email": "p7_optout@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-optout",
+    },
 }
 
 
@@ -1255,6 +1303,717 @@ async def _record_all(
                 "/api/challenges",
                 user_key="deleted_1",
             )
+
+            # Group: c2a_challenge_join (C2A.1 - challenge join & leave)
+            recorded_date = await reset_db("c2a_challenge_join")
+            active_challenge_id = "50000000-0000-4000-8000-000000000001"
+            inactive_challenge_id = "50000000-0000-4000-8000-000000000002"
+            missing_challenge_id = "99999999-0000-4000-8000-000000000099"
+            await step("c2a_challenge_join", "join_new_member4", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_twice_idempotent", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_member4_204", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_twice_204", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "rejoin_after_dropped", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_unknown_key_ignored", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="member_4", body={"extra": True})
+            await step("c2a_challenge_join", "join_invalid_uuid_400", "POST", "/api/challenges/not-a-uuid/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_not_found_404", "POST", f"/api/challenges/{missing_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_inactive_404", "POST", f"/api/challenges/{inactive_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_invalid_uuid_400", "DELETE", "/api/challenges/not-a-uuid/join", user_key="member_4")
+            await step("c2a_challenge_join", "leave_not_found_204", "DELETE", f"/api/challenges/{missing_challenge_id}/join", user_key="member_4")
+            await step("c2a_challenge_join", "join_no_auth_401", "POST", f"/api/challenges/{active_challenge_id}/join")
+            await step("c2a_challenge_join", "join_bad_auth_401", "POST", f"/api/challenges/{active_challenge_id}/join", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_challenge_join", "join_deactivated_401", "POST", f"/api/challenges/{active_challenge_id}/join", user_key="deactivated_1")
+            await step("c2a_challenge_join", "leave_no_auth_401", "DELETE", f"/api/challenges/{active_challenge_id}/join")
+            await step("c2a_challenge_join", "leave_bad_auth_401", "DELETE", f"/api/challenges/{active_challenge_id}/join", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_challenge_join", "leave_deactivated_401", "DELETE", f"/api/challenges/{active_challenge_id}/join", user_key="deactivated_1")
+
+            # Group: c2a_checkins (C2A.1 - daily wellness check-ins)
+            recorded_date = await reset_db("c2a_checkins")
+            d_today = recorded_date
+            d_m35 = (d_today - dt.timedelta(days=35)).isoformat()
+            d_m10 = (d_today - dt.timedelta(days=10)).isoformat()
+            d_m365 = (d_today - dt.timedelta(days=365)).isoformat()
+            d_m366 = (d_today - dt.timedelta(days=366)).isoformat()
+            d_m364 = (d_today - dt.timedelta(days=364)).isoformat()
+            d_plus1 = (d_today + dt.timedelta(days=1)).isoformat()
+            d_plus5 = (d_today + dt.timedelta(days=5)).isoformat()
+            await step("c2a_checkins", "get_empty_member4", "GET", "/api/check-ins", user_key="member_4", date_sensitive_fields=["today"])
+            await step("c2a_checkins", "get_seeded_default_ci1", "GET", "/api/check-ins", user_key="c2a_ci_1", date_sensitive_fields=["today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_from_only", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m35}, date_sensitive_fields=["from", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_to_only", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"to": d_m10}, date_sensitive_fields=["to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_from_gt_to_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_today.isoformat(), "to": d_m10}, date_sensitive_fields=["from", "to"])
+            await step("c2a_checkins", "get_span_365_days_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m364, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_span_366_days_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m365, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to", "today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "get_span_367_days_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_m366, "to": d_today.isoformat()}, date_sensitive_fields=["from", "to"])
+            await step("c2a_checkins", "get_malformed_date_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": "not-a-date"})
+            await step("c2a_checkins", "get_impossible_date_400", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": "2026-02-30"})
+            await step("c2a_checkins", "get_future_dates_ok", "GET", "/api/check-ins", user_key="c2a_ci_1", query={"from": d_plus1, "to": d_plus5}, date_sensitive_fields=["from", "to", "today"])
+            await step("c2a_checkins", "get_no_auth_401", "GET", "/api/check-ins")
+            await step("c2a_checkins", "get_bad_auth_401", "GET", "/api/check-ins", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_checkins", "get_deactivated_401", "GET", "/api/check-ins", user_key="deactivated_1")
+            valid_ci = {
+                "mood": "HAPPY",
+                "waterIntakeMl": 2200,
+                "physicalActivity": True,
+                "healthyEating": True,
+                "sleepQuality": False,
+                "mindfulness": True,
+                "consistency": "COMPLETED",
+                "reflection": "  Strong focus today! \U0001f4aa  ",
+            }
+            await step("c2a_checkins", "post_valid_ci1_today", "POST", "/api/check-ins", user_key="c2a_ci_1", body=valid_ci, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_duplicate_today_409", "POST", "/api/check-ins", user_key="c2a_ci_1", body=valid_ci)
+            await step("c2a_checkins", "get_after_post_ci1", "GET", "/api/check-ins", user_key="c2a_ci_1", date_sensitive_fields=["today", "entryDate", "checkInDate"])
+            await step("c2a_checkins", "post_mood_energetic_water_0", "POST", "/api/check-ins", user_key="member_4", body={**valid_ci, "mood": "ENERGETIC", "waterIntakeMl": 0, "consistency": "PARTIAL", "reflection": "   "}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_neutral_water_20000", "POST", "/api/check-ins", user_key="member_3", body={**valid_ci, "mood": "NEUTRAL", "waterIntakeMl": 20000, "consistency": "SKIPPED", "reflection": "x" * 500}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_stressed", "POST", "/api/check-ins", user_key="member_2", body={**valid_ci, "mood": "STRESSED", "unknownKey": "ignored"}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_tired_no_reflection", "POST", "/api/check-ins", user_key="member_1", body={k: v for k, v in {**valid_ci, "mood": "TIRED"}.items() if k != "reflection"}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_mood_low", "POST", "/api/check-ins", user_key="coach_1", body={**valid_ci, "mood": "LOW", "reflection": ""}, date_sensitive_fields=["checkInDate", "entryDate"])
+            await step("c2a_checkins", "post_invalid_mood_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "mood": "AMAZING"})
+            await step("c2a_checkins", "post_lowercase_mood_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "mood": "happy"})
+            await step("c2a_checkins", "post_water_20001_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": 20001})
+            await step("c2a_checkins", "post_water_negative_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": -1})
+            await step("c2a_checkins", "post_water_float_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": 1.5})
+            await step("c2a_checkins", "post_water_string_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "waterIntakeMl": "100"})
+            await step("c2a_checkins", "post_reflection_501_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "reflection": "x" * 501})
+            await step("c2a_checkins", "post_reflection_null_400", "POST", "/api/check-ins", user_key="coach_2", body={**valid_ci, "reflection": None})
+            await step("c2a_checkins", "post_missing_habits_400", "POST", "/api/check-ins", user_key="coach_2", body={"mood": "HAPPY", "waterIntakeMl": 500, "consistency": "COMPLETED"})
+            await step("c2a_checkins", "post_empty_body_400", "POST", "/api/check-ins", user_key="coach_2", body={})
+            await step("c2a_checkins", "post_no_auth_401", "POST", "/api/check-ins", body=valid_ci)
+            await step("c2a_checkins", "post_bad_auth_401", "POST", "/api/check-ins", headers={"Authorization": "Bearer invalid-token"}, body=valid_ci)
+            await step("c2a_checkins", "post_deactivated_401", "POST", "/api/check-ins", user_key="deactivated_1", body=valid_ci)
+
+            # Group: c2a_user_settings (C2A.1 - GET & PATCH /api/user/settings)
+            recorded_date = await reset_db("c2a_user_settings")
+            await step("c2a_user_settings", "get_default_no_notif_row_member4", "GET", "/api/user/settings", user_key="member_4")
+            await step("c2a_user_settings", "get_no_auth_401", "GET", "/api/user/settings")
+            await step("c2a_user_settings", "get_bad_auth_401", "GET", "/api/user/settings", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2a_user_settings", "get_deactivated_401", "GET", "/api/user/settings", user_key="deactivated_1")
+            await step("c2a_user_settings", "patch_empty_body_member4", "PATCH", "/api/user/settings", user_key="member_4", body={})
+            await step("c2a_user_settings", "patch_display_name_80_emoji", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "  " + ("A" * 77) + " \U0001f4aa  "})
+            await step("c2a_user_settings", "patch_display_name_empty_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "   "})
+            await step("c2a_user_settings", "patch_display_name_81_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": "A" * 81})
+            await step("c2a_user_settings", "patch_display_name_null_400", "PATCH", "/api/user/settings", user_key="member_4", body={"displayName": None})
+            await step("c2a_user_settings", "patch_age_13", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 13})
+            await step("c2a_user_settings", "patch_age_120", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 120})
+            await step("c2a_user_settings", "patch_age_12_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 12})
+            await step("c2a_user_settings", "patch_age_121_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 121})
+            await step("c2a_user_settings", "patch_age_float_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": 25.5})
+            await step("c2a_user_settings", "patch_age_str_400", "PATCH", "/api/user/settings", user_key="member_4", body={"age": "25"})
+            await step("c2a_user_settings", "patch_age_null", "PATCH", "/api/user/settings", user_key="member_4", body={"age": None})
+            await step("c2a_user_settings", "patch_avatar_https", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "https://cdn.example.com/avatar.png"})
+            await step("c2a_user_settings", "patch_avatar_https_2050_chars", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "https://cdn.example.com/" + ("a" * 2030)})
+            await step("c2a_user_settings", "patch_avatar_http_400", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "http://cdn.example.com/avatar.png"})
+            await step("c2a_user_settings", "patch_avatar_js_400", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": "javascript:alert(1)"})
+            await step("c2a_user_settings", "patch_avatar_null", "PATCH", "/api/user/settings", user_key="member_4", body={"avatarUrl": None})
+            await step("c2a_user_settings", "patch_text_fields_120", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": "g" * 120, "experienceLevel": "e" * 120, "activityLevel": "a" * 120, "timeAvailability": "t" * 120})
+            await step("c2a_user_settings", "patch_text_field_121_400", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": "g" * 121})
+            await step("c2a_user_settings", "patch_text_fields_null", "PATCH", "/api/user/settings", user_key="member_4", body={"primaryGoal": None, "experienceLevel": None, "activityLevel": None, "timeAvailability": None})
+            await step("c2a_user_settings", "patch_lists_20_items", "PATCH", "/api/user/settings", user_key="member_4", body={"dietaryPreferences": [f"diet-{i}" for i in range(20)], "wellnessInterests": ["  sleep  ", "", "sleep", "x" * 50]})
+            await step("c2a_user_settings", "patch_lists_21_items_400", "PATCH", "/api/user/settings", user_key="member_4", body={"dietaryPreferences": [f"d{i}" for i in range(21)]})
+            await step("c2a_user_settings", "patch_lists_item_51_400", "PATCH", "/api/user/settings", user_key="member_4", body={"wellnessInterests": ["w" * 51]})
+            await step("c2a_user_settings", "patch_bool_prefs", "PATCH", "/api/user/settings", user_key="member_4", body={"shareHealthData": True, "personalizedRecommendations": False})
+            await step("c2a_user_settings", "patch_bool_pref_invalid_400", "PATCH", "/api/user/settings", user_key="member_4", body={"shareHealthData": "yes"})
+            await step("c2a_user_settings", "patch_notifications_all_7", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"dailyCheckInReminder": True, "weeklyReflection": True, "communityReplies": False, "emailNotifications": False, "pushNotifications": True, "challengeUpdates": False, "aiRecommendations": False}})
+            await step("c2a_user_settings", "patch_notifications_partial", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"pushNotifications": False}})
+            await step("c2a_user_settings", "patch_notifications_unknown_key_400", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"bogusKey": True}})
+            await step("c2a_user_settings", "patch_notifications_non_bool_400", "PATCH", "/api/user/settings", user_key="member_4", body={"notifications": {"pushNotifications": "true"}})
+            await step("c2a_user_settings", "patch_email_duplicate_409", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "member1@seed.steadyai.test"})
+            await step("c2a_user_settings", "patch_email_same_case_ws", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "  MEMBER4@seed.steadyai.test  "})
+            await step("c2a_user_settings", "patch_email_invalid_400", "PATCH", "/api/user/settings", user_key="member_4", body={"email": "not-an-email"})
+            await step("c2a_user_settings", "patch_unknown_top_key", "PATCH", "/api/user/settings", user_key="member_4", body={"unknownExtra": 123, "displayName": "Member Four Updated"})
+            await step("c2a_user_settings", "patch_no_auth_401", "PATCH", "/api/user/settings", body={"displayName": "Anon"})
+            await step("c2a_user_settings", "patch_bad_auth_401", "PATCH", "/api/user/settings", headers={"Authorization": "Bearer invalid-token"}, body={"displayName": "Bad"})
+            await step("c2a_user_settings", "patch_deactivated_401", "PATCH", "/api/user/settings", user_key="deactivated_1", body={"displayName": "Ghost"})
+            await step("c2a_user_settings", "get_after_patch_member4", "GET", "/api/user/settings", user_key="member_4")
+
+            # Group: c2a_user_password (C2A.1 - keep <= 4 calls per user so 5/min limiter in Python passes)
+            recorded_date = await reset_db("c2a_user_password")
+            await step("c2a_user_password", "no_auth_401", "POST", "/api/user/password", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "bad_auth_401", "POST", "/api/user/password", headers={"Authorization": "Bearer invalid-token"}, body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "deactivated_401", "POST", "/api/user/password", user_key="deactivated_1", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "oauth_no_hash_409", "POST", "/api/user/password", user_key="c2a_nopw_1", body={"currentPassword": "SteadyPass123!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "missing_fields_400", "POST", "/api/user/password", user_key="member_4", body={})
+            await step("c2a_user_password", "wrong_current_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "WrongPassword!", "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "new_7_chars_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "SteadyPass123!", "newPassword": "1234567"})
+            await step("c2a_user_password", "new_129_chars_400", "POST", "/api/user/password", user_key="member_4", body={"currentPassword": "SteadyPass123!", "newPassword": "x" * 129})
+            await step("c2a_user_password", "new_8_chars_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "SteadyPass123!", "newPassword": "12345678"})
+            await step("c2a_user_password", "new_128_chars_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "12345678", "newPassword": "x" * 128})
+            await step("c2a_user_password", "new_same_as_current_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "x" * 128, "newPassword": "x" * 128})
+            await step("c2a_user_password", "change_to_new_200", "POST", "/api/user/password", user_key="c2a_pw_1", body={"currentPassword": "x" * 128, "newPassword": "NewStrongPass99!"})
+            await step("c2a_user_password", "login_old_401", "POST", "/api/auth/login", body={"email": "c2apw@seed.steadyai.test", "password": "SteadyPass123!"})
+            await step("c2a_user_password", "login_new_200", "POST", "/api/auth/login", body={"email": "c2apw@seed.steadyai.test", "password": "NewStrongPass99!"})
+
+            # Group: c2a_user_delete (C2A.1 - account deletion + follow-ups)
+            recorded_date = await reset_db("c2a_user_delete")
+            await step("c2a_user_delete", "no_auth_401", "POST", "/api/user/account/delete", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "bad_auth_401", "POST", "/api/user/account/delete", headers={"Authorization": "Bearer invalid-token"}, body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "deactivated_401", "POST", "/api/user/account/delete", user_key="deactivated_1", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "missing_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={})
+            await step("c2a_user_delete", "lowercase_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "delete my account"})
+            await step("c2a_user_delete", "wrong_confirm_400", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "DELETE"})
+            await step("c2a_user_delete", "correct_delete_200", "POST", "/api/user/account/delete", user_key="c2a_del_1", body={"confirmation": "DELETE MY ACCOUNT"})
+            await step("c2a_user_delete", "me_after_delete_401", "GET", "/api/auth/me", user_key="c2a_del_1")
+            await step("c2a_user_delete", "login_after_delete_401", "POST", "/api/auth/login", body={"email": "c2adel@seed.steadyai.test", "password": "SteadyPass123!"})
+
+            # Group: c2b_store_product_detail (C2B.1 - public GET /api/store/products/:id)
+            p1 = "90000000-0000-4000-8000-000000000001"
+            p2 = "90000000-0000-4000-8000-000000000002"
+            p_inactive = "90000000-0000-4000-8000-000000000003"
+            p_missing = "99999999-0000-4000-8000-000000000099"
+            recorded_date = await reset_db("c2b_store_product_detail")
+            await step("c2b_store_product_detail", "get_p1_public", "GET", f"/api/store/products/{p1}")
+            await step("c2b_store_product_detail", "get_p2_public", "GET", f"/api/store/products/{p2}")
+            await step("c2b_store_product_detail", "get_inactive_404", "GET", f"/api/store/products/{p_inactive}")
+            await step("c2b_store_product_detail", "get_missing_404", "GET", f"/api/store/products/{p_missing}")
+
+            # Group: c2b_store_cart (C2B.1 - GET/POST/PATCH/DELETE /api/store/cart)
+            recorded_date = await reset_db("c2b_store_cart")
+            await step("c2b_store_cart", "get_empty_member4", "GET", "/api/store/cart", user_key="member_4")
+            await step("c2b_store_cart", "get_seeded_c2b1_filters_inactive", "GET", "/api/store/cart", user_key="c2b_1")
+            await step("c2b_store_cart", "get_no_auth_401", "GET", "/api/store/cart")
+            await step("c2b_store_cart", "get_bad_auth_401", "GET", "/api/store/cart", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_cart", "get_deactivated_401", "GET", "/api/store/cart", user_key="deactivated_1")
+            await step("c2b_store_cart", "post_default_qty_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1})
+            await step("c2b_store_cart", "post_null_qty_defaults_1", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": None})
+            await step("c2b_store_cart", "post_qty_1_unknown_extra", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1, "priceCents": 1, "extra": True})
+            await step("c2b_store_cart", "post_qty_over_20_cumulative_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 18})
+            await step("c2b_store_cart", "post_qty_20_exact_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p2, "quantity": 20})
+            await step("c2b_store_cart", "post_qty_0_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 0})
+            await step("c2b_store_cart", "post_qty_21_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 21})
+            await step("c2b_store_cart", "post_qty_neg_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": -1})
+            await step("c2b_store_cart", "post_qty_float_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1.5})
+            await step("c2b_store_cart", "post_qty_str_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": "2"})
+            await step("c2b_store_cart", "post_missing_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={})
+            await step("c2b_store_cart", "post_null_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": None})
+            await step("c2b_store_cart", "post_num_product_id_400", "POST", "/api/store/cart", user_key="member_4", body={"productId": 123})
+            await step("c2b_store_cart", "post_inactive_product_404", "POST", "/api/store/cart", user_key="member_4", body={"productId": p_inactive, "quantity": 1})
+            await step("c2b_store_cart", "post_missing_product_404", "POST", "/api/store/cart", user_key="member_4", body={"productId": p_missing, "quantity": 1})
+            await step("c2b_store_cart", "post_no_auth_401", "POST", "/api/store/cart", body={"productId": p1})
+            await step("c2b_store_cart", "post_bad_auth_401", "POST", "/api/store/cart", headers={"Authorization": "Bearer invalid-token"}, body={"productId": p1})
+            await step("c2b_store_cart", "post_deactivated_401", "POST", "/api/store/cart", user_key="deactivated_1", body={"productId": p1})
+            await step("c2b_store_cart", "patch_qty_1_member4", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_qty_20_unknown_extra", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 20, "extra": True})
+            await step("c2b_store_cart", "patch_qty_0_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 0})
+            await step("c2b_store_cart", "patch_qty_21_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 21})
+            await step("c2b_store_cart", "patch_qty_neg_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": -1})
+            await step("c2b_store_cart", "patch_qty_float_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": 1.5})
+            await step("c2b_store_cart", "patch_qty_str_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": "2"})
+            await step("c2b_store_cart", "patch_missing_qty_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={})
+            await step("c2b_store_cart", "patch_null_qty_400", "PATCH", f"/api/store/cart/{p1}", user_key="member_4", body={"quantity": None})
+            await step("c2b_store_cart", "patch_not_in_cart_404", "PATCH", f"/api/store/cart/{p_missing}", user_key="member_4", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_no_auth_401", "PATCH", f"/api/store/cart/{p1}", body={"quantity": 1})
+            await step("c2b_store_cart", "patch_bad_auth_401", "PATCH", f"/api/store/cart/{p1}", headers={"Authorization": "Bearer invalid-token"}, body={"quantity": 1})
+            await step("c2b_store_cart", "patch_deactivated_401", "PATCH", f"/api/store/cart/{p1}", user_key="deactivated_1", body={"quantity": 1})
+            await step("c2b_store_cart", "delete_existing_204", "DELETE", f"/api/store/cart/{p1}", user_key="member_4")
+            await step("c2b_store_cart", "delete_twice_204", "DELETE", f"/api/store/cart/{p1}", user_key="member_4")
+            await step("c2b_store_cart", "delete_missing_uuid_204", "DELETE", f"/api/store/cart/{p_missing}", user_key="member_4")
+            await step("c2b_store_cart", "delete_no_auth_401", "DELETE", f"/api/store/cart/{p1}")
+            await step("c2b_store_cart", "delete_bad_auth_401", "DELETE", f"/api/store/cart/{p1}", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_cart", "delete_deactivated_401", "DELETE", f"/api/store/cart/{p1}", user_key="deactivated_1")
+
+            # Group: c2b_store_wishlist (C2B.1 - GET/POST/DELETE /api/store/wishlist)
+            recorded_date = await reset_db("c2b_store_wishlist")
+            await step("c2b_store_wishlist", "get_empty_member4", "GET", "/api/store/wishlist", user_key="member_4")
+            await step("c2b_store_wishlist", "get_seeded_c2b1_keeps_inactive", "GET", "/api/store/wishlist", user_key="c2b_1")
+            await step("c2b_store_wishlist", "get_no_auth_401", "GET", "/api/store/wishlist")
+            await step("c2b_store_wishlist", "get_bad_auth_401", "GET", "/api/store/wishlist", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_wishlist", "get_deactivated_401", "GET", "/api/store/wishlist", user_key="deactivated_1")
+            await step("c2b_store_wishlist", "post_add_member4", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p1})
+            await step("c2b_store_wishlist", "post_add_repeat_idempotent", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p1, "extra": True})
+            await step("c2b_store_wishlist", "post_inactive_404", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p_inactive})
+            await step("c2b_store_wishlist", "post_missing_uuid_404", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": p_missing})
+            await step("c2b_store_wishlist", "post_invalid_uuid_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": "not-a-uuid"})
+            await step("c2b_store_wishlist", "post_missing_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={})
+            await step("c2b_store_wishlist", "post_null_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": None})
+            await step("c2b_store_wishlist", "post_num_field_400", "POST", "/api/store/wishlist", user_key="member_4", body={"productId": 123})
+            await step("c2b_store_wishlist", "post_no_auth_401", "POST", "/api/store/wishlist", body={"productId": p1})
+            await step("c2b_store_wishlist", "post_bad_auth_401", "POST", "/api/store/wishlist", headers={"Authorization": "Bearer invalid-token"}, body={"productId": p1})
+            await step("c2b_store_wishlist", "post_deactivated_401", "POST", "/api/store/wishlist", user_key="deactivated_1", body={"productId": p1})
+            await step("c2b_store_wishlist", "delete_existing_204", "DELETE", f"/api/store/wishlist/{p1}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_twice_204", "DELETE", f"/api/store/wishlist/{p1}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_missing_uuid_204", "DELETE", f"/api/store/wishlist/{p_missing}", user_key="member_4")
+            await step("c2b_store_wishlist", "delete_no_auth_401", "DELETE", f"/api/store/wishlist/{p1}")
+            await step("c2b_store_wishlist", "delete_bad_auth_401", "DELETE", f"/api/store/wishlist/{p1}", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_wishlist", "delete_deactivated_401", "DELETE", f"/api/store/wishlist/{p1}", user_key="deactivated_1")
+
+            # Group: c2b_store_orders (C2B.1 - GET /api/store/orders/my)
+            recorded_date = await reset_db("c2b_store_orders")
+            await step("c2b_store_orders", "get_empty_member4", "GET", "/api/store/orders/my", user_key="member_4")
+            await step("c2b_store_orders", "get_single_member1", "GET", "/api/store/orders/my", user_key="member_1")
+            await step("c2b_store_orders", "get_grouped_and_legacy_c2b1", "GET", "/api/store/orders/my", user_key="c2b_1")
+            await step("c2b_store_orders", "get_no_auth_401", "GET", "/api/store/orders/my")
+            await step("c2b_store_orders", "get_bad_auth_401", "GET", "/api/store/orders/my", headers={"Authorization": "Bearer invalid-token"})
+            await step("c2b_store_orders", "get_deactivated_401", "GET", "/api/store/orders/my", user_key="deactivated_1")
+
+            # Group: c2b_store_checkout (C2B.1 - POST /api/store/checkout validation & flow)
+            recorded_date = await reset_db("c2b_store_checkout")
+            valid_checkout = {
+                "customerName": "  Jane Doe  ",
+                "customerEmail": "  JANE@Example.COM  ",
+                "deliveryAddress": "  100 Main St  ",
+                "deliveryCity": "  Austin  ",
+                "deliveryPostalCode": "  78701  ",
+                "deliveryCountry": "  US  ",
+            }
+            await step("c2b_store_checkout", "empty_cart_409_member4", "POST", "/api/store/checkout", user_key="member_4", body=valid_checkout)
+            await step("c2b_store_checkout", "empty_body_400", "POST", "/api/store/checkout", user_key="c2b_1", body={})
+            for missing_key in ("customerName", "customerEmail", "deliveryAddress", "deliveryCity", "deliveryPostalCode", "deliveryCountry"):
+                await step(
+                    "c2b_store_checkout",
+                    f"missing_{missing_key}_400",
+                    "POST",
+                    "/api/store/checkout",
+                    user_key="c2b_1",
+                    body={k: v for k, v in valid_checkout.items() if k != missing_key},
+                )
+            await step("c2b_store_checkout", "whitespace_name_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "customerName": "   "})
+            await step("c2b_store_checkout", "null_city_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryCity": None})
+            await step("c2b_store_checkout", "num_country_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryCountry": 123})
+            await step("c2b_store_checkout", "field_161_chars_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "deliveryAddress": "A" * 161})
+            await step("c2b_store_checkout", "bad_email_400", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "customerEmail": "not-an-email"})
+            await step("c2b_store_checkout", "no_auth_401", "POST", "/api/store/checkout", body=valid_checkout)
+            await step("c2b_store_checkout", "bad_auth_401", "POST", "/api/store/checkout", headers={"Authorization": "Bearer invalid-token"}, body=valid_checkout)
+            await step("c2b_store_checkout", "deactivated_401", "POST", "/api/store/checkout", user_key="deactivated_1", body=valid_checkout)
+            await step("c2b_store_checkout", "valid_c2b1_201", "POST", "/api/store/checkout", user_key="c2b_1", body={**valid_checkout, "totalCents": 1, "status": "PAID"}, date_sensitive_fields=["purchasedAt"])
+            await step("c2b_store_checkout", "cart_empty_after_checkout_200", "GET", "/api/store/cart", user_key="c2b_1")
+            await step("c2b_store_checkout", "second_checkout_409", "POST", "/api/store/checkout", user_key="c2b_1", body=valid_checkout)
+
+            # Group: c2b_store_checkout_bounds (C2B.1 - 160-char delivery fields boundary)
+            recorded_date = await reset_db("c2b_store_checkout_bounds")
+            await step("c2b_store_checkout_bounds", "add_item_member4", "POST", "/api/store/cart", user_key="member_4", body={"productId": p1, "quantity": 1})
+            max_160_checkout = {
+                "customerName": "N" * 160,
+                "customerEmail": ("a" * 148) + "@example.com",
+                "deliveryAddress": "A" * 160,
+                "deliveryCity": "C" * 160,
+                "deliveryPostalCode": "P" * 160,
+                "deliveryCountry": "U" * 160,
+            }
+            await step("c2b_store_checkout_bounds", "checkout_160_chars_201", "POST", "/api/store/checkout", user_key="member_4", body=max_160_checkout, date_sensitive_fields=["purchasedAt"])
+
+            # Group: 6b_assistant_intents (Phase 6B.1 - intent branches, F22 non-food prompts, guest, validation)
+            recorded_date = await reset_db("6b_assistant_intents")
+            await step("6b_assistant_intents", "workout_member1_prefs_media", "POST", "/api/assistant/message", user_key="member_1", body={"message": "Give me a 20 min low impact workout"})
+            await step("6b_assistant_intents", "workout_yoga_guest", "POST", "/api/assistant/message", body={"message": "gentle yoga stretch routine"})
+            await step("6b_assistant_intents", "educator_lesson_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "What does evidence say about protein timing?"})
+            await step("6b_assistant_intents", "educator_myth_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "Is it true or false that lifting makes you bulky?"})
+            await step("6b_assistant_intents", "meal_catalog_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "low calorie chicken lunch"})
+            await step("6b_assistant_intents", "meal_fallback_breakfast_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "healthy breakfast meal idea"})
+            await step("6b_assistant_intents", "habit_coach_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "I missed a few check-ins and need consistency help"})
+            await step("6b_assistant_intents", "community_guide_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "How should I write a supportive community post?"})
+            await step("6b_assistant_intents", "f22_track_progress_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "track my progress"})
+            await step("6b_assistant_intents", "f22_save_streak_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "save my streak"})
+            await step("6b_assistant_intents", "guest_custom_conv_echo", "POST", "/api/assistant/message", body={"message": "simple habit check-in", "conversationId": "guest-custom-id"})
+            await step("6b_assistant_intents", "bad_auth_optional_guest", "POST", "/api/assistant/message", headers={"Authorization": "Bearer invalid-token"}, body={"message": "simple habit check-in"})
+            await step("6b_assistant_intents", "deactivated_optional_guest", "POST", "/api/assistant/message", user_key="deactivated_1", body={"message": "simple habit check-in"})
+            await step("6b_assistant_intents", "overlong_message_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "habit " * 300})
+            await step("6b_assistant_intents", "unknown_extra_keys_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "habit check", "extra": 123, "userId": "30000000-0000-4000-8000-000000000001"})
+            await step("6b_assistant_intents", "empty_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": ""})
+            await step("6b_assistant_intents", "whitespace_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": "   \t\n  "})
+            await step("6b_assistant_intents", "missing_message_400", "POST", "/api/assistant/message", user_key="member_2", body={})
+            await step("6b_assistant_intents", "wrong_type_num_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": 123})
+            await step("6b_assistant_intents", "null_message_400", "POST", "/api/assistant/message", user_key="member_2", body={"message": None})
+
+            # Group: 6b_assistant_nutrition (Phase 6B.1 - nutrition log auth & guest)
+            recorded_date = await reset_db("6b_assistant_nutrition")
+            await step("6b_assistant_nutrition", "known_meal_member1", "POST", "/api/assistant/message", user_key="member_1", body={"message": "Log my lunch: lemon herb chicken salad"}, date_sensitive_fields=["consumedAt"])
+            await step("6b_assistant_nutrition", "heuristic_meal_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "I ate a turkey sandwich for lunch"}, date_sensitive_fields=["consumedAt"])
+            await step("6b_assistant_nutrition", "guest_401", "POST", "/api/assistant/message", body={"message": "Log my lunch: lemon herb chicken salad"})
+
+            # Group: 6b_assistant_continue (Phase 6B.1 - existing own conversationId continuation)
+            recorded_date = await reset_db("6b_assistant_continue")
+            await step("6b_assistant_continue", "continue_own_conv_p6b1", "POST", "/api/assistant/message", user_key="p6b_1", body={"message": "quick habit tip", "conversationId": "6b000000-0000-4000-8000-000000000001"})
+
+            # Group: 6b_assistant_history (Phase 6B.1 - GET /api/assistant/history)
+            recorded_date = await reset_db("6b_assistant_history")
+            await step("6b_assistant_history", "populated_p6b1", "GET", "/api/assistant/history", user_key="p6b_1")
+            await step("6b_assistant_history", "legacy_agent_run_only_member1", "GET", "/api/assistant/history", user_key="member_1")
+            await step("6b_assistant_history", "empty_member4", "GET", "/api/assistant/history", user_key="member_4")
+            await step("6b_assistant_history", "no_auth_401", "GET", "/api/assistant/history")
+            await step("6b_assistant_history", "bad_auth_401", "GET", "/api/assistant/history", headers={"Authorization": "Bearer invalid-token"})
+            await step("6b_assistant_history", "deactivated_401", "GET", "/api/assistant/history", user_key="deactivated_1")
+
+            # Group: 6b_assistant_conversations (Phase 6B.1 - GET /api/assistant/conversations)
+            recorded_date = await reset_db("6b_assistant_conversations")
+            await step("6b_assistant_conversations", "populated_take5_p6b1", "GET", "/api/assistant/conversations", user_key="p6b_1")
+            await step("6b_assistant_conversations", "empty_member4", "GET", "/api/assistant/conversations", user_key="member_4")
+            await step("6b_assistant_conversations", "no_auth_401", "GET", "/api/assistant/conversations")
+            await step("6b_assistant_conversations", "bad_auth_401", "GET", "/api/assistant/conversations", headers={"Authorization": "Bearer invalid-token"})
+            await step("6b_assistant_conversations", "deactivated_401", "GET", "/api/assistant/conversations", user_key="deactivated_1")
+
+            # Group: 7_notifications_inbox (7.1 - GET /api/notifications)
+            recorded_date = await reset_db("7_notifications_inbox")
+            await step("7_notifications_inbox", "populated_member1", "GET", "/api/notifications", user_key="member_1")
+            await step("7_notifications_inbox", "populated_p7_1", "GET", "/api/notifications", user_key="p7_1")
+            await step("7_notifications_inbox", "empty_member4", "GET", "/api/notifications", user_key="member_4")
+            await step("7_notifications_inbox", "no_auth_401", "GET", "/api/notifications")
+            await step("7_notifications_inbox", "bad_auth_401", "GET", "/api/notifications", headers={"Authorization": "Bearer invalid-token"})
+            await step("7_notifications_inbox", "deactivated_401", "GET", "/api/notifications", user_key="deactivated_1")
+
+            # Group: 7_notifications_schedule (7.1 - POST /api/notifications/daily-check-in/schedule)
+            recorded_date = await reset_db("7_notifications_schedule")
+            valid_opt_in = {
+                "dailyCheckInReminder": True,
+                "weeklyReflection": True,
+                "communityReplies": True,
+            }
+            valid_sched = {
+                "timezone": "UTC",
+                "dailyReminderHourLocal": 1,
+                "weeklyReflectionDayLocal": 1,
+                "weeklyReflectionHourLocal": 1,
+            }
+            await step(
+                "7_notifications_schedule",
+                "valid_no_dispatch_p7_1",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched, "dispatchNow": False},
+                date_sensitive_fields=["jobId"],
+            )
+            await step(
+                "7_notifications_schedule",
+                "valid_dispatch_now_p7_1",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched, "dispatchNow": True},
+                date_sensitive_fields=["jobId"],
+            )
+            await step(
+                "7_notifications_schedule",
+                "optout_p7_optout",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_optout",
+                body={
+                    "optIn": {"dailyCheckInReminder": False, "weeklyReflection": False, "communityReplies": False},
+                    "schedule": valid_sched,
+                },
+            )
+            await step(
+                "7_notifications_schedule",
+                "foreign_userid_403",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={
+                    "userId": SEED_USERS["member_2"]["sub"],
+                    "optIn": valid_opt_in,
+                    "schedule": valid_sched,
+                },
+            )
+            await step(
+                "7_notifications_schedule",
+                "missing_optin_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "missing_schedule_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in},
+            )
+            await step(
+                "7_notifications_schedule",
+                "empty_body_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_timezone_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "timezone": "Invalid/Zone"}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_hour_24_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "dailyReminderHourLocal": 24}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "invalid_hour_neg_400",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="p7_1",
+                body={"optIn": valid_opt_in, "schedule": {**valid_sched, "dailyReminderHourLocal": -1}},
+            )
+            await step(
+                "7_notifications_schedule",
+                "no_auth_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "bad_auth_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+            await step(
+                "7_notifications_schedule",
+                "deactivated_401",
+                "POST",
+                "/api/notifications/daily-check-in/schedule",
+                user_key="deactivated_1",
+                body={"optIn": valid_opt_in, "schedule": valid_sched},
+            )
+
+            # Group: 7_notifications_replies (7.1 - POST /api/notifications/replies/event)
+            recorded_date = await reset_db("7_notifications_replies")
+            p7_1_id = SEED_USERS["p7_1"]["sub"]
+            p7_optout_id = SEED_USERS["p7_optout"]["sub"]
+            await step(
+                "7_notifications_replies",
+                "valid_notified_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={
+                    "targetUserId": p7_1_id,
+                    "replyCount": 2,
+                    "occurredAtUtc": "2026-12-07T10:00:00.000Z",
+                },
+            )
+            await step(
+                "7_notifications_replies",
+                "cooldown_repeat_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={"targetUserId": p7_1_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "optout_p7_optout",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_2",
+                body={"targetUserId": p7_optout_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "optout_no_settings_member2",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": SEED_USERS["member_2"]["sub"], "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "self_reply_p7_1",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="p7_1",
+                body={"targetUserId": p7_1_id, "replyCount": 1},
+            )
+            await step(
+                "7_notifications_replies",
+                "foreign_actor_403",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"actorUserId": SEED_USERS["member_2"]["sub"], "targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "empty_actor_403",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"actorUserId": "", "targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "missing_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={},
+            )
+            await step(
+                "7_notifications_replies",
+                "num_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": 123},
+            )
+            await step(
+                "7_notifications_replies",
+                "null_target_400",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="member_1",
+                body={"targetUserId": None},
+            )
+            await step(
+                "7_notifications_replies",
+                "no_auth_401",
+                "POST",
+                "/api/notifications/replies/event",
+                body={"targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "bad_auth_401",
+                "POST",
+                "/api/notifications/replies/event",
+                headers={"Authorization": "Bearer invalid-token"},
+                body={"targetUserId": p7_1_id},
+            )
+            await step(
+                "7_notifications_replies",
+                "deactivated_401",
+                "POST",
+                "/api/notifications/replies/event",
+                user_key="deactivated_1",
+                body={"targetUserId": p7_1_id},
+            )
+
+            if only_groups is None or "8_apps_mcp_discovery" in only_groups:
+                await reset_db("8_apps_mcp_discovery")
+                await step("8_apps_mcp_discovery", "root_manifest", "GET", "/apps/manifest")
+                await step("8_apps_mcp_discovery", "api_manifest", "GET", "/api/apps/manifest")
+                await step("8_apps_mcp_discovery", "root_mcp_info", "GET", "/mcp")
+                await step("8_apps_mcp_discovery", "api_mcp_info", "GET", "/api/mcp")
+
+            if only_groups is None or "8_apps_mcp_oauth_unconfigured" in only_groups:
+                await reset_db("8_apps_mcp_oauth_unconfigured")
+                await step("8_apps_mcp_oauth_unconfigured", "authorize_503", "GET", "/oauth/authorize")
+                await step("8_apps_mcp_oauth_unconfigured", "login_503", "GET", "/oauth/login")
+                await step(
+                    "8_apps_mcp_oauth_unconfigured",
+                    "login_password_503",
+                    "POST",
+                    "/oauth/login/password",
+                    body={"email": "a@b.test", "password": "pw", "return_to": "https://api.steadyai.test/oauth/authorize"},
+                )
+                await step("8_apps_mcp_oauth_unconfigured", "callback_503", "GET", "/oauth/callback")
+                await step(
+                    "8_apps_mcp_oauth_unconfigured",
+                    "token_503",
+                    "POST",
+                    "/oauth/token",
+                    body={"grant_type": "authorization_code", "code": "x"},
+                )
+
+            if only_groups is None or "8_apps_mcp_jsonrpc" in only_groups:
+                await reset_db("8_apps_mcp_jsonrpc")
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "initialize",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "tools_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "resources_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 3, "method": "resources/list"},
+                )
+                for uri_name, uri_val in (
+                    ("agent_card", "ui://widget/steadyai-agent-card.html"),
+                    ("educator_card", "ui://widget/steadyai-educator-card.html"),
+                    ("summary_card", "ui://widget/steadyai-summary-card.html"),
+                    ("workout_card", "ui://widget/steadyai-workout-card.html"),
+                    ("nutrition_card", "ui://widget/steadyai-nutrition-card-v3.html"),
+                ):
+                    await step(
+                        "8_apps_mcp_jsonrpc",
+                        f"resources_read_{uri_name}",
+                        "POST",
+                        "/mcp",
+                        body={"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": uri_val}},
+                    )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "resources_read_missing",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://missing"}},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "invalid_jsonrpc",
+                    "POST",
+                    "/mcp",
+                    body={"hello": "world"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "ping_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 6, "method": "ping"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "tools_call_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 7,
+                        "method": "tools/call",
+                        "params": {"name": "steadyai.generate_checkin_draft", "arguments": {}},
+                    },
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "unknown_method_no_auth_401",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 8, "method": "foo/bar"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "apps_mcp_initialize",
+                    "POST",
+                    "/apps/mcp",
+                    body={"jsonrpc": "2.0", "id": 9, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "api_mcp_initialize",
+                    "POST",
+                    "/api/mcp",
+                    body={"jsonrpc": "2.0", "id": 10, "method": "initialize"},
+                )
+                await step(
+                    "8_apps_mcp_jsonrpc",
+                    "api_apps_mcp_ping_no_auth_401",
+                    "POST",
+                    "/api/apps/mcp",
+                    body={"jsonrpc": "2.0", "id": 11, "method": "ping"},
+                )
 
         return counts
     finally:

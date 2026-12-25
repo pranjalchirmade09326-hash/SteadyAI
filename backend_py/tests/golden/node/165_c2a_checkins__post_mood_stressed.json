@@ -1,0 +1,56 @@
+{
+  "order": 165,
+  "group": "c2a_checkins",
+  "name": "post_mood_stressed",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": {
+    "mood": "STRESSED",
+    "waterIntakeMl": 2200,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "COMPLETED",
+    "reflection": "  Strong focus today! \ud83d\udcaa  ",
+    "unknownKey": "ignored"
+  },
+  "status": 201,
+  "responseBody": {
+    "item": {
+      "id": "ccf07900-512b-4501-997c-b82309b0f118",
+      "userId": "30000000-0000-4000-8000-000000000002",
+      "checkInDate": "2026-12-19T00:00:00.000Z",
+      "entryDate": "2026-12-19T00:00:00.000Z",
+      "mood": "STRESSED",
+      "habits": {
+        "mindfulness": true,
+        "sleepQuality": false,
+        "healthyEating": true,
+        "waterIntakeMl": 2200,
+        "physicalActivity": true
+      },
+      "waterIntakeMl": 2200,
+      "physicalActivity": true,
+      "healthyEating": true,
+      "sleepQuality": false,
+      "mindfulness": true,
+      "consistency": "COMPLETED",
+      "reflection": "Strong focus today! \ud83d\udcaa",
+      "reflectionPrompt": null,
+      "reflectionText": "Strong focus today! \ud83d\udcaa",
+      "encouragement": null,
+      "createdAt": "2026-12-19T17:20:12.561Z",
+      "updatedAt": "2026-12-19T17:20:12.561Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "checkInDate",
+    "entryDate"
+  ]
+}

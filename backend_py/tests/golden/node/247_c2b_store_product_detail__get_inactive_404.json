@@ -1,0 +1,18 @@
+{
+  "order": 247,
+  "group": "c2b_store_product_detail",
+  "name": "get_inactive_404",
+  "method": "GET",
+  "route": "/api/store/products/90000000-0000-4000-8000-000000000003",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 404,
+  "responseBody": {
+    "error": "Product not found"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

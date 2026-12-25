@@ -1,0 +1,51 @@
+{
+  "order": 314,
+  "group": "c2b_store_orders",
+  "name": "get_single_member1",
+  "method": "GET",
+  "route": "/api/store/orders/my",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "items": [
+      {
+        "orderId": "95000000-0000-4000-8000-000000000001",
+        "createdAt": "2026-12-21T00:00:00.000Z",
+        "status": "PAID",
+        "totalCents": 2900,
+        "items": [
+          {
+            "id": "91000000-0000-4000-8000-000000000001",
+            "orderId": "95000000-0000-4000-8000-000000000001",
+            "buyerId": "30000000-0000-4000-8000-000000000001",
+            "productId": "90000000-0000-4000-8000-000000000001",
+            "quantity": 1,
+            "totalCents": 2900,
+            "status": "PAID",
+            "customerName": null,
+            "customerEmail": null,
+            "deliveryAddress": null,
+            "deliveryCity": null,
+            "deliveryPostalCode": null,
+            "deliveryCountry": null,
+            "purchasedAt": "2026-12-21T00:00:00.000Z",
+            "createdAt": "2026-12-21T00:00:00.000Z",
+            "updatedAt": "2026-12-21T00:00:00.000Z",
+            "product": {
+              "id": "90000000-0000-4000-8000-000000000001",
+              "name": "1:1 Form Check Pack",
+              "imageUrl": null,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,42 @@
+{
+  "order": 420,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "resources_read_educator_card",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "resources/read",
+    "params": {
+      "uri": "ui://widget/steadyai-educator-card.html"
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+      "contents": [
+        {
+          "uri": "ui://widget/steadyai-educator-card.html",
+          "mimeType": "text/html;profile=mcp-app",
+          "text": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>SteadyAI Educator Card</title>\n    <style>\n      :root { color-scheme: light dark; --border: color-mix(in oklab, canvasText 20%, transparent); --muted: color-mix(in oklab, canvasText 64%, transparent); }\n      body { margin: 0; font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: transparent; color: canvasText; }\n      .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }\n      .title { margin: 0; font-size: 13px; color: var(--muted); }\n      .body { margin: 0; white-space: pre-wrap; }\n      .chips { display: flex; gap: 8px; flex-wrap: wrap; }\n      .chip { border: 1px solid var(--border); border-radius: 10px; background: canvas; color: canvasText; padding: 6px 9px; font: inherit; cursor: pointer; }\n      ul { margin: 0; padding-left: 18px; }\n      a { color: inherit; }\n    </style>\n  </head>\n  <body>\n    <main class=\"card\">\n      <p id=\"mode\" class=\"title\">SteadyAI Educator</p>\n      <p id=\"text\" class=\"body\">Loading...</p>\n      <div id=\"citationsWrap\" hidden>\n        <p class=\"title\">Citations</p>\n        <ul id=\"citations\"></ul>\n      </div>\n      <div class=\"chips\">\n        <button id=\"clarify\" class=\"chip\">Explain simpler</button>\n        <button id=\"expand\" class=\"chip\">Expand</button>\n      </div>\n    </main>\n    <script>\n      const openaiHost = window.openai;\n      const modeEl = document.getElementById(\"mode\");\n      const textEl = document.getElementById(\"text\");\n      const citationsWrap = document.getElementById(\"citationsWrap\");\n      const citationsEl = document.getElementById(\"citations\");\n      const clarifyBtn = document.getElementById(\"clarify\");\n      const expandBtn = document.getElementById(\"expand\");\n\n      function render() {\n        const output = openaiHost?.toolOutput || {};\n        const mode = output?.mode === \"myth-correction\" ? \"Myth Correction\" : \"Lesson\";\n        modeEl.textContent = \"SteadyAI Educator - \" + mode;\n        const text = output?.suggestedCorrection || output?.lesson || \"No educator output available.\";\n        textEl.textContent = text;\n\n        const citations = Array.isArray(output?.citations) ? output.citations : [];\n        citationsEl.innerHTML = \"\";\n        citationsWrap.hidden = citations.length === 0;\n        citations.forEach((item) => {\n          const li = document.createElement(\"li\");\n          const a = document.createElement(\"a\");\n          a.href = typeof item?.url === \"string\" ? item.url : \"#\";\n          a.textContent = typeof item?.title === \"string\" ? item.title : \"Reference\";\n          a.target = \"_blank\";\n          a.rel = \"noopener noreferrer\";\n          li.appendChild(a);\n          citationsEl.appendChild(li);\n        });\n      }\n\n      async function sendFollowUp(text) {\n        if (!openaiHost?.sendFollowUpMessage) return;\n        await openaiHost.sendFollowUpMessage({ prompt: text, scrollToBottom: true });\n      }\n\n      clarifyBtn.addEventListener(\"click\", () => sendFollowUp(\"Please explain this in simpler language for a beginner.\"));\n      expandBtn.addEventListener(\"click\", async () => {\n        if (!openaiHost?.requestDisplayMode) return;\n        await openaiHost.requestDisplayMode({ mode: \"fullscreen\" });\n      });\n\n      window.addEventListener(\"openai:set_globals\", render, { passive: true });\n      render();\n    </script>\n  </body>\n</html>",
+          "_meta": {
+            "ui": {
+              "prefersBorder": true
+            },
+            "openai/widgetDescription": "Interactive educator card with citations and clarification action.",
+            "openai/widgetPrefersBorder": true
+          }
+        }
+      ]
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,18 @@
+{
+  "order": 243,
+  "group": "c2a_user_delete",
+  "name": "me_after_delete_401",
+  "method": "GET",
+  "route": "/api/auth/me",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2a_del_1",
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

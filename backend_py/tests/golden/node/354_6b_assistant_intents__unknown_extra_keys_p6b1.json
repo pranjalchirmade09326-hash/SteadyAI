@@ -1,0 +1,73 @@
+{
+  "order": 354,
+  "group": "6b_assistant_intents",
+  "name": "unknown_extra_keys_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "habit check",
+    "extra": 123,
+    "userId": "30000000-0000-4000-8000-000000000001"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "You logged progress this week, and each check-in adds useful momentum. A 0% completion rate suggests the routine can be simplified for better consistency.\n\n**Next step \u2014 Use a smaller daily baseline**: Set one minimum daily action that can be finished in under 10 minutes and complete it before your main task.\n*Why it helps*: A smaller starting step lowers friction and makes consistency easier on busy days. Easy win.",
+    "conversationId": "c4e2ce9a-37e6-4a6a-9e3f-7956de85322f",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "HABIT_COACH",
+    "intent": "CHECK_IN",
+    "toolInvocations": [
+      "steadyai.ask_agent"
+    ],
+    "agentRunId": "88e87d44-f589-4d50-888a-34b35aec87ff",
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "You logged progress this week, and each check-in adds useful momentum. A 0% completion rate suggests the routine can be simplified for better consistency.\n\n**Next step \u2014 Use a smaller daily baseline**: Set one minimum daily action that can be finished in under 10 minutes and complete it before your main task.\n*Why it helps*: A smaller starting step lowers friction and makes consistency easier on busy days. Easy win."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Tone: Supportive and non-judgmental language applied.",
+          "Focus: Weekly adjustment centered around: \"habit check\".",
+          "Actionability: Suggested difficulty: easy.",
+          "Encouragement: Encouragement score: N/A/10"
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for a 7-day reset plan.",
+          "Ask for one tiny daily habit.",
+          "Ask for a fallback plan on busy days."
+        ],
+        "actions": [
+          {
+            "label": "7-Day Reset",
+            "prompt": "Give me a 7-day reset plan with small daily actions."
+          },
+          {
+            "label": "Tiny Habit",
+            "prompt": "Suggest one tiny habit I can complete in under 10 minutes daily."
+          },
+          {
+            "label": "Busy Day Fallback",
+            "prompt": "Give a fallback plan for overtime or very busy days."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

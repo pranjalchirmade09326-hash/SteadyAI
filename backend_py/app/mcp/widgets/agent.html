@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteadyAI Agent Card</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --border: color-mix(in oklab, canvasText 18%, transparent);
+        --muted: color-mix(in oklab, canvasText 64%, transparent);
+        --surface: color-mix(in oklab, canvas 95%, canvasText 5%);
+      }
+      body {
+        margin: 0;
+        font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: canvasText;
+        background: transparent;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--surface);
+        display: grid;
+        gap: 10px;
+      }
+      .title {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .body {
+        margin: 0;
+        font-size: 14px;
+        white-space: pre-wrap;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .action-block {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        display: grid;
+        gap: 6px;
+      }
+      .action-title {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .action-help {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .button-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button {
+        border: 1px solid var(--border);
+        background: canvas;
+        color: canvasText;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .primary {
+        background: canvasText;
+        color: canvas;
+      }
+      .meta {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p id="agent" class="title">SteadyAI Agent</p>
+      <p id="text" class="body">Loading response...</p>
+      <div class="actions">
+        <button id="simplify" class="primary">Make simpler</button>
+        <button id="weekly">7-day version</button>
+        <button id="expand">Expand</button>
+      </div>
+      <p id="status" class="meta"></p>
+    </main>
+    <script>
+      const openaiHost = window.openai;
+      const textEl = document.getElementById("text");
+      const agentEl = document.getElementById("agent");
+      const statusEl = document.getElementById("status");
+      const simplifyBtn = document.getElementById("simplify");
+      const weeklyBtn = document.getElementById("weekly");
+      const expandBtn = document.getElementById("expand");
+
+      function currentToolOutput() {
+        return openaiHost?.toolOutput || {};
+      }
+
+      function currentToolInput() {
+        return openaiHost?.toolInput || {};
+      }
+
+      function render() {
+        const output = currentToolOutput();
+        const input = currentToolInput();
+        const responseText = typeof output?.text === "string" ? output.text : "No response available.";
+        const agentType = typeof input?.agentType === "string" ? input.agentType : "AGENT";
+        textEl.textContent = responseText;
+        agentEl.textContent = "SteadyAI " + agentType.replaceAll("_", " ");
+      }
+
+      async function askFollowUp(instruction) {
+        if (!openaiHost?.sendFollowUpMessage) {
+          statusEl.textContent = "Follow-up actions are unavailable in this client.";
+          return;
+        }
+        const input = currentToolInput();
+        const basePrompt = typeof input?.prompt === "string" ? input.prompt : "";
+        const nextPrompt = basePrompt ? basePrompt + " " + instruction : instruction;
+        statusEl.textContent = "Sending follow-up...";
+        await openaiHost.sendFollowUpMessage({ prompt: nextPrompt, scrollToBottom: true });
+        statusEl.textContent = "Follow-up sent.";
+      }
+
+      simplifyBtn.addEventListener("click", () => askFollowUp("Please make this simpler and shorter."));
+      weeklyBtn.addEventListener("click", () => askFollowUp("Turn this into a practical 7-day plan."));
+      expandBtn.addEventListener("click", async () => {
+        if (!openaiHost?.requestDisplayMode) {
+          statusEl.textContent = "Expand mode is unavailable in this client.";
+          return;
+        }
+        await openaiHost.requestDisplayMode({ mode: "fullscreen" });
+      });
+
+      window.addEventListener(
+        "openai:set_globals",
+        () => {
+          render();
+        },
+        { passive: true }
+      );
+
+      render();
+    </script>
+  </body>
+</html>

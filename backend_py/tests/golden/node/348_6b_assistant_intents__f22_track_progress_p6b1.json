@@ -1,0 +1,71 @@
+{
+  "order": 348,
+  "group": "6b_assistant_intents",
+  "name": "f22_track_progress_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "track my progress"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "You logged progress this week, and each check-in adds useful momentum. A 0% completion rate suggests the routine can be simplified for better consistency.\n\n**Next step \u2014 Use a smaller daily baseline**: Set one minimum daily action that can be finished in under 10 minutes and complete it before your main task.\n*Why it helps*: A smaller starting step lowers friction and makes consistency easier on busy days. Easy win.",
+    "conversationId": "c2965184-c84d-4a4c-a619-d67a0285910b",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "HABIT_COACH",
+    "intent": "TRACKING",
+    "toolInvocations": [
+      "steadyai.ask_agent"
+    ],
+    "agentRunId": "4d5f54d8-1386-427a-b68f-9a97d4ffe433",
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "You logged progress this week, and each check-in adds useful momentum. A 0% completion rate suggests the routine can be simplified for better consistency.\n\n**Next step \u2014 Use a smaller daily baseline**: Set one minimum daily action that can be finished in under 10 minutes and complete it before your main task.\n*Why it helps*: A smaller starting step lowers friction and makes consistency easier on busy days. Easy win."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Tone: Supportive and non-judgmental language applied.",
+          "Focus: Weekly adjustment centered around: \"track my progress\".",
+          "Actionability: Suggested difficulty: easy.",
+          "Encouragement: Encouragement score: N/A/10"
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Review data permissions.",
+          "Sync today's steps and activity.",
+          "Use reports to spot patterns before changing the plan."
+        ],
+        "actions": [
+          {
+            "label": "Review Permissions",
+            "prompt": "Show me which phone and health data permissions I should enable first."
+          },
+          {
+            "label": "Sync Activity",
+            "prompt": "Help me sync today\u2019s phone activity data into Steady AI."
+          },
+          {
+            "label": "Explain Reports",
+            "prompt": "Explain how to use synced phone data in my weekly report."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

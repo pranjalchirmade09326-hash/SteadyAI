@@ -1,0 +1,57 @@
+{
+  "order": 418,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "resources_list",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "resources/list"
+  },
+  "status": 200,
+  "responseBody": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+      "resources": [
+        {
+          "uri": "ui://widget/steadyai-agent-card.html",
+          "name": "SteadyAI Agent Card",
+          "description": "Interactive card for agent responses with quick follow-up actions.",
+          "mimeType": "text/html;profile=mcp-app"
+        },
+        {
+          "uri": "ui://widget/steadyai-educator-card.html",
+          "name": "SteadyAI Educator Card",
+          "description": "Interactive educational card with context and citations.",
+          "mimeType": "text/html;profile=mcp-app"
+        },
+        {
+          "uri": "ui://widget/steadyai-summary-card.html",
+          "name": "SteadyAI Summary Card",
+          "description": "Interactive user summary card with compact metrics.",
+          "mimeType": "text/html;profile=mcp-app"
+        },
+        {
+          "uri": "ui://widget/steadyai-workout-card.html",
+          "name": "SteadyAI Workout Card",
+          "description": "Interactive workout card showing today's exercises with GIFs.",
+          "mimeType": "text/html;profile=mcp-app"
+        },
+        {
+          "uri": "ui://widget/steadyai-nutrition-card-v3.html",
+          "name": "SteadyAI Nutrition Card",
+          "description": "Interactive nutrition coaching card with macro breakdown and quick adjustment actions.",
+          "mimeType": "text/html;profile=mcp-app"
+        }
+      ]
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

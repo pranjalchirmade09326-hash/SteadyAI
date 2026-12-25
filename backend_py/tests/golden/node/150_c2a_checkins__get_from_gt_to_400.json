@@ -1,0 +1,24 @@
+{
+  "order": 150,
+  "group": "c2a_checkins",
+  "name": "get_from_gt_to_400",
+  "method": "GET",
+  "route": "/api/check-ins",
+  "query": {
+    "from": "2026-12-19",
+    "to": "2026-12-09"
+  },
+  "requestHeaders": {},
+  "userKey": "c2a_ci_1",
+  "requestBody": null,
+  "status": 400,
+  "responseBody": {
+    "error": "from and to must be valid dates within a 366-day range"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "from",
+    "to"
+  ]
+}

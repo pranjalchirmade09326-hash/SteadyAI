@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import secrets
 from functools import lru_cache
 from typing import Annotated, Any, Literal
@@ -12,6 +13,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 AppEnv = Literal["development", "test", "production"]
 LlmProvider = Literal["gemini", "openai", "groq", "fake"]
 NutritionAiProvider = Literal["gemini", "groq"]
+NotificationDispatcherName = Literal["console", "in_app", "none"]
 
 _PROCESS_DEV_JWT_SECRET: str = secrets.token_hex(32)
 
@@ -135,8 +137,14 @@ class Settings(BaseSettings):
     apps_mcp_api_key: str = Field(default="", alias="APPS_MCP_API_KEY")
     public_base_url: str = Field(default="", alias="PUBLIC_BASE_URL")
     openai_apps_challenge_token: str = Field(default="", alias="OPENAI_APPS_CHALLENGE_TOKEN")
+    oauth_allowed_redirect_uris: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        alias="OAUTH_ALLOWED_REDIRECT_URIS",
+    )
 
     cors_origins: Annotated[list[str], NoDecode] | None = Field(default=None, alias="CORS_ORIGINS")
+    trusted_proxy_ips: Annotated[list[str], NoDecode] = Field(default_factory=list, alias="TRUSTED_PROXY_IPS")
+    notification_dispatcher: NotificationDispatcherName = Field(default="console", alias="NOTIFICATION_DISPATCHER")
 
     @field_validator("app_env", mode="before")
     @classmethod
@@ -194,6 +202,23 @@ class Settings(BaseSettings):
             return []
         return [host.lower() for host in _parse_comma_list(value)]
 
+    @field_validator("oauth_allowed_redirect_uris", mode="before")
+    @classmethod
+    def parse_oauth_allowed_redirect_uris(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        return _parse_comma_list(value, strip_trailing_slash=False, drop_wildcard=True)
+
+    @field_validator("notification_dispatcher", mode="before")
+    @classmethod
+    def validate_notification_dispatcher(cls, value: object) -> str:
+        if value is None or str(value).strip() == "":
+            return "console"
+        lowered = str(value).strip().lower()
+        if lowered not in {"console", "in_app", "none"}:
+            raise ValueError(f"Invalid NOTIFICATION_DISPATCHER: {value!r}")
+        return lowered
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str] | None:
@@ -201,12 +226,32 @@ class Settings(BaseSettings):
             return None
         return _parse_comma_list(value, strip_trailing_slash=True, drop_wildcard=True)
 
+    @field_validator("trusted_proxy_ips", mode="before")
+    @classmethod
+    def parse_trusted_proxy_ips(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        entries = _parse_comma_list(value, strip_trailing_slash=False, drop_wildcard=False)
+        for entry in entries:
+            if entry == "*":
+                raise ValueError("TRUSTED_PROXY_IPS must not contain wildcard '*'")
+            try:
+                ipaddress.ip_network(entry, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"Invalid IP or CIDR in TRUSTED_PROXY_IPS: {entry!r}") from exc
+        return entries
+
     @model_validator(mode="after")
     def finalize_settings(self) -> Settings:
         self.jwt_secret = self.jwt_secret.strip()
         self.database_url = self.database_url.strip()
         self.redis_url = self.redis_url.strip()
         self.api_key_encryption_key = self.api_key_encryption_key.strip()
+        self.public_base_url = self.public_base_url.strip()
+        self.apps_mcp_api_key = self.apps_mcp_api_key.strip()
+
+        if self.apps_mcp_api_key and len(self.apps_mcp_api_key) < 32:
+            raise ValueError("APPS_MCP_API_KEY must be at least 32 characters when set")
 
         if self.api_key_encryption_key:
             try:
@@ -224,8 +269,19 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be non-empty in production")
             if not self.redis_url:
                 raise ValueError("REDIS_URL must be non-empty in production")
+            redis_scheme = urlsplit(self.redis_url).scheme.lower()
+            if redis_scheme not in {"redis", "rediss"}:
+                raise ValueError("REDIS_URL must use redis:// or rediss:// scheme in production")
             if not self.api_key_encryption_key:
                 raise ValueError("API_KEY_ENCRYPTION_KEY must be non-empty in production")
+            if self.public_base_url:
+                pub_parts = urlsplit(self.public_base_url)
+                if pub_parts.scheme.lower() != "https" or not pub_parts.hostname:
+                    raise ValueError("PUBLIC_BASE_URL must use https:// in production")
+            elif self.supabase_url.strip() and self.supabase_publishable_key.strip():
+                raise ValueError(
+                    "PUBLIC_BASE_URL must be set to an https:// URL in production when Supabase OAuth is configured"
+                )
         elif not self.jwt_secret:
             self.jwt_secret = _PROCESS_DEV_JWT_SECRET
 
@@ -244,6 +300,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return self.cors_origins if self.cors_origins is not None else []
+
+    @property
+    def trusted_proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        return tuple(ipaddress.ip_network(entry, strict=False) for entry in self.trusted_proxy_ips)
 
     @property
     def llm_provider_order(self) -> list[LlmProvider]:

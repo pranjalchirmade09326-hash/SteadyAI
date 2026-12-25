@@ -1,0 +1,30 @@
+{
+  "order": 388,
+  "group": "7_notifications_schedule",
+  "name": "invalid_timezone_400",
+  "method": "POST",
+  "route": "/api/notifications/daily-check-in/schedule",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": {
+    "optIn": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": true
+    },
+    "schedule": {
+      "timezone": "Invalid/Zone",
+      "dailyReminderHourLocal": 1,
+      "weeklyReflectionDayLocal": 1,
+      "weeklyReflectionHourLocal": 1
+    }
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Invalid timezone"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

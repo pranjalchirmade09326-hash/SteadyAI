@@ -1,0 +1,22 @@
+{
+  "order": 428,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "unknown_method_no_auth_401",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "foo/bar"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing bearer token"
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

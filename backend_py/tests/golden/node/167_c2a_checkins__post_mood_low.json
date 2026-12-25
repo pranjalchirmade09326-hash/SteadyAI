@@ -1,0 +1,55 @@
+{
+  "order": 167,
+  "group": "c2a_checkins",
+  "name": "post_mood_low",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_1",
+  "requestBody": {
+    "mood": "LOW",
+    "waterIntakeMl": 2200,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "COMPLETED",
+    "reflection": ""
+  },
+  "status": 201,
+  "responseBody": {
+    "item": {
+      "id": "e772f8e7-7540-4fc9-bac8-fc62fbe04f16",
+      "userId": "20000000-0000-4000-8000-000000000001",
+      "checkInDate": "2026-12-19T00:00:00.000Z",
+      "entryDate": "2026-12-19T00:00:00.000Z",
+      "mood": "LOW",
+      "habits": {
+        "mindfulness": true,
+        "sleepQuality": false,
+        "healthyEating": true,
+        "waterIntakeMl": 2200,
+        "physicalActivity": true
+      },
+      "waterIntakeMl": 2200,
+      "physicalActivity": true,
+      "healthyEating": true,
+      "sleepQuality": false,
+      "mindfulness": true,
+      "consistency": "COMPLETED",
+      "reflection": null,
+      "reflectionPrompt": null,
+      "reflectionText": null,
+      "encouragement": null,
+      "createdAt": "2026-12-19T17:20:12.869Z",
+      "updatedAt": "2026-12-19T17:20:12.869Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "checkInDate",
+    "entryDate"
+  ]
+}

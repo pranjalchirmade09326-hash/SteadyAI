@@ -1,0 +1,22 @@
+{
+  "order": 207,
+  "group": "c2a_user_settings",
+  "name": "patch_lists_item_51_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "wellnessInterests": [
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+    ]
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Wellness interests must be a list of up to 20 short values."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

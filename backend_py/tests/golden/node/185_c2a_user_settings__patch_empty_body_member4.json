@@ -1,0 +1,32 @@
+{
+  "order": 185,
+  "group": "c2a_user_settings",
+  "name": "patch_empty_body_member4",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {},
+  "status": 200,
+  "responseBody": {
+    "id": "30000000-0000-4000-8000-000000000004",
+    "email": "member4@seed.steadyai.test",
+    "displayName": "Seed Member Four",
+    "avatarUrl": null,
+    "age": null,
+    "primaryGoal": null,
+    "experienceLevel": null,
+    "activityLevel": null,
+    "timeAvailability": null,
+    "dietaryPreferences": [],
+    "wellnessInterests": [],
+    "shareHealthData": false,
+    "personalizedRecommendations": true,
+    "notificationSettings": null,
+    "notifications": null
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

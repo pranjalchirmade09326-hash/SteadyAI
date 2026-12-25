@@ -1,0 +1,25 @@
+{
+  "order": 130,
+  "group": "c2a_challenge_join",
+  "name": "join_twice_idempotent",
+  "method": "POST",
+  "route": "/api/challenges/50000000-0000-4000-8000-000000000001/join",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "participation": {
+      "id": "ad89312b-719d-4dcb-96a8-098596b4f1a7",
+      "challengeId": "50000000-0000-4000-8000-000000000001",
+      "userId": "30000000-0000-4000-8000-000000000004",
+      "status": "JOINED",
+      "createdAt": "2026-12-19T17:20:01.872Z",
+      "updatedAt": "2026-12-19T17:20:02.268Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,22 @@
+{
+  "order": 219,
+  "group": "c2a_user_settings",
+  "name": "patch_bad_auth_401",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {
+    "Authorization": "Bearer invalid-token"
+  },
+  "userKey": null,
+  "requestBody": {
+    "displayName": "Bad"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

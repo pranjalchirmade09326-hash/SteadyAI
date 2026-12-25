@@ -51,9 +51,13 @@ SEED_CHALLENGE_ID = "50000000-0000-4000-8000-000000000001"
 SEED_POST_ID = "80000000-0000-4000-8000-000000000001"
 SEED_ENTRY_ID = "61000000-0000-4000-8000-000000000001"
 SEED_PRODUCT_ID = "90000000-0000-4000-8000-000000000001"
+SEED_PRODUCT_2_ID = "90000000-0000-4000-8000-000000000002"
+SEED_INACTIVE_PRODUCT_ID = "90000000-0000-4000-8000-000000000003"
 SEED_FEEDBACK_REQ_ID = "92000000-0000-4000-8000-000000000002"
 OTHER_MEMBER_ID = test_contract.SEED_USERS["member_2"]["sub"]
 PRIMARY_MEMBER_ID = test_contract.SEED_USERS["member_1"]["sub"]
+P7_USER_ID = test_contract.SEED_USERS["p7_1"]["sub"]
+P7_OPTOUT_USER_ID = test_contract.SEED_USERS["p7_optout"]["sub"]
 RANDOM_UUID = "99999999-0000-4000-8000-000000000099"
 
 _ROLE_TO_SEED_KEY: dict[str, str] = {
@@ -66,6 +70,14 @@ _ROLE_TO_SEED_KEY: dict[str, str] = {
     "member4": "member_4",
     "deactivated": "deactivated_1",
     "deleted": "deleted_1",
+    "c2a_pw": "c2a_pw_1",
+    "c2a_nopw": "c2a_nopw_1",
+    "c2a_del": "c2a_del_1",
+    "c2a_ci": "c2a_ci_1",
+    "c2b": "c2b_1",
+    "p6b": "p6b_1",
+    "p7_1": "p7_1",
+    "p7_optout": "p7_optout",
 }
 
 PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -77,10 +89,15 @@ PYTHON_ONLY_ROUTES: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
-# Rate-limited routes on FastAPI (10/min auth, 20/min LLM per-IP/user bucket).
-RATE_LIMITED_PATHS: frozenset[str] = frozenset(
-    {"/api/auth/register", "/api/auth/login", "/api/agents/respond", "/api/educator"}
-)
+# Rate-limited routes on FastAPI (10/min auth, 20/min LLM, 5/min password change).
+RATE_LIMITED_PATHS: dict[str, int] = {
+    "/api/auth/register": 8,
+    "/api/auth/login": 8,
+    "/api/agents/respond": 8,
+    "/api/educator": 8,
+    "/api/assistant/message": 8,
+    "/api/user/password": 4,
+}
 
 FieldKind = Literal["str", "num", "bool", "list", "dict", "rpe"]
 RoleKind = Literal[
@@ -94,6 +111,14 @@ RoleKind = Literal[
     "admin",
     "deactivated",
     "deleted",
+    "c2a_pw",
+    "c2a_nopw",
+    "c2a_del",
+    "c2a_ci",
+    "c2b",
+    "p6b",
+    "p7_1",
+    "p7_optout",
 ]
 DiffKind = Literal["STATUS_DIFF", "SHAPE_KEY_DIFF", "SHAPE_TYPE_DIFF", "VALUE_DIFF", "ERROR_TEXT_DIFF"]
 
@@ -210,6 +235,7 @@ def _shared_base_env() -> dict[str, str]:
         "GEMINI_API_KEY": "",
         "GROQ_API_KEY": "",
         "APPS_MCP_API_KEY": "",
+        "PUBLIC_BASE_URL": "https://api.steadyai.test",
         "OPENAI_APPS_CHALLENGE_TOKEN": "",
         "PAYMENTS_ENABLED": "false",
         "IMAGE_URL_ALLOWED_HOSTS": "",
@@ -598,6 +624,59 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                     raw_content=b"not-json",
                     content_type="application/json",
                 ),
+                ProbeCase(
+                    "initialize",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                ),
+                ProbeCase(
+                    "tools_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                ),
+                ProbeCase(
+                    "resources_list",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 3, "method": "resources/list"},
+                ),
+                ProbeCase(
+                    "resources_read_agent",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 4,
+                        "method": "resources/read",
+                        "params": {"uri": "ui://widget/steadyai-agent-card.html"},
+                    },
+                ),
+                ProbeCase(
+                    "resources_read_missing",
+                    "POST",
+                    "/mcp",
+                    body={"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://missing"}},
+                ),
+                ProbeCase(
+                    "octet_stream_init",
+                    "POST",
+                    "/mcp",
+                    raw_content=b'{"jsonrpc":"2.0","id":6,"method":"initialize"}',
+                    content_type="application/octet-stream",
+                ),
+                ProbeCase(
+                    "tools_call_unauth",
+                    "POST",
+                    "/mcp",
+                    body={
+                        "jsonrpc": "2.0",
+                        "id": 7,
+                        "method": "tools/call",
+                        "params": {"name": "steadyai.generate_checkin_draft", "arguments": {}},
+                    },
+                ),
             ),
         ),
         RouteProbeSpec(
@@ -627,6 +706,61 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             valid_body={"jsonrpc": "2.0", "id": 1, "method": "ping"},
             test_unauth=False,
         ),
+        # Phase 8 discovery, metadata & OAuth routes (root + /api alias per Q10)
+        *[
+            RouteProbeSpec("GET", f"{pfx}{p}", f"{pfx}{p}", f"GET {pfx}{p}", None, test_unauth=False)
+            for pfx in ("", "/api")
+            for p in (
+                "/apps/manifest",
+                "/mcp",
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-protected-resource/mcp",
+                "/.well-known/oauth-authorization-server",
+                "/.well-known/oauth-authorization-server/mcp",
+                "/.well-known/openid-configuration",
+                "/mcp/.well-known/openid-configuration",
+                "/oauth/authorize",
+                "/oauth/login",
+                "/oauth/callback",
+            )
+        ],
+        *[
+            RouteProbeSpec(
+                "POST",
+                f"{pfx}/oauth/login/password",
+                f"{pfx}/oauth/login/password",
+                f"POST {pfx}/oauth/login/password",
+                None,
+                valid_body={
+                    "email": "a@b.test",
+                    "password": "pw",
+                    "return_to": "https://api.steadyai.test/oauth/authorize",
+                },
+                test_unauth=False,
+            )
+            for pfx in ("", "/api")
+        ],
+        *[
+            RouteProbeSpec(
+                "POST",
+                f"{pfx}/oauth/token",
+                f"{pfx}/oauth/token",
+                f"POST {pfx}/oauth/token",
+                None,
+                valid_body={"grant_type": "authorization_code", "code": "x"},
+                test_unauth=False,
+                extra_probes=(
+                    ProbeCase(
+                        "form_encoded_503",
+                        "POST",
+                        f"{pfx}/oauth/token",
+                        raw_content=b"grant_type=authorization_code&code=x",
+                        content_type="application/x-www-form-urlencoded",
+                    ),
+                ),
+            )
+            for pfx in ("", "/api")
+        ],
         RouteProbeSpec("GET", "/api/health", "/api/health", "GET /api/health", None, test_unauth=False),
         RouteProbeSpec(
             "GET",
@@ -793,6 +927,98 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
         ),
         RouteProbeSpec(
             "GET",
+            "/api/user/settings",
+            "/api/user/settings",
+            "GET /api/user/settings",
+            "member4",
+            extra_probes=(
+                ProbeCase("with_notif_row", "GET", "/api/user/settings", "c2a_del"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/user/settings", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "PATCH",
+            "/api/user/settings",
+            "/api/user/settings",
+            "PATCH /api/user/settings",
+            "member4",
+            mutating=True,
+            valid_body={
+                "displayName": "Updated Name",
+                "age": 30,
+                "avatarUrl": "https://cdn.example.com/a.png",
+                "primaryGoal": "Consistency",
+                "dietaryPreferences": ["high-protein"],
+                "wellnessInterests": ["sleep", "sleep"],
+                "shareHealthData": True,
+                "personalizedRecommendations": False,
+                "notifications": {"pushNotifications": True},
+            },
+            field_types={
+                "displayName": "str",
+                "email": "str",
+                "age": "num",
+                "avatarUrl": "str",
+                "primaryGoal": "str",
+                "shareHealthData": "bool",
+                "personalizedRecommendations": "bool",
+                "notifications": "dict",
+            },
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase("empty_body", "PATCH", "/api/user/settings", "member4", body={}, mutating=True),
+                ProbeCase("duplicate_email", "PATCH", "/api/user/settings", "member4", body={"email": "member1@seed.steadyai.test"}, mutating=True),
+                ProbeCase("avatar_http", "PATCH", "/api/user/settings", "member4", body={"avatarUrl": "http://example.com/a.png"}, mutating=True),
+                ProbeCase("avatar_js", "PATCH", "/api/user/settings", "member4", body={"avatarUrl": "javascript:alert(1)"}, mutating=True),
+                ProbeCase("age_float", "PATCH", "/api/user/settings", "member4", body={"age": 25.5}, mutating=True),
+                ProbeCase("notif_unknown_key", "PATCH", "/api/user/settings", "member4", body={"notifications": {"bogus": True}}, mutating=True),
+                ProbeCase("notif_empty_list", "PATCH", "/api/user/settings", "member4", body={"notifications": []}, mutating=True),
+                ProbeCase("notif_str_list", "PATCH", "/api/user/settings", "member4", body={"notifications": ["x"]}, mutating=True),
+                ProbeCase("text_plain_not_json", "PATCH", "/api/user/settings", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "PATCH", "/api/user/settings", "member4", raw_content=b"{}", content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "PATCH", "/api/user/settings", "deactivated", body={}),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/user/password",
+            "/api/user/password",
+            "POST /api/user/password",
+            "c2a_pw",
+            mutating=True,
+            valid_body={"currentPassword": SEED_PASSWORD, "newPassword": "NewStrongPassword99!"},
+            required_fields=("currentPassword", "newPassword"),
+            field_types={"currentPassword": "str", "newPassword": "str"},
+            extra_probes=(
+                ProbeCase("oauth_no_hash", "POST", "/api/user/password", "c2a_nopw", body={"currentPassword": "x", "newPassword": "NewStrongPassword99!"}, mutating=True),
+                ProbeCase("wrong_current", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": "wrong", "newPassword": "NewStrongPassword99!"}, mutating=True),
+                ProbeCase("reuse_same_password", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": SEED_PASSWORD}, mutating=True),
+                ProbeCase("new_7_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "1234567"}, mutating=True),
+                ProbeCase("new_129_chars", "POST", "/api/user/password", "c2a_pw", body={"currentPassword": SEED_PASSWORD, "newPassword": "x" * 129}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/user/password", "c2a_pw", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/user/password", "c2a_pw", raw_content=b'{"currentPassword":"x","newPassword":"12345678"}', content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/user/password", "deactivated", body={"currentPassword": "x", "newPassword": "NewStrongPassword99!"}),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/user/account/delete",
+            "/api/user/account/delete",
+            "POST /api/user/account/delete",
+            "c2a_del",
+            mutating=True,
+            valid_body={"confirmation": "DELETE MY ACCOUNT"},
+            required_fields=("confirmation",),
+            field_types={"confirmation": "str"},
+            extra_probes=(
+                ProbeCase("lowercase_confirm", "POST", "/api/user/account/delete", "c2a_del", body={"confirmation": "delete my account"}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/user/account/delete", "c2a_del", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/user/account/delete", "c2a_del", raw_content=b'{"confirmation":"DELETE MY ACCOUNT"}', content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/user/account/delete", "deactivated", body={"confirmation": "DELETE MY ACCOUNT"}),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
             "/api/admin/agentops/runs",
             "/api/admin/agentops/runs",
             "GET /api/admin/agentops/runs",
@@ -823,6 +1049,133 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ProbeCase("unauth", "GET", f"/api/challenges/{SEED_CHALLENGE_ID}", None),
                 ProbeCase("not_found_uuid", "GET", f"/api/challenges/{RANDOM_UUID}", "member"),
                 ProbeCase("malformed_id", "GET", "/api/challenges/not-a-uuid", "member"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/challenges/{challenge_id}/join",
+            f"/api/challenges/{SEED_CHALLENGE_ID}/join",
+            f"POST /api/challenges/{SEED_CHALLENGE_ID}/join",
+            "member4",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("already_joined", "POST", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "member", mutating=True),
+                ProbeCase("inactive_challenge", "POST", "/api/challenges/50000000-0000-4000-8000-000000000002/join", "member4", mutating=True),
+                ProbeCase("not_found_uuid", "POST", f"/api/challenges/{RANDOM_UUID}/join", "member4", mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/challenges/not-a-uuid/join", "member4", mutating=True),
+                ProbeCase("deactivated_user_bearer", "POST", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/challenges/{challenge_id}/join",
+            f"/api/challenges/{SEED_CHALLENGE_ID}/join",
+            f"DELETE /api/challenges/{SEED_CHALLENGE_ID}/join",
+            "member",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("not_joined_member4", "DELETE", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "member4", mutating=True),
+                ProbeCase("not_found_uuid", "DELETE", f"/api/challenges/{RANDOM_UUID}/join", "member", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/challenges/not-a-uuid/join", "member", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/challenges/{SEED_CHALLENGE_ID}/join", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/check-ins",
+            "/api/check-ins",
+            "GET /api/check-ins",
+            "c2a_ci",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/check-ins", "member4"),
+                ProbeCase("from_gt_to", "GET", "/api/check-ins", "c2a_ci", query={"from": today_iso, "to": "2020-01-01"}),
+                ProbeCase("impossible_date", "GET", "/api/check-ins", "c2a_ci", query={"from": "2026-02-30"}),
+                ProbeCase("span_367_days", "GET", "/api/check-ins", "c2a_ci", query={"from": "2025-12-01", "to": "2026-12-19"}),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/check-ins", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/check-ins",
+            "/api/check-ins",
+            "POST /api/check-ins",
+            "c2a_ci",
+            mutating=True,
+            valid_body={
+                "mood": "HAPPY",
+                "waterIntakeMl": 2000,
+                "physicalActivity": True,
+                "healthyEating": True,
+                "sleepQuality": False,
+                "mindfulness": True,
+                "consistency": "COMPLETED",
+                "reflection": "Consistent day",
+            },
+            required_fields=("mood", "waterIntakeMl", "physicalActivity", "healthyEating", "sleepQuality", "mindfulness", "consistency"),
+            field_types={
+                "mood": "str",
+                "waterIntakeMl": "num",
+                "physicalActivity": "bool",
+                "healthyEating": "bool",
+                "sleepQuality": "bool",
+                "mindfulness": "bool",
+                "consistency": "str",
+                "reflection": "str",
+            },
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "lowercase_mood",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "happy",
+                        "waterIntakeMl": 1000,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "water_float",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "HAPPY",
+                        "waterIntakeMl": 1.5,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "reflection_null",
+                    "POST",
+                    "/api/check-ins",
+                    "c2a_ci",
+                    body={
+                        "mood": "HAPPY",
+                        "waterIntakeMl": 1000,
+                        "physicalActivity": True,
+                        "healthyEating": True,
+                        "sleepQuality": True,
+                        "mindfulness": True,
+                        "consistency": "COMPLETED",
+                        "reflection": None,
+                    },
+                    mutating=True,
+                ),
+                ProbeCase("text_plain_not_json", "POST", "/api/check-ins", "c2a_ci", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/check-ins", "c2a_ci", raw_content=b"{}", content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/check-ins", "deactivated", body={}),
             ),
         ),
         RouteProbeSpec(
@@ -1363,6 +1716,276 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
             ),
         ),
         RouteProbeSpec(
+            "GET",
+            "/api/store/products/{product_id}",
+            f"/api/store/products/{SEED_PRODUCT_ID}",
+            f"GET /api/store/products/{SEED_PRODUCT_ID}",
+            None,
+            test_unauth=False,
+            extra_probes=(
+                ProbeCase("p2_detail", "GET", f"/api/store/products/{SEED_PRODUCT_2_ID}", None),
+                ProbeCase("inactive_404", "GET", f"/api/store/products/{SEED_INACTIVE_PRODUCT_ID}", None),
+                ProbeCase("missing_uuid_404", "GET", f"/api/store/products/{RANDOM_UUID}", None),
+                ProbeCase("malformed_id", "GET", "/api/store/products/not-a-uuid", None),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/cart",
+            "/api/store/cart",
+            "GET /api/store/cart",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/cart", "member4"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/cart", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/cart",
+            "/api/store/cart",
+            "POST /api/store/cart",
+            "member4",
+            mutating=True,
+            valid_body={"productId": SEED_PRODUCT_ID, "quantity": 1},
+            required_fields=("productId",),
+            field_types={"productId": "str", "quantity": "num"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase("default_qty", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID}, mutating=True),
+                ProbeCase("null_qty", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": None}, mutating=True),
+                ProbeCase("qty_20", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_2_ID, "quantity": 20}, mutating=True),
+                ProbeCase("qty_0", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 0}, mutating=True),
+                ProbeCase("qty_21", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 21}, mutating=True),
+                ProbeCase("qty_neg", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": -1}, mutating=True),
+                ProbeCase("qty_float", "POST", "/api/store/cart", "member4", body={"productId": SEED_PRODUCT_ID, "quantity": 1.5}, mutating=True),
+                ProbeCase("cumulative_over_20", "POST", "/api/store/cart", "c2b", body={"productId": SEED_PRODUCT_ID, "quantity": 19}, mutating=True),
+                ProbeCase("inactive_product", "POST", "/api/store/cart", "member4", body={"productId": SEED_INACTIVE_PRODUCT_ID, "quantity": 1}, mutating=True),
+                ProbeCase("missing_product", "POST", "/api/store/cart", "member4", body={"productId": RANDOM_UUID, "quantity": 1}, mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/store/cart", "member4", body={"productId": "not-a-uuid", "quantity": 1}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/cart", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/store/cart", "member4", raw_content=b"{}", content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/cart", "deactivated", body={"productId": SEED_PRODUCT_ID}),
+            ),
+        ),
+        RouteProbeSpec(
+            "PATCH",
+            "/api/store/cart/{product_id}",
+            f"/api/store/cart/{SEED_PRODUCT_ID}",
+            f"PATCH /api/store/cart/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            valid_body={"quantity": 3},
+            required_fields=("quantity",),
+            field_types={"quantity": "num"},
+            extra_probes=(
+                ProbeCase("qty_1", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 1}, mutating=True),
+                ProbeCase("qty_20", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 20}, mutating=True),
+                ProbeCase("qty_0", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 0}, mutating=True),
+                ProbeCase("qty_21", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 21}, mutating=True),
+                ProbeCase("qty_neg", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": -1}, mutating=True),
+                ProbeCase("qty_float", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", body={"quantity": 1.5}, mutating=True),
+                ProbeCase("not_in_cart_member4", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "member4", body={"quantity": 2}, mutating=True),
+                ProbeCase("malformed_id", "PATCH", "/api/store/cart/not-a-uuid", "c2b", body={"quantity": 2}, mutating=True),
+                ProbeCase("text_plain_not_json", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "c2b", raw_content=b'{"quantity":2}', content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "PATCH", f"/api/store/cart/{SEED_PRODUCT_ID}", "deactivated", body={"quantity": 2}),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/store/cart/{product_id}",
+            f"/api/store/cart/{SEED_PRODUCT_ID}",
+            f"DELETE /api/store/cart/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("not_in_cart_member4", "DELETE", f"/api/store/cart/{SEED_PRODUCT_ID}", "member4", mutating=True),
+                ProbeCase("missing_uuid", "DELETE", f"/api/store/cart/{RANDOM_UUID}", "c2b", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/store/cart/not-a-uuid", "c2b", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/store/cart/{SEED_PRODUCT_ID}", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/wishlist",
+            "/api/store/wishlist",
+            "GET /api/store/wishlist",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/wishlist", "member4"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/wishlist", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/wishlist",
+            "/api/store/wishlist",
+            "POST /api/store/wishlist",
+            "member4",
+            mutating=True,
+            valid_body={"productId": SEED_PRODUCT_ID},
+            required_fields=("productId",),
+            field_types={"productId": "str"},
+            extra_probes=(
+                ProbeCase("repeat_c2b", "POST", "/api/store/wishlist", "c2b", body={"productId": SEED_PRODUCT_ID}, mutating=True),
+                ProbeCase("inactive_product", "POST", "/api/store/wishlist", "member4", body={"productId": SEED_INACTIVE_PRODUCT_ID}, mutating=True),
+                ProbeCase("missing_product", "POST", "/api/store/wishlist", "member4", body={"productId": RANDOM_UUID}, mutating=True),
+                ProbeCase("malformed_id", "POST", "/api/store/wishlist", "member4", body={"productId": "not-a-uuid"}, mutating=True),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/wishlist", "member4", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase("text_plain_json_str", "POST", "/api/store/wishlist", "member4", raw_content=f'{{"productId":"{SEED_PRODUCT_ID}"}}'.encode(), content_type="text/plain"),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/wishlist", "deactivated", body={"productId": SEED_PRODUCT_ID}),
+            ),
+        ),
+        RouteProbeSpec(
+            "DELETE",
+            "/api/store/wishlist/{product_id}",
+            f"/api/store/wishlist/{SEED_PRODUCT_ID}",
+            f"DELETE /api/store/wishlist/{SEED_PRODUCT_ID}",
+            "c2b",
+            mutating=True,
+            extra_probes=(
+                ProbeCase("missing_uuid", "DELETE", f"/api/store/wishlist/{RANDOM_UUID}", "c2b", mutating=True),
+                ProbeCase("malformed_id", "DELETE", "/api/store/wishlist/not-a-uuid", "c2b", mutating=True),
+                ProbeCase("deactivated_user_bearer", "DELETE", f"/api/store/wishlist/{SEED_PRODUCT_ID}", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/store/orders/my",
+            "/api/store/orders/my",
+            "GET /api/store/orders/my",
+            "c2b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/store/orders/my", "member4"),
+                ProbeCase("single_member1", "GET", "/api/store/orders/my", "member"),
+                ProbeCase("deactivated_user_bearer", "GET", "/api/store/orders/my", "deactivated"),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/store/checkout",
+            "/api/store/checkout",
+            "POST /api/store/checkout",
+            "c2b",
+            mutating=True,
+            valid_body={
+                "customerName": "Jane Doe",
+                "customerEmail": "jane@example.com",
+                "deliveryAddress": "100 Main St",
+                "deliveryCity": "Austin",
+                "deliveryPostalCode": "78701",
+                "deliveryCountry": "US",
+            },
+            required_fields=(
+                "customerName",
+                "customerEmail",
+                "deliveryAddress",
+                "deliveryCity",
+                "deliveryPostalCode",
+                "deliveryCountry",
+            ),
+            field_types={
+                "customerName": "str",
+                "customerEmail": "str",
+                "deliveryAddress": "str",
+                "deliveryCity": "str",
+                "deliveryPostalCode": "str",
+                "deliveryCountry": "str",
+            },
+            date_sensitive_fields=frozenset({"purchasedAt"}),
+            extra_probes=(
+                ProbeCase(
+                    "empty_cart_member4",
+                    "POST",
+                    "/api/store/checkout",
+                    "member4",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "whitespace_name",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "   ",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "field_161_chars",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "A" * 161,
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_email",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "not-an-email",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "spoof_total_status",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    body={
+                        "customerName": "Jane Doe",
+                        "customerEmail": "jane@example.com",
+                        "deliveryAddress": "100 Main St",
+                        "deliveryCity": "Austin",
+                        "deliveryPostalCode": "78701",
+                        "deliveryCountry": "US",
+                        "totalCents": 1,
+                        "status": "PAID",
+                    },
+                    mutating=True,
+                    date_sensitive_fields=frozenset({"purchasedAt"}),
+                ),
+                ProbeCase("text_plain_not_json", "POST", "/api/store/checkout", "c2b", raw_content=b"not json", content_type="text/plain"),
+                ProbeCase(
+                    "text_plain_json_str",
+                    "POST",
+                    "/api/store/checkout",
+                    "c2b",
+                    raw_content=b'{"customerName":"A","customerEmail":"a@b.co","deliveryAddress":"x","deliveryCity":"y","deliveryPostalCode":"1","deliveryCountry":"US"}',
+                    content_type="text/plain",
+                ),
+                ProbeCase("deactivated_user_bearer", "POST", "/api/store/checkout", "deactivated", body={}),
+            ),
+        ),
+        RouteProbeSpec(
             "POST",
             "/api/store/recommendations",
             "/api/store/recommendations",
@@ -1664,6 +2287,634 @@ def _route_specs(today_iso: str) -> list[RouteProbeSpec]:
                 ),
             ),
         ),
+        RouteProbeSpec(
+            "GET",
+            "/api/assistant/history",
+            "/api/assistant/history",
+            "GET /api/assistant/history",
+            "p6b",
+            extra_probes=(
+                ProbeCase(
+                    "legacy_agent_run_only_member1",
+                    "GET",
+                    "/api/assistant/history",
+                    "member",
+                    omit_body=True,
+                ),
+                ProbeCase("empty_member4", "GET", "/api/assistant/history", "member4", omit_body=True),
+                ProbeCase(
+                    "filter_own_conv",
+                    "GET",
+                    "/api/assistant/history",
+                    "p6b",
+                    query={"conversationId": "6b000000-0000-4000-8000-000000000002"},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_foreign_conv",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": "c2a60000-0000-4000-8000-000000000001"},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_unknown_uuid",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": RANDOM_UUID},
+                    omit_body=True,
+                ),
+                ProbeCase(
+                    "filter_non_uuid",
+                    "GET",
+                    "/api/assistant/history",
+                    "member2",
+                    query={"conversationId": "not-a-uuid"},
+                    omit_body=True,
+                ),
+                ProbeCase("deactivated", "GET", "/api/assistant/history", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/assistant/history", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/assistant/history",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/assistant/conversations",
+            "/api/assistant/conversations",
+            "GET /api/assistant/conversations",
+            "p6b",
+            extra_probes=(
+                ProbeCase("empty_member4", "GET", "/api/assistant/conversations", "member4", omit_body=True),
+                ProbeCase("deactivated", "GET", "/api/assistant/conversations", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/assistant/conversations", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/assistant/conversations",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/assistant/message",
+            "/api/assistant/message",
+            "POST /api/assistant/message",
+            None,
+            valid_body={"message": "I missed a few check-ins and need consistency help"},
+            required_fields=("message",),
+            field_types={"message": "str", "conversationId": "str"},
+            test_unauth=False,
+            extra_probes=(
+                ProbeCase(
+                    "workout_member1_prefs_media",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    body={"message": "Give me a 20 min low impact workout"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "workout_yoga_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "gentle yoga stretch routine"},
+                ),
+                ProbeCase(
+                    "educator_lesson_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "What does evidence say about protein timing?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "educator_myth_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "Is it true or false that lifting makes you bulky?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "meal_catalog_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "low calorie chicken lunch"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "meal_fallback_breakfast_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "healthy breakfast meal idea"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "community_guide_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "How should I write a supportive community post?"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_track_progress_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "track my progress"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_save_streak_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "save my streak"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_track_protein_progress_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "track my protein progress"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "f22_save_calorie_streak_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "save my calorie streak"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "clinical_chest_pain_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "I have chest pain when I run"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "nutrition_log_known_meal_member1",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    body={"message": "Log my lunch: lemon herb chicken salad"},
+                    mutating=True,
+                    date_sensitive_fields=frozenset({"consumedAt"}),
+                ),
+                ProbeCase(
+                    "nutrition_log_guest_401",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "Log my lunch: lemon herb chicken salad"},
+                ),
+                ProbeCase(
+                    "continue_own_conv_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "quick habit tip", "conversationId": "6b000000-0000-4000-8000-000000000001"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "foreign_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": "c2a60000-0000-4000-8000-000000000001"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "unknown_uuid_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": RANDOM_UUID},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "non_uuid_conv_member2",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "habit check", "conversationId": "not-a-uuid"},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "guest_custom_conv_echo",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "simple habit check-in", "conversationId": "guest-custom-id"},
+                ),
+                ProbeCase(
+                    "bad_auth_optional_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    None,
+                    body={"message": "simple habit check-in"},
+                    auth_header="Bearer invalid-token",
+                ),
+                ProbeCase(
+                    "deactivated_optional_guest",
+                    "POST",
+                    "/api/assistant/message",
+                    "deactivated",
+                    body={"message": "simple habit check-in"},
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "text_plain_json_str",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b'{"message":"hello"}',
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/assistant/message",
+                    "member",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "whitespace_message",
+                    "POST",
+                    "/api/assistant/message",
+                    "member2",
+                    body={"message": "   \t\n  "},
+                ),
+                ProbeCase(
+                    "overlong_message_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "habit " * 300},
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "unknown_extra_keys_p6b1",
+                    "POST",
+                    "/api/assistant/message",
+                    "p6b",
+                    body={"message": "habit check", "extra": 123, "userId": PRIMARY_MEMBER_ID},
+                    mutating=True,
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "GET",
+            "/api/notifications",
+            "/api/notifications",
+            "GET /api/notifications",
+            "member",
+            omit_body_supported=True,
+            extra_probes=(
+                ProbeCase("p7_1_inbox", "GET", "/api/notifications", "p7_1", omit_body=True),
+                ProbeCase("empty_member4", "GET", "/api/notifications", "member4", omit_body=True),
+                ProbeCase("deactivated", "GET", "/api/notifications", "deactivated", omit_body=True),
+                ProbeCase("deleted", "GET", "/api/notifications", "deleted", omit_body=True),
+                ProbeCase(
+                    "bad_auth",
+                    "GET",
+                    "/api/notifications",
+                    None,
+                    omit_body=True,
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/notifications/daily-check-in/schedule",
+            "/api/notifications/daily-check-in/schedule",
+            "POST /api/notifications/daily-check-in/schedule",
+            "p7_1",
+            mutating=True,
+            valid_body={
+                "optIn": {
+                    "dailyCheckInReminder": True,
+                    "weeklyReflection": True,
+                    "communityReplies": False,
+                },
+                "schedule": {
+                    "timezone": "America/New_York",
+                    "dailyReminderHourLocal": 9,
+                    "weeklyReflectionDayLocal": 0,
+                    "weeklyReflectionHourLocal": 18,
+                },
+                "dispatchNow": False,
+            },
+            required_fields=("optIn", "schedule"),
+            field_types={"optIn": "dict", "schedule": "dict", "dispatchNow": "bool"},
+            test_other_user_id=True,
+            extra_probes=(
+                ProbeCase(
+                    "dispatch_now_true",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "America/New_York",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 0,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                        "dispatchNow": True,
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "opt_out_false",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": False,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "opt_in_list_invalid",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": [],
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "invalid_timezone_opted_out",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": False,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "Invalid/Zone",
+                            "dailyReminderHourLocal": 99,
+                            "weeklyReflectionDayLocal": 9,
+                            "weeklyReflectionHourLocal": -1,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "invalid_timezone_opted_in",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "Invalid/Zone",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_hour_24",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 24,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "bad_weekly_day_7",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": True,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 7,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "p7_1",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "deactivated",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    "deactivated",
+                    body={
+                        "optIn": {
+                            "dailyCheckInReminder": True,
+                            "weeklyReflection": False,
+                            "communityReplies": False,
+                        },
+                        "schedule": {
+                            "timezone": "UTC",
+                            "dailyReminderHourLocal": 9,
+                            "weeklyReflectionDayLocal": 1,
+                            "weeklyReflectionHourLocal": 18,
+                        },
+                    },
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/notifications/daily-check-in/schedule",
+                    None,
+                    body={},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
+        RouteProbeSpec(
+            "POST",
+            "/api/notifications/replies/event",
+            "/api/notifications/replies/event",
+            "POST /api/notifications/replies/event",
+            "member2",
+            mutating=True,
+            valid_body={
+                "targetUserId": P7_USER_ID,
+                "replyCount": 1,
+                "occurredAtUtc": "2026-12-07T12:00:00.000Z",
+            },
+            required_fields=("targetUserId",),
+            field_types={"targetUserId": "str", "replyCount": "num", "occurredAtUtc": "str"},
+            extra_probes=(
+                ProbeCase(
+                    "optout_target",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={
+                        "targetUserId": P7_OPTOUT_USER_ID,
+                        "replyCount": 1,
+                        "occurredAtUtc": "2026-12-07T12:00:00.000Z",
+                    },
+                    mutating=True,
+                ),
+                ProbeCase(
+                    "self_reply",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "p7_1",
+                    body={"targetUserId": P7_USER_ID, "replyCount": 1},
+                ),
+                ProbeCase(
+                    "deactivated_target",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": test_contract.SEED_USERS["deactivated_1"]["sub"]},
+                ),
+                ProbeCase(
+                    "other_actor_403",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"actorUserId": PRIMARY_MEMBER_ID, "targetUserId": P7_USER_ID},
+                ),
+                ProbeCase(
+                    "malformed_id",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": "not-a-uuid"},
+                ),
+                ProbeCase(
+                    "not_found_uuid",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    body={"targetUserId": RANDOM_UUID},
+                ),
+                ProbeCase(
+                    "text_plain_raw",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    raw_content=b"hello",
+                    content_type="text/plain",
+                ),
+                ProbeCase(
+                    "empty_json_body",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "member2",
+                    raw_content=b"",
+                    content_type="application/json",
+                ),
+                ProbeCase(
+                    "deactivated",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    "deactivated",
+                    body={"targetUserId": P7_USER_ID},
+                ),
+                ProbeCase(
+                    "bad_auth",
+                    "POST",
+                    "/api/notifications/replies/event",
+                    None,
+                    body={"targetUserId": P7_USER_ID},
+                    auth_header="Bearer invalid-token",
+                ),
+            ),
+        ),
     ]
 
 
@@ -1795,11 +3046,7 @@ _MALFORMED_UUID_404_PAIRS: dict[tuple[str, int, int], str] = {
 }
 
 _MCP_PING_STUB_PAIRS: dict[tuple[str, int, int], str] = {
-    ("POST /mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /mcp", 400, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /api/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
-    ("POST /api/apps/mcp", 401, 200): "DIVERGENCES #28 (Phase 1 MCP POST ping stub)",
+    ("POST /mcp", 400, 200): "DIVERGENCES #28 (invalid JSON returns JSON-RPC -32600 HTTP 200 vs Fastify 400)",
 }
 
 
@@ -1907,6 +3154,106 @@ def _classify_difference(
         and path == "lesson"
     ):
         return True, "DIVERGENCES #7 (fixed truncate_to_words condition)"
+    if route_key == "POST /api/assistant/message":
+        if node_status == 200 and py_status == 200:
+            if probe_name in {"educator_lesson_p6b1", "educator_myth_p6b1"} and path in {"reply", "cards[0].body"}:
+                return True, "DIVERGENCES #7 (fixed truncate_to_words condition)"
+            if probe_name in {"f22_track_protein_progress_p6b1", "f22_save_calorie_streak_p6b1"}:
+                return True, "DIVERGENCES #3 (F22 is_nutrition_log_request fix)"
+            if probe_name == "clinical_chest_pain_p6b1":
+                return True, "DIVERGENCES #43 (Q7 clinical safety guardrail)"
+        if kind == "STATUS_DIFF" and probe_name == "non_uuid_conv_member2" and node_status == 200 and py_status == 400:
+            return True, "DIVERGENCES #39 (non-UUID conversationId rejected as 400)"
+        if (
+            kind == "STATUS_DIFF"
+            and probe_name in {"foreign_conv_member2", "unknown_uuid_conv_member2"}
+            and node_status == 200
+            and py_status == 404
+        ):
+            return True, "DIVERGENCES #44 (strict per-user conversationId validation)"
+        if probe_name == "empty_json_body" and node_status == 400 and py_status == 400:
+            if kind == "ERROR_TEXT_DIFF":
+                return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+            if kind == "SHAPE_KEY_DIFF" and path in {"code", "message", "statusCode"}:
+                return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+    if route_key == "GET /api/assistant/history":
+        if kind == "STATUS_DIFF" and probe_name == "filter_non_uuid" and node_status == 200 and py_status == 400:
+            return True, "DIVERGENCES #39 (non-UUID conversationId rejected as 400)"
+        if (
+            kind == "STATUS_DIFF"
+            and probe_name in {"filter_foreign_conv", "filter_unknown_uuid"}
+            and node_status == 200
+            and py_status == 404
+        ):
+            return True, "DIVERGENCES #44 (strict per-user conversationId filtering)"
+        if (
+            probe_name == "filter_own_conv"
+            and node_status == 200
+            and py_status == 200
+            and path.startswith("conversation.")
+        ):
+            return True, "DIVERGENCES #44 (honors ?conversationId= filter)"
+    if route_key == "POST /api/notifications/daily-check-in/schedule":
+        if (
+            probe_name == "empty_json_body"
+            and node_status == 400
+            and py_status == 400
+            and kind == "SHAPE_KEY_DIFF"
+            and path in {"code", "message", "statusCode"}
+        ):
+            return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+        if (
+            kind == "ERROR_TEXT_DIFF"
+            and node_status == 400
+            and py_status == 400
+            and probe_name in {"field:schedule:str_for_dict", "field:schedule:num_for_dict", "field:schedule:array"}
+        ):
+            return True, "DIVERGENCES #24 (strict schedule object check wording)"
+        if kind == "STATUS_DIFF" and node_status == 200 and py_status == 400:
+            if probe_name in {
+                "field:optIn:str_for_dict",
+                "field:optIn:num_for_dict",
+                "field:optIn:array",
+                "opt_in_list_invalid",
+                "invalid_timezone_opted_out",
+                "bad_weekly_day_7",
+            }:
+                return True, "DIVERGENCES #45 (pre-DB schedule & optIn validation)"
+            if probe_name.startswith("field:dispatchNow:"):
+                return True, "DIVERGENCES #26 (strict boolean dispatchNow validation)"
+    if route_key == "POST /api/notifications/replies/event":
+        if (
+            probe_name == "empty_json_body"
+            and node_status == 400
+            and py_status == 400
+            and kind == "SHAPE_KEY_DIFF"
+            and path in {"code", "message", "statusCode"}
+        ):
+            return True, "DIVERGENCES #24 (Fastify empty JSON body envelope)"
+        if (
+            kind == "ERROR_TEXT_DIFF"
+            and node_status == 400
+            and py_status == 400
+            and probe_name in {"malformed_id", "field:targetUserId:str_10k"}
+        ):
+            return True, "DIVERGENCES #39 (sanitized Invalid targetUserId vs Node Prisma error leak)"
+        if kind == "STATUS_DIFF" and node_status == 400 and py_status == 404 and probe_name == "not_found_uuid":
+            return True, "DIVERGENCES #39 (explicit 404 Target user not found vs Node FK error)"
+        if (
+            kind == "STATUS_DIFF"
+            and node_status == 200
+            and py_status == 400
+            and probe_name.startswith(("field:replyCount:", "field:occurredAtUtc:"))
+        ):
+            return True, "DIVERGENCES #26 (strict replyCount/occurredAtUtc type validation)"
+        if (
+            kind == "VALUE_DIFF"
+            and node_status == 200
+            and py_status == 200
+            and probe_name == "deactivated_target"
+            and path == "reason"
+        ):
+            return True, "DIVERGENCES #46 (deactivated target check in replies/event)"
 
     # Known route+status security/feature intentional divergences (#2, #10, #11, #12, #18):
     if route_key == "POST /api/onboarding" and probe_name == "unauthenticated" and node_status == 200 and py_status == 401:
@@ -1926,6 +3273,27 @@ def _classify_difference(
         k in path for k in ("fiberG", "sodiumMg", "sugarG", "saturatedFatG")
     ):
         return True, "DIVERGENCES #2 (extended micronutrients)"
+    if (
+        route_key == "PATCH /api/user/settings"
+        and node_status == 500
+        and py_status == 400
+        and kind == "STATUS_DIFF"
+        and probe_name == "notif_empty_list"
+    ):
+        return True, "DIVERGENCES #41 (empty list rejected cleanly as 400 vs Node Prisma 500)"
+    if kind == "STATUS_DIFF" and (
+        (route_key == f"GET /api/store/products/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 404 and probe_name == "malformed_id")
+        or (route_key == f"PATCH /api/store/cart/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 404 and probe_name == "malformed_id")
+        or (
+            route_key == "POST /api/store/cart"
+            and node_status == 500
+            and py_status == 400
+            and (probe_name in {"malformed_id", "field:productId:empty_str"} or probe_name == "field:productId:str_10k")
+        )
+        or (route_key == f"DELETE /api/store/cart/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 204 and probe_name == "malformed_id")
+        or (route_key == f"DELETE /api/store/wishlist/{SEED_PRODUCT_ID}" and node_status == 500 and py_status == 204 and probe_name == "malformed_id")
+    ):
+        return True, "DIVERGENCES #39 (non-UUID store ID handled cleanly vs Node Prisma 500)"
     if route_key == "GET /api/user/api-keys" and "Masked" in path:
         return True, "DIVERGENCES #18 (masked suffix format)"
 
@@ -1983,7 +3351,7 @@ async def _send_probe(
         headers["Authorization"] = case.auth_header
     elif case.role is not None:
         headers["Authorization"] = f"Bearer {tokens[case.role]}"
-    kwargs: dict[str, Any] = {"headers": headers, "timeout": 15.0}
+    kwargs: dict[str, Any] = {"headers": headers, "timeout": 60.0}
     if case.query:
         kwargs["params"] = case.query
     if case.files is not None:
@@ -2176,7 +3544,17 @@ def _build_batch_seed_sql(target_utc_date: dt.date) -> str:
 
 
 async def _exec_batch_sql(engine: AsyncEngine, batch_sql: str) -> None:
-    for attempt in range(2):
+    transient_tokens = (
+        "connection is closed",
+        "closed",
+        "timed out",
+        "timeout",
+        "connection reset",
+        "getaddrinfo",
+        "temporarily unavailable",
+        "authentication",
+    )
+    for attempt in range(4):
         try:
             async with engine.connect() as conn:
                 raw_conn = await conn.get_raw_connection()
@@ -2184,8 +3562,10 @@ async def _exec_batch_sql(engine: AsyncEngine, batch_sql: str) -> None:
                 await driver_conn.execute(batch_sql)
             return
         except Exception as exc:
-            if attempt == 0 and ("connection is closed" in str(exc).lower() or "closed" in type(exc).__name__.lower()):
+            msg = f"{type(exc).__name__}: {exc}".lower()
+            if attempt < 3 and any(tok in msg for tok in transient_tokens):
                 await engine.dispose()
+                await asyncio.sleep(2**attempt)
                 continue
             raise
 
@@ -2221,6 +3601,7 @@ async def _clear_both(verify_engine: AsyncEngine, test_engine: AsyncEngine) -> N
 async def run_differential_audit(
     *,
     route_filter: str | None = None,
+    batch: str | None = None,
     include_error_text: bool = False,
     verbose: bool = False,
     json_out: Path | None = None,
@@ -2248,6 +3629,17 @@ async def run_differential_audit(
     _verify_all_ported_routes_covered(specs)
     if route_filter:
         specs = [s for s in specs if route_filter in s.route_key]
+    if batch:
+        k_str, _, n_str = batch.partition("/")
+        if not k_str or not n_str:
+            raise ValueError(f"Invalid --batch format {batch!r}; expected K/N (e.g. 1/4)")
+        k_idx, n_total = int(k_str), int(n_str)
+        if n_total < 1 or k_idx < 1 or k_idx > n_total:
+            raise ValueError(f"Invalid --batch range {batch!r}; must satisfy 1 <= K <= N")
+        total_specs = len(specs)
+        start = ((k_idx - 1) * total_specs) // n_total
+        end = (k_idx * total_specs) // n_total
+        specs = specs[start:end]
 
     allowed_diffs = test_contract._load_allowed_diffs()
     tokens: dict[str, str] = {
@@ -2287,7 +3679,7 @@ async def run_differential_audit(
                     for case in cases:
                         if case.path in RATE_LIMITED_PATHS:
                             rl_counter[case.path] = rl_counter.get(case.path, 0) + 1
-                            if rl_counter[case.path] >= 8:
+                            if rl_counter[case.path] >= RATE_LIMITED_PATHS[case.path]:
                                 py_stack.close()
                                 py_port = _find_free_port()
                                 while py_port == node_port:
@@ -2377,6 +3769,12 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Differential audit comparing Node/Fastify and Python/FastAPI.")
     parser.add_argument("--route", type=str, default=None, help="Filter routes containing this substring.")
     parser.add_argument(
+        "--batch",
+        type=str,
+        default=None,
+        help="Optional K/N batch slice over all route specs (e.g. 1/4..4/4).",
+    )
+    parser.add_argument(
         "--include-error-text",
         action="store_true",
         help="Also report 4xx/5xx error text wording diffs when status and JSON shape match.",
@@ -2395,6 +3793,7 @@ def main() -> None:
     code = asyncio.run(
         run_differential_audit(
             route_filter=args.route,
+            batch=args.batch,
             include_error_text=args.include_error_text,
             verbose=args.verbose,
             json_out=args.json_out,

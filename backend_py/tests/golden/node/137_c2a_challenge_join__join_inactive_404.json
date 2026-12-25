@@ -1,0 +1,18 @@
+{
+  "order": 137,
+  "group": "c2a_challenge_join",
+  "name": "join_inactive_404",
+  "method": "POST",
+  "route": "/api/challenges/50000000-0000-4000-8000-000000000002/join",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": null,
+  "status": 404,
+  "responseBody": {
+    "error": "Active challenge not found"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,158 @@
+{
+  "order": 345,
+  "group": "6b_assistant_intents",
+  "name": "meal_fallback_breakfast_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "healthy breakfast meal idea"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Balanced meal ideas. Create a practical meal with lean protein, enough protein to feel satisfied, and simple ingredients.\n\n1. Lean Protein Salad Bowl - about 480 calories, 34g protein, 18 min prep.\n2. Protein Lettuce Wrap Plate - about 450 calories, 30g protein, 15 min prep.\n3. Vegetable Protein Soup + Side Salad - about 420 calories, 28g protein, 25 min prep.\n\nPick the option that fits your appetite today. Adjust portions based on hunger, activity level, and any medical guidance you follow.",
+    "conversationId": "b0ca1035-3de7-46f4-a81c-e6b8a61211aa",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "MEAL_PLANNER",
+    "intent": "NUTRITION",
+    "toolInvocations": [
+      "steadyai.ask_agent"
+    ],
+    "agentRunId": "91b3a29e-61e5-4d20-8605-c8158582045d",
+    "mealPlan": {
+      "planId": "meal-rfaswgnu",
+      "title": "Balanced meal ideas",
+      "goal": "Create a practical meal with lean protein, enough protein to feel satisfied, and simple ingredients.",
+      "options": [
+        {
+          "name": "Lean Protein Salad Bowl",
+          "imageUrl": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80",
+          "calories": 480,
+          "proteinG": 34,
+          "prepTimeMin": 18,
+          "tags": [
+            "high protein",
+            "low calorie",
+            "fresh"
+          ],
+          "ingredients": [
+            "4 oz grilled lean protein",
+            "3 cups romaine or mixed greens",
+            "1 cup cucumber, tomato, and bell pepper",
+            "1/4 avocado or 1 tbsp olive-oil vinaigrette",
+            "lemon juice, herbs, pepper, and a pinch of salt"
+          ],
+          "steps": [
+            "Season and grill or pan-sear the lean protein.",
+            "Build the greens and vegetables in a bowl.",
+            "Slice protein on top and finish with lemon vinaigrette."
+          ],
+          "note": "Use extra vegetables for volume without adding many calories.",
+          "youtubeSearchQuery": "lemon herb chicken salad bowl healthy recipe",
+          "videoUrls": []
+        },
+        {
+          "name": "Protein Lettuce Wrap Plate",
+          "imageUrl": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+          "calories": 450,
+          "proteinG": 30,
+          "prepTimeMin": 15,
+          "tags": [
+            "quick",
+            "low carb",
+            "crunchy"
+          ],
+          "ingredients": [
+            "4 oz shredded lean protein",
+            "large romaine or butter lettuce leaves",
+            "shredded carrots and cabbage",
+            "2 tbsp Greek-yogurt herb sauce",
+            "optional: 1 small whole-grain pita if you need more carbs"
+          ],
+          "steps": [
+            "Warm the lean protein with garlic, pepper, and paprika.",
+            "Fill lettuce leaves with vegetables and protein.",
+            "Drizzle yogurt sauce and serve with optional pita."
+          ],
+          "note": "Good when you want a lighter lunch that still feels filling.",
+          "youtubeSearchQuery": "healthy chicken lettuce wraps recipe",
+          "videoUrls": []
+        },
+        {
+          "name": "Vegetable Protein Soup + Side Salad",
+          "imageUrl": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80",
+          "calories": 420,
+          "proteinG": 28,
+          "prepTimeMin": 25,
+          "tags": [
+            "warm",
+            "meal prep",
+            "filling"
+          ],
+          "ingredients": [
+            "4 oz diced lean protein",
+            "2 cups low-sodium broth",
+            "zucchini, spinach, celery, carrots, and onion",
+            "1/2 cup beans or cauliflower rice",
+            "side salad with vinegar-based dressing"
+          ],
+          "steps": [
+            "Simmer broth, vegetables, and seasoning until tender.",
+            "Add cooked lean protein and warm through.",
+            "Serve with a simple side salad."
+          ],
+          "note": "Soup is useful for appetite control because it adds volume and hydration.",
+          "youtubeSearchQuery": "healthy chicken vegetable soup recipe",
+          "videoUrls": []
+        }
+      ]
+    },
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Balanced meal ideas. Create a practical meal with lean protein, enough protein to feel satisfied, and simple ingredients.\n\n1. Lean Protein Salad Bowl - about 480 calories, 34g protein, 18 min prep.\n2. Protein Lettuce Wrap Plate - about 450 calories, 30g protein, 15 min prep.\n3. Vegetable Protein Soup + Side Salad - about 420 calories, 28g protein, 25 min prep.\n\nPick the option that fits your appetite today. Adjust portions based on hunger, activity level, and any medical guidance you follow."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Route: Routed to nutrition support because the prompt asked for a meal idea.",
+          "Plan: Built 3 practical meal options with calories and protein.",
+          "Visuals: Included meal cards with food images and prep details."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for a 3-day plan.",
+          "Ask for a grocery list.",
+          "Ask for low-prep alternatives."
+        ],
+        "actions": [
+          {
+            "label": "3-Day Plan",
+            "prompt": "Create a simple 3-day plan for this goal."
+          },
+          {
+            "label": "Grocery List",
+            "prompt": "Generate a grocery list for that 3-day plan."
+          },
+          {
+            "label": "Low-Prep Version",
+            "prompt": "Give a lower-prep version with faster meals."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
