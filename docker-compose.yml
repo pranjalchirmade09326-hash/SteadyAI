@@ -23,20 +23,23 @@ services:
 
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/openhealthagents/steadyai-backend:main}
+    # Legacy Node/Fastify Dockerfile.backend remains in the repo for rollback reference only.
     build:
-      context: .
-      dockerfile: Dockerfile.backend
+      context: ./backend_py
+      dockerfile: Dockerfile
     environment:
-      NODE_ENV: production
       APP_ENV: ${APP_ENV:-production}
       PORT: 3000
       HOST: 0.0.0.0
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       JWT_SECRET: ${JWT_SECRET}
-      API_KEY_ENCRYPTION_KEY: ${API_KEY_ENCRYPTION_KEY:-}
+      API_KEY_ENCRYPTION_KEY: ${API_KEY_ENCRYPTION_KEY}
       ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-false}
       ALLOW_ANON_ONBOARDING: ${ALLOW_ANON_ONBOARDING:-false}
       PAYMENTS_ENABLED: ${PAYMENTS_ENABLED:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://${APP_DOMAIN}}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       DATABASE_URL: ${DATABASE_URL}
       DIRECT_URL: ${DIRECT_URL}
@@ -49,17 +52,45 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-nutrition-images}
       IMAGE_URL_ALLOWED_HOSTS: ${IMAGE_URL_ALLOWED_HOSTS:-}
-      APPS_MCP_API_KEY: ${APPS_MCP_API_KEY}
-      OPENAI_APPS_CHALLENGE_TOKEN: ${OPENAI_APPS_CHALLENGE_TOKEN}
+      APPS_MCP_API_KEY: ${APPS_MCP_API_KEY:-}
+      OPENAI_APPS_CHALLENGE_TOKEN: ${OPENAI_APPS_CHALLENGE_TOKEN:-}
+      OAUTH_ALLOWED_REDIRECT_URIS: ${OAUTH_ALLOWED_REDIRECT_URIS:-}
+      NOTIFICATION_DISPATCHER: ${NOTIFICATION_DISPATCHER:-console}
       NUTRITION_AI_PROVIDER: ${NUTRITION_AI_PROVIDER:-gemini}
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-15000}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
-      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  # Disabled by default: enable with `docker compose --profile worker up -d worker`
+  # only after a real external notification sender is configured.
+  worker:
+    profiles: ["worker"]
+    image: ${BACKEND_IMAGE:-ghcr.io/openhealthagents/steadyai-backend:main}
+    build:
+      context: ./backend_py
+      dockerfile: Dockerfile
+    command: ["sh", "-c", "exec python -m app.worker --poll-interval ${WORKER_POLL_INTERVAL_SECONDS:-60} --batch-size ${WORKER_BATCH_SIZE:-100}"]
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      JWT_SECRET: ${JWT_SECRET}
+      API_KEY_ENCRYPTION_KEY: ${API_KEY_ENCRYPTION_KEY}
+      DATABASE_URL: ${DATABASE_URL}
+      DIRECT_URL: ${DIRECT_URL}
+      DB_POOLER: ${DB_POOLER:-false}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      NOTIFICATION_DISPATCHER: ${NOTIFICATION_DISPATCHER:-console}
+      WORKER_POLL_INTERVAL_SECONDS: ${WORKER_POLL_INTERVAL_SECONDS:-60}
+      WORKER_BATCH_SIZE: ${WORKER_BATCH_SIZE:-100}
     depends_on:
       - postgres
       - redis

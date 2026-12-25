@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 AppEnv = Literal["development", "test", "production"]
 LlmProvider = Literal["gemini", "openai", "groq", "fake"]
 NutritionAiProvider = Literal["gemini", "groq"]
+NotificationDispatcherName = Literal["console", "in_app", "none"]
 
 _PROCESS_DEV_JWT_SECRET: str = secrets.token_hex(32)
 
@@ -143,6 +144,7 @@ class Settings(BaseSettings):
 
     cors_origins: Annotated[list[str], NoDecode] | None = Field(default=None, alias="CORS_ORIGINS")
     trusted_proxy_ips: Annotated[list[str], NoDecode] = Field(default_factory=list, alias="TRUSTED_PROXY_IPS")
+    notification_dispatcher: NotificationDispatcherName = Field(default="console", alias="NOTIFICATION_DISPATCHER")
 
     @field_validator("app_env", mode="before")
     @classmethod
@@ -207,6 +209,16 @@ class Settings(BaseSettings):
             return []
         return _parse_comma_list(value, strip_trailing_slash=False, drop_wildcard=True)
 
+    @field_validator("notification_dispatcher", mode="before")
+    @classmethod
+    def validate_notification_dispatcher(cls, value: object) -> str:
+        if value is None or str(value).strip() == "":
+            return "console"
+        lowered = str(value).strip().lower()
+        if lowered not in {"console", "in_app", "none"}:
+            raise ValueError(f"Invalid NOTIFICATION_DISPATCHER: {value!r}")
+        return lowered
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str] | None:
@@ -236,6 +248,10 @@ class Settings(BaseSettings):
         self.redis_url = self.redis_url.strip()
         self.api_key_encryption_key = self.api_key_encryption_key.strip()
         self.public_base_url = self.public_base_url.strip()
+        self.apps_mcp_api_key = self.apps_mcp_api_key.strip()
+
+        if self.apps_mcp_api_key and len(self.apps_mcp_api_key) < 32:
+            raise ValueError("APPS_MCP_API_KEY must be at least 32 characters when set")
 
         if self.api_key_encryption_key:
             try:

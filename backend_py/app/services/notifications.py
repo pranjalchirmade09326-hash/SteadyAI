@@ -24,11 +24,11 @@ from app.schemas.notifications import (
     NotificationsInboxResponse,
 )
 from app.services.notification_adapters import (
-    ConsoleNotificationDispatcher,
     NotificationDispatcher,
     NotificationDispatchResultData,
     NotificationJobData,
     SchedulerNotificationType,
+    build_default_dispatcher,
     build_supportive_message,
     safe_dispatch,
 )
@@ -168,7 +168,7 @@ class NotificationSchedulerService:
     """Timezone-aware notification scheduler matching Node NotificationSchedulerService."""
 
     def __init__(self, dispatcher: NotificationDispatcher | None = None) -> None:
-        self._dispatcher: NotificationDispatcher = dispatcher or ConsoleNotificationDispatcher()
+        self._dispatcher: NotificationDispatcher = dispatcher or build_default_dispatcher()
 
     def build_daily_check_in_reminder_job(
         self,

@@ -7,11 +7,20 @@ import os
 import signal
 from typing import TextIO
 
+from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_session_factory
-from app.services.notification_adapters import ConsoleNotificationDispatcher, NotificationDispatcher
+from app.services.notification_adapters import (
+    NotificationDispatcher,
+    build_default_dispatcher,
+    is_real_notification_sender_configured,
+)
 from app.services.reminder_worker import WorkerTickStats, format_tick_summary, run_reminder_tick
 
 logger = logging.getLogger(__name__)
+
+
+class WorkerConfigError(RuntimeError):
+    """Raised when the worker refuses to start due to unsafe runtime configuration."""
 
 
 def _parse_positive_float(raw: str | None, default: float) -> float:
@@ -41,10 +50,20 @@ async def run_worker_loop(
     batch_size: int = 100,
     dispatcher: NotificationDispatcher | None = None,
     stop_event: asyncio.Event | None = None,
+    settings: Settings | None = None,
 ) -> WorkerTickStats:
     """Execute one (--once) or continuous poll ticks with graceful shutdown cleanup."""
+    active_settings = settings if settings is not None else get_settings()
+    if (
+        active_settings.app_env == "production"
+        and dispatcher is None
+        and not is_real_notification_sender_configured(active_settings)
+    ):
+        raise WorkerConfigError(
+            "Refusing to start reminder worker in production without a real notification sender configured"
+        )
     eff_stop = stop_event or asyncio.Event()
-    eff_dispatcher = dispatcher or ConsoleNotificationDispatcher()
+    eff_dispatcher = dispatcher or build_default_dispatcher(active_settings)
     session_factory = get_session_factory()
     last_stats = WorkerTickStats()
 
@@ -107,14 +126,18 @@ def main(argv: list[str] | None = None, *, stream: TextIO | None = None) -> int:
     poll_s = args.poll_interval if args.poll_interval > 0 else 60.0
     batch_n = min(max(int(args.batch_size), 1), 1000)
 
-    asyncio.run(
-        run_worker_loop(
-            once=bool(args.once),
-            poll_interval_seconds=poll_s,
-            batch_size=batch_n,
-            stop_event=stop_event,
+    try:
+        asyncio.run(
+            run_worker_loop(
+                once=bool(args.once),
+                poll_interval_seconds=poll_s,
+                batch_size=batch_n,
+                stop_event=stop_event,
+            )
         )
-    )
+    except WorkerConfigError as exc:
+        logger.error("%s", exc)
+        return 1
     return 0
 
 

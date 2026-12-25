@@ -5,8 +5,13 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 from app.core import timeutil
+from app.core.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
+
+# Names of real external notification transports (SMTP/push/SMS) safe to mark rows SENT in production.
+REAL_PRODUCTION_DISPATCHERS: frozenset[str] = frozenset()
+UNCONFIGURED_PRODUCTION_MESSAGE = "No real notification sender is configured in production"
 
 SchedulerNotificationType = Literal[
     "DAILY_CHECK_IN_REMINDER",
@@ -78,10 +83,34 @@ class NotificationDispatcher(Protocol):
     async def dispatch(self, job: NotificationJobData) -> NotificationDispatchResultData: ...
 
 
+def is_real_notification_sender_configured(settings: Settings | None = None) -> bool:
+    """Return True only when a real external notification sender is configured."""
+    active = settings if settings is not None else get_settings()
+    return active.notification_dispatcher in REAL_PRODUCTION_DISPATCHERS
+
+
 class ConsoleNotificationDispatcher:
     """Default Q8 console logger dispatcher without external push/email side effects."""
 
+    def __init__(self, *, app_env: str | None = None) -> None:
+        self._app_env = app_env
+
     async def dispatch(self, job: NotificationJobData) -> NotificationDispatchResultData:
+        eff_env = self._app_env if self._app_env is not None else get_settings().app_env
+        if eff_env == "production":
+            logger.warning(
+                "Skipping notification delivery in production (no real sender) channel=CONSOLE type=%s userId=%s",
+                job.type,
+                job.user_id,
+            )
+            return NotificationDispatchResultData(
+                job_id=job.job_id,
+                user_id=job.user_id,
+                type=job.type,
+                dispatched_at_utc=_iso_ms_z(timeutil.utc_now()),
+                delivered=False,
+                message=UNCONFIGURED_PRODUCTION_MESSAGE,
+            )
         message = build_supportive_message(job.type)
         logger.info(
             "Notification dispatched channel=CONSOLE type=%s userId=%s jobId=%s timezone=%s",
@@ -103,7 +132,25 @@ class ConsoleNotificationDispatcher:
 class InAppNotificationDispatcher:
     """Silent in-app dispatcher backed purely by NotificationDispatchLog persistence."""
 
+    def __init__(self, *, app_env: str | None = None) -> None:
+        self._app_env = app_env
+
     async def dispatch(self, job: NotificationJobData) -> NotificationDispatchResultData:
+        eff_env = self._app_env if self._app_env is not None else get_settings().app_env
+        if eff_env == "production":
+            logger.warning(
+                "Skipping notification delivery in production (no real sender) channel=IN_APP type=%s userId=%s",
+                job.type,
+                job.user_id,
+            )
+            return NotificationDispatchResultData(
+                job_id=job.job_id,
+                user_id=job.user_id,
+                type=job.type,
+                dispatched_at_utc=_iso_ms_z(timeutil.utc_now()),
+                delivered=False,
+                message=UNCONFIGURED_PRODUCTION_MESSAGE,
+            )
         return NotificationDispatchResultData(
             job_id=job.job_id,
             user_id=job.user_id,
@@ -112,6 +159,14 @@ class InAppNotificationDispatcher:
             delivered=True,
             message=build_supportive_message(job.type),
         )
+
+
+def build_default_dispatcher(settings: Settings | None = None) -> NotificationDispatcher:
+    """Select the configured notification dispatcher without marking unconfigured prod deliveries SENT."""
+    active = settings if settings is not None else get_settings()
+    if active.notification_dispatcher == "in_app":
+        return InAppNotificationDispatcher(app_env=active.app_env)
+    return ConsoleNotificationDispatcher(app_env=active.app_env)
 
 
 async def safe_dispatch(

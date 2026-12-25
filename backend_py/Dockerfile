@@ -36,4 +36,4 @@ EXPOSE 3000
 
 # Database migrations are NOT run at container startup; run explicitly before deploy:
 #   docker run --rm --env-file .env steadyai-backend-py alembic upgrade head
-CMD ["sh", "-c", "exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:3000"]
+CMD ["sh", "-c", "exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} --forwarded-allow-ips \"${TRUSTED_PROXY_IPS:-127.0.0.1}\" -b 0.0.0.0:3000"]

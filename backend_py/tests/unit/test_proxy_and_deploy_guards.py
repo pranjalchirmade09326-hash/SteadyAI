@@ -7,6 +7,7 @@ from fastapi import Request, Response
 from pydantic import ValidationError
 from starlette.datastructures import Headers
 
+from app import worker as worker_mod
 from app.core.config import Settings
 from app.core.rate_limit import create_limiter, get_client_ip, ip_rate_limit_key
 from app.main import create_app
@@ -16,6 +17,13 @@ from app.mcp.oauth import (
     get_oauth_protected_resource_url,
     get_oauth_token_url,
     set_oauth_cookie,
+)
+from app.services.notification_adapters import (
+    ConsoleNotificationDispatcher,
+    InAppNotificationDispatcher,
+    NotificationJobData,
+    build_default_dispatcher,
+    is_real_notification_sender_configured,
 )
 
 
@@ -171,3 +179,74 @@ def test_production_https_public_base_url_and_secure_cookies() -> None:
     set_cookies = resp.headers.getlist("set-cookie")
     assert len(set_cookies) == 2
     assert all("Secure" in hdr and "HttpOnly" in hdr and "SameSite=lax" in hdr for hdr in set_cookies)
+
+
+def test_apps_mcp_api_key_min_length_and_optional() -> None:
+    unset = Settings.model_validate({"APP_ENV": "development", "APPS_MCP_API_KEY": ""})
+    assert unset.apps_mcp_api_key == ""
+
+    with pytest.raises(ValidationError, match="APPS_MCP_API_KEY must be at least 32"):
+        Settings.model_validate({"APP_ENV": "development", "APPS_MCP_API_KEY": "too-short-key"})
+
+    valid = Settings.model_validate({"APP_ENV": "development", "APPS_MCP_API_KEY": "k" * 32})
+    assert len(valid.apps_mcp_api_key) == 32
+
+
+@pytest.mark.asyncio
+async def test_production_notifications_never_mark_sent_and_worker_refuses_to_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fernet_key = Fernet.generate_key().decode("ascii")
+    prod_settings = Settings.model_validate(
+        {
+            "APP_ENV": "production",
+            "JWT_SECRET": "p" * 32,
+            "DATABASE_URL": "postgresql://u:p@localhost:5432/db",
+            "REDIS_URL": "redis://localhost:6379/0",
+            "API_KEY_ENCRYPTION_KEY": fernet_key,
+            "NOTIFICATION_DISPATCHER": "console",
+        }
+    )
+    assert is_real_notification_sender_configured(prod_settings) is False
+
+    job = NotificationJobData(
+        job_id="DAILY_CHECK_IN_REMINDER:u1:20261225090000",
+        user_id="u1",
+        type="DAILY_CHECK_IN_REMINDER",
+        scheduled_at_utc="2026-12-25T09:00:00.000Z",
+        timezone="UTC",
+        payload={},
+    )
+    console_res = await ConsoleNotificationDispatcher(app_env="production").dispatch(job)
+    assert console_res.delivered is False
+    assert "No real notification sender" in console_res.message
+
+    in_app_res = await InAppNotificationDispatcher(app_env="production").dispatch(job)
+    assert in_app_res.delivered is False
+    assert "No real notification sender" in in_app_res.message
+
+    default_disp = build_default_dispatcher(prod_settings)
+    assert (await default_disp.dispatch(job)).delivered is False
+
+    with pytest.raises(worker_mod.WorkerConfigError, match="Refusing to start reminder worker in production"):
+        await worker_mod.run_worker_loop(once=True, settings=prod_settings)
+
+
+def test_worker_main_refuses_production_without_real_sender(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fernet_key = Fernet.generate_key().decode("ascii")
+    prod_settings = Settings.model_validate(
+        {
+            "APP_ENV": "production",
+            "JWT_SECRET": "p" * 32,
+            "DATABASE_URL": "postgresql://u:p@localhost:5432/db",
+            "REDIS_URL": "redis://localhost:6379/0",
+            "API_KEY_ENCRYPTION_KEY": fernet_key,
+            "NOTIFICATION_DISPATCHER": "console",
+        }
+    )
+    monkeypatch.setattr(worker_mod, "get_settings", lambda: prod_settings)
+    assert worker_mod.main(["--once"]) == 1
+    assert "Refusing to start reminder worker in production" in caplog.text

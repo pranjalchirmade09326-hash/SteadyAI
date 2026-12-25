@@ -14,9 +14,9 @@ from app.models.enums import NotificationDeliveryStatus, NotificationType
 from app.models.notification import NotificationDispatchLog, UserNotificationSettings
 from app.models.user import User
 from app.services.notification_adapters import (
-    ConsoleNotificationDispatcher,
     NotificationDispatcher,
     NotificationJobData,
+    build_default_dispatcher,
     build_supportive_message,
     safe_dispatch,
 )
@@ -219,7 +219,7 @@ async def run_reminder_tick(
     now_utc: dt.datetime | None = None,
 ) -> WorkerTickStats:
     """Scan opted-in active users in bounded keyset batches and dispatch due reminders."""
-    eff_dispatcher = dispatcher or ConsoleNotificationDispatcher()
+    eff_dispatcher = dispatcher or build_default_dispatcher()
     raw_now = now_utc or timeutil.utc_now()
     aware_now = raw_now.replace(tzinfo=dt.UTC) if raw_now.tzinfo is None else raw_now.astimezone(dt.UTC)
     bounded_batch = min(max(batch_size, 1), 1000)
