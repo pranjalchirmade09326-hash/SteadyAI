@@ -185,6 +185,15 @@ _DYNAMIC_PREFIXED_ID_PATTERNS: dict[tuple[str, str], re.Pattern[str]] = {
         r"^COMMUNITY_REPLIES:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{14}$"
     ),
 }
+# Literal protocol version strings formatted like YYYY-MM-DD must never be day-shifted.
+_STATIC_LITERAL_PATHS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST /mcp", "result.protocolVersion"),
+        ("POST /apps/mcp", "result.protocolVersion"),
+        ("POST /api/mcp", "result.protocolVersion"),
+        ("POST /api/apps/mcp", "result.protocolVersion"),
+    }
+)
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
 
 
@@ -563,7 +572,7 @@ def _collect_diffs(
         diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
         return
 
-    if already_shifted or not isinstance(expected, str):
+    if already_shifted or not isinstance(expected, str) or (route_key, path) in _STATIC_LITERAL_PATHS:
         norm_expected = expected
     else:
         exp_instant = _parse_full_iso_instant(expected) if static_request_instants else None

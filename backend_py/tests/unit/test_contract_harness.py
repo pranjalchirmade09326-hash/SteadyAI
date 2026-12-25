@@ -89,3 +89,35 @@ def test_generated_non_echoed_timestamp_still_shifted_and_sensitive_excluded() -
         static_request_instants=static_instants,
     )
     assert diffs == []
+
+
+def test_mcp_protocol_version_not_day_shifted_and_mismatch_fails() -> None:
+    expected = {"result": {"protocolVersion": "2024-11-05"}}
+    diffs_ok: list[str] = []
+    _collect_diffs(
+        expected,
+        {"result": {"protocolVersion": "2024-11-05"}},
+        route_key="POST /mcp",
+        path="",
+        status=200,
+        delta_days=400,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_ok,
+    )
+    assert diffs_ok == []
+
+    diffs_bad: list[str] = []
+    _collect_diffs(
+        expected,
+        {"result": {"protocolVersion": "2024-12-15"}},
+        route_key="POST /mcp",
+        path="",
+        status=200,
+        delta_days=40,
+        date_sensitive_fields=set(),
+        allow_rules=[],
+        diffs=diffs_bad,
+    )
+    assert len(diffs_bad) == 1
+    assert "node='2024-11-05'" in diffs_bad[0]
