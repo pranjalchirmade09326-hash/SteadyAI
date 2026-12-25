@@ -1,12 +1,12 @@
 # Differential Server Audit Summary (`tools.diff_servers`)
 
-Generated directly from `python -m tools.diff_servers --include-error-text --batch K/4 --json-out ...` (combined across 4 disjoint batches covering all `83` routes cleanly) against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after Phase 7 notifications routes and timezone-aware background reminder worker with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
+Generated directly from `python -m tools.diff_servers --include-error-text --batch K/4 --json-out ...` (combined across 4 disjoint batches covering all `109` routes cleanly) against hardened Node (`VERIFY_DATABASE_URL`) and FastAPI (`TEST_DATABASE_URL`) after Phase 8 MCP server, OAuth PKCE flow, discovery endpoints, and Redis state store with narrow classifier rules in [`backend_py/tools/diff_servers.py`](../../tools/diff_servers.py).
 
-- **Routes probed:** `83` | **Total probes:** `1184` | **Total diff rows:** `612` | **Undocumented:** `0`
-- **Breakdown by kind:** `STATUS_DIFF`: `191`, `ERROR_TEXT_DIFF`: `155`, `SHAPE_TYPE_DIFF`: `101`, `VALUE_DIFF`: `114`, `SHAPE_KEY_DIFF`: `51`
+- **Routes probed:** `109` | **Total probes:** `1223` | **Total diff rows:** `586` | **Undocumented:** `0`
+- **Breakdown by kind:** `STATUS_DIFF`: `181`, `ERROR_TEXT_DIFF`: `155`, `SHAPE_TYPE_DIFF`: `101`, `VALUE_DIFF`: `98`, `SHAPE_KEY_DIFF`: `51`
 - **Non-determinism note (`DIVERGENCES #33`):** `POST /api/community/posts/{postId}/reactions` exhibits `0`–`16` `VALUE_DIFF` rows depending on PostgreSQL heap-scan ordering of Node's unsorted reaction rows.
 
-## STATUS_DIFF (`191` rows across `57` groups)
+## STATUS_DIFF (`181` rows across `48` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
@@ -21,8 +21,6 @@ Generated directly from `python -m tools.diff_servers --include-error-text --bat
 | `GET /api/store/products/90000000-0000-4000-8000-000000000001` | `500 -> 404` | `n/a` | `1` (`1`) | `DIVERGENCES #39` | No (malformed/non-UUID/unknown ID) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `malformed_id` |
 | `PATCH /api/store/cart/90000000-0000-4000-8000-000000000001` | `500 -> 404` | `n/a` | `1` (`1`) | `DIVERGENCES #39` | No (malformed/non-UUID/unknown ID) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `malformed_id` |
 | `PATCH /api/user/settings` | `500 -> 400` | `n/a` | `1` (`1`) | `DIVERGENCES #41` | No (empty array for `notifications`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `notif_empty_list` |
-| `POST /api/apps/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /api/apps/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `unknown_extra_field` |
 | `POST /api/assistant/message` | `200 -> 400` | `n/a` | `1` (`1`) | `DIVERGENCES #39` | No (malformed/non-UUID/unknown ID) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `non_uuid_conv_member2` |
 | `POST /api/assistant/message` | `200 -> 404` | `n/a` | `2` (`2`) | `DIVERGENCES #44` | No (unknown/foreign `conversationId`) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `foreign_conv_member2`, `unknown_uuid_conv_member2` |
 | `POST /api/auth/google/callback` | `503 -> 400` | `n/a` | `8` (`8`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:code:array`, `field:code:empty_str`, `field:code:null`, (+5 more) |
@@ -34,8 +32,6 @@ Generated directly from `python -m tools.diff_servers --include-error-text --bat
 | `POST /api/coach/feedback` | `500 -> 404` | `n/a` | `1` (`1`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:feedbackRequestId:str_10k` |
 | `POST /api/community/daily-summary` | `200 -> 400` | `n/a` | `1` (`1`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:sinceHours:array` |
 | `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `403 -> 404` | `n/a` | `1` (`1`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `malformed_id` |
-| `POST /api/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /api/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `unknown_extra_field` |
 | `POST /api/member/water` | `201 -> 400` | `n/a` | `7` (`7`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:amountMl:array`, `field:amountMl:null`, `field:amountMl:object`, (+4 more) |
 | `POST /api/notifications/daily-check-in/schedule` | `200 -> 400` | `n/a` | `4` (`4`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `field:dispatchNow:array`, `field:dispatchNow:num_for_bool`, `field:dispatchNow:object`, (+1 more) |
 | `POST /api/notifications/daily-check-in/schedule` | `200 -> 400` | `n/a` | `2` (`2`) | `DIVERGENCES #45` | No (invalid timezone/hour/day rejected pre-DB) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `bad_weekly_day_7`, `invalid_timezone_opted_out` |
@@ -61,12 +57,7 @@ Generated directly from `python -m tools.diff_servers --include-error-text --bat
 | `POST /api/workouts/session-summary` | `200 -> 400` | `n/a` | `14` (`14`) | `DIVERGENCES #26` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:durationMinutes:array`, `field:durationMinutes:object`, `field:durationMinutes:str_for_num`, (+11 more) |
 | `POST /api/workouts/session-summary` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #32` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `duration_minutes_fallback` |
 | `POST /api/workouts/session-summary` | `400 -> 200` | `n/a` | `2` (`2`) | `DIVERGENCES #32` | Yes (optional/null/alias payload) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:completedExercises:null`, `field:totalExercises:null` |
-| `POST /apps/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /apps/mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `unknown_extra_field` |
-| `POST /mcp` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `invalid_json` |
-| `POST /mcp` | `401 -> 200` | `n/a` | `2` (`2`) | `DIVERGENCES #28` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:method:empty_str`, `field:method:str_10k` |
-| `POST /mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
-| `POST /mcp` | `401 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | Yes (unauthenticated JSON-RPC `ping`) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `unknown_extra_field` |
+| `POST /mcp` | `400 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #28` | No (malformed non-JSON body on POST /mcp) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `invalid_json` |
 
 ## ERROR_TEXT_DIFF (`155` rows across `25` groups)
 
@@ -113,7 +104,7 @@ Generated directly from `python -m tools.diff_servers --include-error-text --bat
 | `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `8` (`2`) | `DIVERGENCES #22` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:trackingMode:empty_str`, `field:trackingMode:str_10k` |
 | `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `40` (`10`) | `DIVERGENCES #22` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:dailyCalorieTarget:null`, `field:dailyCarbsG:null`, `field:dailyFatG:null`, (+7 more) |
 
-## VALUE_DIFF (`114` rows across `19` groups)
+## VALUE_DIFF (`98` rows across `17` groups)
 
 | Route | Node -> Py Status | Error-Text Class | Diff Rows (Distinct Probes) | DIVERGENCES.md | Legitimate Request? | Classifier Rule Scope | Sample Probes |
 |---|---|---|---|---|---|---|---|
@@ -128,8 +119,6 @@ Generated directly from `python -m tools.diff_servers --include-error-text --bat
 | `POST /api/assistant/message` | `200 -> 200` | `n/a` | `10` (`2`) | `DIVERGENCES #3` | Yes (legitimate client/prompt request) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `f22_save_calorie_streak_p6b1`, `f22_track_protein_progress_p6b1` |
 | `POST /api/assistant/message` | `200 -> 200` | `n/a` | `5` (`1`) | `DIVERGENCES #43` | Yes (legitimate client/prompt request) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `clinical_chest_pain_p6b1` |
 | `POST /api/assistant/message` | `200 -> 200` | `n/a` | `4` (`2`) | `DIVERGENCES #7` | Yes (legitimate client/prompt request) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `educator_lesson_p6b1`, `educator_myth_p6b1` |
-| `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `200 -> 200` | `n/a` | `12` (`4`) | `DIVERGENCES #33` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:type:null`, `missing:type`, `other_user_id_in_body`, (+1 more) |
-| `POST /api/community/posts/80000000-0000-4000-8000-000000000001/reactions` | `200 -> 200` | `n/a` | `4` (`1`) | `DIVERGENCES #33` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `valid` |
 | `POST /api/educator` | `200 -> 200` | `n/a` | `7` (`7`) | `DIVERGENCES #7` | Yes (`valid` / query / optional `null` / edge prompt) | Narrow (exact `route_key` + `200 -> 200` + `VALUE_DIFF` + `lesson`) | `field:threadContext:empty_str`, `field:threadContext:str_10k`, `field:userQuestion:str_10k`, (+4 more) |
 | `POST /api/notifications/replies/event` | `200 -> 200` | `n/a` | `1` (`1`) | `DIVERGENCES #46` | Yes (`deactivated_target` blocked safely) | Narrow (exact `route_key` + `probe_name` + `node_status -> py_status`) | `deactivated_target` |
 | `POST /api/nutrition/goals` | `200 -> 200` | `n/a` | `2` (`2`) | `DIVERGENCES #22` | No (malformed/missing/unauthorized input) | Narrow (exact `route_key` + `node_status -> py_status` + `kind`) | `field:trackingMode:empty_str`, `field:trackingMode:str_10k` |
