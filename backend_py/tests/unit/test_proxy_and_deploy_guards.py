@@ -152,7 +152,10 @@ def test_production_https_public_base_url_and_secure_cookies() -> None:
     with pytest.raises(ValidationError, match="PUBLIC_BASE_URL must use https://"):
         Settings.model_validate({**base_prod, "PUBLIC_BASE_URL": "http://api.example.com"})
 
-    with pytest.raises(ValidationError, match="Supabase OAuth"):
+    with pytest.raises(ValidationError, match="PUBLIC_BASE_URL must be set to an https:// URL in production"):
+        Settings.model_validate(base_prod)
+
+    with pytest.raises(ValidationError, match="PUBLIC_BASE_URL must be set to an https:// URL in production"):
         Settings.model_validate(
             {
                 **base_prod,
@@ -204,6 +207,7 @@ async def test_production_notifications_never_mark_sent_and_worker_refuses_to_st
             "DATABASE_URL": "postgresql://u:p@localhost:5432/db",
             "REDIS_URL": "redis://localhost:6379/0",
             "API_KEY_ENCRYPTION_KEY": fernet_key,
+            "PUBLIC_BASE_URL": "https://api.example.com",
             "NOTIFICATION_DISPATCHER": "console",
         }
     )
@@ -255,9 +259,116 @@ def test_worker_main_refuses_production_without_real_sender(
             "DATABASE_URL": "postgresql://u:p@localhost:5432/db",
             "REDIS_URL": "redis://localhost:6379/0",
             "API_KEY_ENCRYPTION_KEY": fernet_key,
+            "PUBLIC_BASE_URL": "https://api.example.com",
             "NOTIFICATION_DISPATCHER": "console",
         }
     )
     monkeypatch.setattr(worker_mod, "get_settings", lambda: prod_settings)
     assert worker_mod.main(["--once"]) == 1
     assert "Refusing to start reminder worker in production" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_nutrition_upload_size_limit_middleware_rejects_before_multipart() -> None:
+    import json
+
+    from starlette.types import Message, Receive, Scope, Send
+
+    from app.main import MAX_NUTRITION_MULTIPART_BYTES, NutritionUploadSizeLimitMiddleware
+
+    downstream_called = False
+    receive_called = False
+
+    async def _downstream(scope: Scope, receive: Receive, send: Send) -> None:
+        nonlocal downstream_called
+        del scope
+        downstream_called = True
+        while True:
+            msg = await receive()
+            if msg["type"] == "http.request" and not msg.get("more_body", False):
+                break
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b'{"ok":true}'})
+
+    mw = NutritionUploadSizeLimitMiddleware(_downstream, max_bytes=1024)
+    assert MAX_NUTRITION_MULTIPART_BYTES > 10 * 1024 * 1024
+
+    # 1. Oversized Content-Length rejected immediately without invoking downstream or receive().
+    sent_cl: list[Message] = []
+
+    async def _send_cl(message: Message) -> None:
+        sent_cl.append(message)
+
+    async def _recv_cl() -> Message:
+        nonlocal receive_called
+        receive_called = True
+        return {"type": "http.request", "body": b"x" * 2048, "more_body": False}
+
+    scope_cl: Scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/nutrition/11111111-1111-4111-8111-111111111111/images",
+        "headers": [(b"content-length", b"2048")],
+    }
+    await mw(scope_cl, _recv_cl, _send_cl)
+    assert downstream_called is False
+    assert receive_called is False
+    assert sent_cl[0]["status"] == 400
+    assert json.loads(sent_cl[1]["body"].decode("utf-8")) == {"error": "Image exceeds maximum allowed size of 10 MB"}
+
+    # 2. Chunked stream without Content-Length aborts as soon as cap is crossed (no 500 leak).
+    chunks = [b"a" * 600, b"b" * 600]
+    idx = 0
+    sent_chunked: list[Message] = []
+
+    async def _recv_chunked() -> Message:
+        nonlocal idx
+        body = chunks[idx]
+        idx += 1
+        return {"type": "http.request", "body": body, "more_body": idx < len(chunks)}
+
+    async def _send_chunked(message: Message) -> None:
+        sent_chunked.append(message)
+
+    async def _downstream_like_server_error(scope: Scope, receive: Receive, send: Send) -> None:
+        del scope
+        try:
+            while True:
+                msg = await receive()
+                if msg["type"] == "http.request" and not msg.get("more_body", False):
+                    break
+        except Exception:
+            await send({"type": "http.response.start", "status": 500, "headers": []})
+            await send({"type": "http.response.body", "body": b"Internal Server Error"})
+            raise
+
+    mw_chunked = NutritionUploadSizeLimitMiddleware(_downstream_like_server_error, max_bytes=1024)
+    scope_chunked: Scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/nutrition/11111111-1111-4111-8111-111111111111/images",
+        "headers": [],
+    }
+    await mw_chunked(scope_chunked, _recv_chunked, _send_chunked)
+    assert sent_chunked[0]["status"] == 400
+    assert json.loads(sent_chunked[1]["body"].decode("utf-8")) == {
+        "error": "Image exceeds maximum allowed size of 10 MB"
+    }
+
+    # 3. Payload within limit passes cleanly through to downstream.
+    sent_ok: list[Message] = []
+
+    async def _recv_ok() -> Message:
+        return {"type": "http.request", "body": b"ok", "more_body": False}
+
+    async def _send_ok(message: Message) -> None:
+        sent_ok.append(message)
+
+    scope_ok: Scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/nutrition/11111111-1111-4111-8111-111111111111/images",
+        "headers": [(b"content-length", b"2")],
+    }
+    await mw(scope_ok, _recv_ok, _send_ok)
+    assert sent_ok[0]["status"] == 200

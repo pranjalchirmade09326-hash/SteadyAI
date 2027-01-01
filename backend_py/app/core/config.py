@@ -274,14 +274,11 @@ class Settings(BaseSettings):
                 raise ValueError("REDIS_URL must use redis:// or rediss:// scheme in production")
             if not self.api_key_encryption_key:
                 raise ValueError("API_KEY_ENCRYPTION_KEY must be non-empty in production")
-            if self.public_base_url:
-                pub_parts = urlsplit(self.public_base_url)
-                if pub_parts.scheme.lower() != "https" or not pub_parts.hostname:
-                    raise ValueError("PUBLIC_BASE_URL must use https:// in production")
-            elif self.supabase_url.strip() and self.supabase_publishable_key.strip():
-                raise ValueError(
-                    "PUBLIC_BASE_URL must be set to an https:// URL in production when Supabase OAuth is configured"
-                )
+            if not self.public_base_url:
+                raise ValueError("PUBLIC_BASE_URL must be set to an https:// URL in production")
+            pub_parts = urlsplit(self.public_base_url)
+            if pub_parts.scheme.lower() != "https" or not pub_parts.hostname:
+                raise ValueError("PUBLIC_BASE_URL must use https:// in production")
         elif not self.jwt_secret:
             self.jwt_secret = _PROCESS_DEV_JWT_SECRET
 

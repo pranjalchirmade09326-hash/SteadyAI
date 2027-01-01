@@ -507,16 +507,7 @@ async def sign_in_supabase_with_password(
     except httpx.HTTPError as exc:
         raise SupabaseAuthError("Invalid email or password") from exc
     if resp.status_code >= 400:
-        msg = "Invalid email or password"
-        try:
-            err_body = resp.json()
-            if isinstance(err_body, dict):
-                candidate = err_body.get("msg") or err_body.get("error_description")
-                if isinstance(candidate, str) and candidate.strip():
-                    msg = candidate.strip()
-        except ValueError:
-            pass
-        raise SupabaseAuthError(msg)
+        raise SupabaseAuthError("Invalid email or password")
     try:
         payload = resp.json()
     except ValueError as exc:

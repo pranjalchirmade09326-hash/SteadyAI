@@ -92,6 +92,7 @@ def test_production_config_requires_valid_redis_and_forbids_in_memory_store() ->
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         API_KEY_ENCRYPTION_KEY=fernet_key,
         REDIS_URL="redis://localhost:6379/0",
+        PUBLIC_BASE_URL="https://api.steadyai.test",
     )
     store = build_oauth_store(prod_settings)
     assert isinstance(store, RedisOAuthStateStore)
@@ -240,3 +241,28 @@ def test_login_page_html_escapes_all_reflected_inputs_and_widget_catalog_complet
         uri = str(res["uri"])
         assert WIDGET_HTML_BY_URI.get(uri, "").startswith("<!doctype html>")
         assert WIDGET_DESCRIPTION_BY_URI.get(uri)
+
+
+@pytest.mark.asyncio
+async def test_sign_in_supabase_with_password_sanitizes_upstream_errors() -> None:
+    import httpx
+
+    from app.mcp.oauth import SupabaseAuthError, sign_in_supabase_with_password
+
+    def _handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "msg": "User account locked in internal tenant shard-7",
+                "error_description": "Upstream internal failure detail",
+            },
+        )
+
+    transport = httpx.MockTransport(_handler)
+    settings = _oauth_settings()
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(SupabaseAuthError) as exc_info:
+            await sign_in_supabase_with_password(client, settings, "user@example.test", "wrong-pass")
+    assert str(exc_info.value) == "Invalid email or password"
+    assert "shard-7" not in str(exc_info.value)
+    assert "Upstream internal" not in str(exc_info.value)

@@ -108,10 +108,18 @@ _INTENT_CHECK_IN_RE = re.compile(r"\b(check-?in|streak|habit|consistency|missed)
 _INTENT_REPORTS_RE = re.compile(r"\b(report|trend|summary|analytics|insight)\b", re.IGNORECASE)
 _INTENT_STORE_RE = re.compile(r"\b(store|product|buy|purchase|coach feedback)\b", re.IGNORECASE)
 
-# F22 (DIVERGENCES #3): require a food/meal keyword or explicit "ate"/"had" rather than bare log/track/record/save.
+# F22 (DIVERGENCES #3): require a food/meal keyword alongside logging or ate/had verbs
+# so prompts like "track my progress" or "I had a question about sleep" stay out of NUTRITION_LOG.
 _NUTRITION_LOG_RE = re.compile(
-    r"\b(log|logged|track|record|save|ate|had)\b.*\b(meal|lunch|dinner|breakfast|snack|food|intake)\b"
-    r"|\b(ate|had)\b",
+    r"\b(?:log|logged|track|record|save)\b.*\b(?:meal|meals|lunch|dinner|breakfast|snack|snacks|food|intake)\b"
+    r"|\b(?:ate|had)\b(?:\s+\S+){0,5}\s+\b(?:"
+    r"meal|meals|lunch|dinner|breakfast|snack|snacks|food|intake|"
+    r"salad|sandwich|chicken|beef|pork|steak|fish|salmon|tuna|turkey|shrimp|tofu|"
+    r"egg|eggs|oatmeal|oats|cereal|rice|pasta|noodles|bread|toast|bagel|wrap|"
+    r"soup|chili|burger|pizza|taco|tacos|burrito|beans|lentils|cheese|yogurt|"
+    r"milk|smoothie|shake|protein\s+bar|granola|apple|banana|orange|berry|berries|"
+    r"fruit|veggies?|vegetables?|avocado|nuts|almonds|potato|potatoes|fries|bowl|plate"
+    r")\b",
     re.IGNORECASE,
 )
 _EXTRACT_MEAL_RE = re.compile(

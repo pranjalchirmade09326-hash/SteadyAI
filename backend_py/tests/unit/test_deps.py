@@ -62,6 +62,7 @@ def test_dev_header_gating_default_and_production(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/db")
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
     monkeypatch.setenv("API_KEY_ENCRYPTION_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://api.example.com")
     monkeypatch.setenv("ALLOW_DEV_AUTH", "true")
     get_settings.cache_clear()
     assert client.get("/me", headers={"x-test-user-id": "dev-1"}).status_code == 401

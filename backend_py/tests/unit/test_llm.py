@@ -41,6 +41,7 @@ def test_fake_provider_forbidden_outside_test() -> None:
             DATABASE_URL="postgresql://u:p@localhost:5432/db",
             REDIS_URL="redis://localhost:6379/0",
             API_KEY_ENCRYPTION_KEY=_TEST_FERNET_KEY,
+            PUBLIC_BASE_URL="https://api.example.com",
             LLM_PROVIDER="fake",
         )
 

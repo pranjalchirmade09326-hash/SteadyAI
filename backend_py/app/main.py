@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,7 +9,8 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine
@@ -38,6 +40,77 @@ from app.routers.user import router as user_router
 from app.routers.user_api_keys import router as user_api_keys_router
 from app.routers.workouts import router as workouts_router
 from app.schemas.common import RootStatusResponse
+from app.services.nutrition import MAX_UPLOAD_IMAGE_BYTES
+
+_NUTRITION_UPLOAD_PATH_RE = re.compile(r"^/api/nutrition/[^/]+/images$")
+# Allow small framing overhead for multipart boundaries/headers while bounding bodies pre-parser.
+MAX_NUTRITION_MULTIPART_BYTES = MAX_UPLOAD_IMAGE_BYTES + 64 * 1024
+_UPLOAD_TOO_LARGE_ERROR = "Image exceeds maximum allowed size of 10 MB"
+
+
+class _UploadTooLargeError(Exception):
+    """Internal sentinel raised when a streamed nutrition image upload exceeds the byte cap."""
+
+
+class NutritionUploadSizeLimitMiddleware:
+    """Reject oversized nutrition image uploads before Starlette parses/spools multipart parts."""
+
+    def __init__(self, app: ASGIApp, *, max_bytes: int = MAX_NUTRITION_MULTIPART_BYTES) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] != "http"
+            or scope.get("method") != "POST"
+            or not _NUTRITION_UPLOAD_PATH_RE.match(scope.get("path", ""))
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        for key, raw_val in scope.get("headers") or ():
+            if key.lower() == b"content-length":
+                try:
+                    content_length = int(raw_val.decode("ascii").strip())
+                except (UnicodeDecodeError, ValueError):
+                    break
+                if content_length > self.max_bytes:
+                    response = JSONResponse(status_code=400, content={"error": _UPLOAD_TOO_LARGE_ERROR})
+                    await response(scope, receive, send)
+                    return
+                break
+
+        bytes_seen = 0
+        too_large = False
+        response_started = False
+
+        async def limited_receive() -> Message:
+            nonlocal bytes_seen, too_large
+            message = await receive()
+            if message["type"] == "http.request":
+                bytes_seen += len(message.get("body", b""))
+                if bytes_seen > self.max_bytes:
+                    too_large = True
+                    raise _UploadTooLargeError
+            return message
+
+        async def guarded_send(message: Message) -> None:
+            nonlocal response_started
+            if too_large and not response_started:
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, guarded_send)
+        except Exception:
+            if not too_large:
+                raise
+
+        if too_large and not response_started:
+            response = JSONResponse(status_code=400, content={"error": _UPLOAD_TOO_LARGE_ERROR})
+            await response(scope, receive, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -62,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = active_settings
     application.state.oauth_store = build_oauth_store(active_settings)
 
+    application.add_middleware(NutritionUploadSizeLimitMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=active_settings.cors_origins_list,

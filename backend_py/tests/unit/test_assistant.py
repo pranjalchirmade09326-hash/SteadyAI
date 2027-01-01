@@ -47,11 +47,18 @@ def test_f22_is_nutrition_log_request() -> None:
     assert is_nutrition_log_request("track my protein progress") is False
     assert is_nutrition_log_request("save my calorie streak") is False
     assert is_nutrition_log_request("low calorie chicken lunch") is False
-    # Food/meal keywords or explicit ate/had still match.
+    # Non-food "ate"/"had" prompts must NOT trigger NUTRITION_LOG.
+    assert is_nutrition_log_request("I had a question about sleep") is False
+    assert is_nutrition_log_request("I had a great workout") is False
+    assert is_nutrition_log_request("I had a question about protein timing") is False
+    assert is_nutrition_log_request("I ate up my time") is False
+    # Food/meal keywords paired with logging verbs or ate/had still match.
     assert is_nutrition_log_request("Log my lunch: lemon herb chicken salad") is True
     assert is_nutrition_log_request("track my breakfast oatmeal") is True
     assert is_nutrition_log_request("I ate chicken") is True
+    assert is_nutrition_log_request("I ate a turkey sandwich for lunch") is True
     assert is_nutrition_log_request("had a protein bar") is True
+    assert is_nutrition_log_request("I had oatmeal with berries for breakfast") is True
 
 
 def test_extract_meal_text_and_known_items() -> None:

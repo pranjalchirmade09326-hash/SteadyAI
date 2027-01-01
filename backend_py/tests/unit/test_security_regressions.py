@@ -54,6 +54,7 @@ async def test_f4_dev_header_auth_blocked_by_default_and_production() -> None:
             DATABASE_URL="postgresql://u:p@localhost:5432/db",
             REDIS_URL="redis://localhost:6379/0",
             API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+            PUBLIC_BASE_URL="https://api.example.com",
             ALLOW_DEV_AUTH=True,
         )
     )
