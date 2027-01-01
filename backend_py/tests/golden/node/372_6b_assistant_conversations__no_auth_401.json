@@ -1,0 +1,18 @@
+{
+  "order": 372,
+  "group": "6b_assistant_conversations",
+  "name": "no_auth_401",
+  "method": "GET",
+  "route": "/api/assistant/conversations",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,53 @@
+{
+  "order": 382,
+  "group": "7_notifications_schedule",
+  "name": "valid_dispatch_now_p7_1",
+  "method": "POST",
+  "route": "/api/notifications/daily-check-in/schedule",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": {
+    "optIn": {
+      "dailyCheckInReminder": true,
+      "weeklyReflection": true,
+      "communityReplies": true
+    },
+    "schedule": {
+      "timezone": "UTC",
+      "dailyReminderHourLocal": 1,
+      "weeklyReflectionDayLocal": 1,
+      "weeklyReflectionHourLocal": 1
+    },
+    "dispatchNow": true
+  },
+  "status": 200,
+  "responseBody": {
+    "scheduled": true,
+    "job": {
+      "jobId": "DAILY_CHECK_IN_REMINDER:39000000-0000-4000-8000-000000000016:20261225010000",
+      "userId": "39000000-0000-4000-8000-000000000016",
+      "type": "DAILY_CHECK_IN_REMINDER",
+      "scheduledAtUtc": "2026-12-25T01:00:00.000Z",
+      "timezone": "UTC",
+      "payload": {
+        "kind": "daily-check-in",
+        "supportiveTone": true,
+        "optIn": true
+      }
+    },
+    "dispatched": {
+      "jobId": "DAILY_CHECK_IN_REMINDER:39000000-0000-4000-8000-000000000016:20261225010000",
+      "userId": "39000000-0000-4000-8000-000000000016",
+      "type": "DAILY_CHECK_IN_REMINDER",
+      "dispatchedAtUtc": "2026-12-24T21:04:19.101Z",
+      "delivered": true,
+      "message": "Small progress counts. When you are ready, take a minute for today's check-in."
+    }
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "jobId"
+  ]
+}

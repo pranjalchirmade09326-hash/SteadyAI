@@ -1,0 +1,27 @@
+{
+  "order": 178,
+  "group": "c2a_checkins",
+  "name": "post_no_auth_401",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "mood": "HAPPY",
+    "waterIntakeMl": 2200,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "COMPLETED",
+    "reflection": "  Strong focus today! \ud83d\udcaa  "
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

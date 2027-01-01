@@ -1,0 +1,43 @@
+{
+  "order": 394,
+  "group": "7_notifications_replies",
+  "name": "valid_notified_p7_1",
+  "method": "POST",
+  "route": "/api/notifications/replies/event",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": {
+    "targetUserId": "39000000-0000-4000-8000-000000000016",
+    "replyCount": 2,
+    "occurredAtUtc": "2026-12-07T10:00:00.000Z"
+  },
+  "status": 200,
+  "responseBody": {
+    "notified": true,
+    "job": {
+      "jobId": "COMMUNITY_REPLIES:39000000-0000-4000-8000-000000000016:20261224210629",
+      "userId": "39000000-0000-4000-8000-000000000016",
+      "type": "COMMUNITY_REPLIES",
+      "scheduledAtUtc": "2026-12-24T21:06:29.505Z",
+      "timezone": "UTC",
+      "payload": {
+        "kind": "community-replies",
+        "replyCount": 2,
+        "latestReplyAtUtc": "2026-12-07T10:00:00.000Z",
+        "supportiveTone": true
+      }
+    },
+    "dispatch": {
+      "jobId": "COMMUNITY_REPLIES:39000000-0000-4000-8000-000000000016:20261224210629",
+      "userId": "39000000-0000-4000-8000-000000000016",
+      "type": "COMMUNITY_REPLIES",
+      "dispatchedAtUtc": "2026-12-24T21:04:29.505Z",
+      "delivered": true,
+      "message": "You have new community replies. Check in when it fits your schedule."
+    }
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

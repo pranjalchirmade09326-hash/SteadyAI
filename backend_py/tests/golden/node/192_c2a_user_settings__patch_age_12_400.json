@@ -1,0 +1,20 @@
+{
+  "order": 192,
+  "group": "c2a_user_settings",
+  "name": "patch_age_12_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "age": 12
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Age must be between 13 and 120."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

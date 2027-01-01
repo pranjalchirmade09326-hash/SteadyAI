@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
@@ -15,6 +15,7 @@ from app.schemas.challenges import (
     CreateCheckInRequest,
     EnrollChallengeRequest,
     EnrollChallengeResponse,
+    JoinChallengeResponse,
     WeeklyReflectionRequest,
     WeeklyReflectionResponse,
 )
@@ -23,6 +24,8 @@ from app.services.challenges import (
     enroll_user_in_challenge,
     generate_weekly_reflection,
     get_challenge_by_id,
+    join_challenge,
+    leave_challenge,
     list_active_challenges,
 )
 
@@ -54,6 +57,33 @@ async def get_challenge_route(
 ) -> ChallengeAuthResponse | ChallengePublicResponse:
     user_uuid = uuid.UUID(current_user.user_id) if current_user is not None else None
     return await get_challenge_by_id(session, challenge_id, user_uuid)
+
+
+@router.post(
+    "/{challenge_id}/join",
+    status_code=200,
+    response_model=JoinChallengeResponse,
+    response_model_by_alias=True,
+)
+async def join_challenge_route(
+    challenge_id: str,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[CurrentUser, Depends(authenticate)],
+) -> JoinChallengeResponse:
+    return await join_challenge(session, uuid.UUID(current_user.user_id), challenge_id)
+
+
+@router.delete(
+    "/{challenge_id}/join",
+    status_code=204,
+)
+async def leave_challenge_route(
+    challenge_id: str,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[CurrentUser, Depends(authenticate)],
+) -> Response:
+    await leave_challenge(session, uuid.UUID(current_user.user_id), challenge_id)
+    return Response(status_code=204)
 
 
 @router.post(

@@ -62,6 +62,24 @@ def _normalize_http_exception_payload(exc: StarletteHTTPException) -> dict[str, 
     return {"error": phrase}
 
 
+async def parse_json_body_strict(
+    request: Request,
+    *,
+    invalid_json_error: str | None = None,
+) -> Any:
+    """Parse JSON when Content-Type is JSON or empty; keep text/plain payloads as raw text."""
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type == "text/plain":
+        raw_bytes = await request.body()
+        return raw_bytes.decode("utf-8", errors="replace")
+    try:
+        return await request.json()
+    except (ValueError, UnicodeDecodeError) as exc:
+        if invalid_json_error is not None:
+            raise AppError(400, invalid_json_error) from exc
+        return None
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global JSON error handlers preserving Node HTTP status codes and bodies."""
 

@@ -1,0 +1,22 @@
+{
+  "order": 398,
+  "group": "7_notifications_replies",
+  "name": "self_reply_p7_1",
+  "method": "POST",
+  "route": "/api/notifications/replies/event",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": {
+    "targetUserId": "39000000-0000-4000-8000-000000000016",
+    "replyCount": 1
+  },
+  "status": 200,
+  "responseBody": {
+    "notified": false,
+    "reason": "Self-replies do not trigger notifications"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,18 @@
+{
+  "order": 411,
+  "group": "8_apps_mcp_oauth_unconfigured",
+  "name": "authorize_503",
+  "method": "GET",
+  "route": "/oauth/authorize",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 503,
+  "responseBody": {
+    "error": "Supabase OAuth is not configured for MCP."
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

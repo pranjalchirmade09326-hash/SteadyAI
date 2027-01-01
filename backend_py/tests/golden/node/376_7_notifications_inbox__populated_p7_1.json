@@ -1,0 +1,37 @@
+{
+  "order": 376,
+  "group": "7_notifications_inbox",
+  "name": "populated_p7_1",
+  "method": "GET",
+  "route": "/api/notifications",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p7_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "total": 1,
+    "notifications": [
+      {
+        "id": "74000000-0000-4000-8000-000000000001",
+        "userId": "39000000-0000-4000-8000-000000000016",
+        "type": "DAILY_CHECK_IN_REMINDER",
+        "status": "SENT",
+        "channel": "IN_APP",
+        "scheduledAtUtc": "2026-12-24T01:00:00.000Z",
+        "dispatchedAtUtc": "2026-12-24T01:00:00.000Z",
+        "dedupeKey": "DAILY_CHECK_IN_REMINDER:39000000-0000-4000-8000-000000000016:2026-12-07",
+        "payload": {
+          "kind": "daily-check-in",
+          "supportiveTone": true
+        },
+        "reason": null,
+        "createdAt": "2026-12-24T01:00:00.000Z",
+        "updatedAt": "2026-12-24T01:00:00.000Z"
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

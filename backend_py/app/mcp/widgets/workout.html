@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteadyAI Workout Coach</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --border: color-mix(in oklab, canvasText 20%, transparent);
+        --muted: color-mix(in oklab, canvasText 64%, transparent);
+        --accent: color-mix(in oklab, canvasText 88%, transparent);
+      }
+      body {
+        margin: 0;
+        font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: transparent;
+        color: canvasText;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .meta {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .session {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        display: grid;
+        gap: 6px;
+      }
+      .session-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .timer {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .session-controls {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .session-nav {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .summary-item {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 6px;
+      }
+      .summary-item .k {
+        margin: 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .summary-item .v {
+        margin: 2px 0 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .history {
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        display: grid;
+        gap: 4px;
+      }
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+      .exercise {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        display: grid;
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 8px;
+      }
+      .exercise.done {
+        border-color: color-mix(in oklab, limegreen 45%, var(--border));
+      }
+      .exercise.active {
+        border-color: color-mix(in oklab, dodgerblue 50%, var(--border));
+      }
+      .thumb {
+        width: 84px;
+        height: 84px;
+        display: block;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: color-mix(in oklab, canvas 92%, canvasText 8%);
+      }
+      .thumb-fallback {
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        text-align: center;
+        padding: 8px;
+        line-height: 1.2;
+        box-sizing: border-box;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .exercise h4 {
+        margin: 0;
+        font-size: 13px;
+      }
+      .exercise p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .exercise-controls {
+        margin-top: 6px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 7px 9px;
+        background: canvas;
+        color: canvasText;
+        font: inherit;
+        cursor: pointer;
+      }
+      .primary {
+        background: var(--accent);
+        color: canvas;
+      }
+      .pill {
+        border-radius: 999px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p id="title" class="title">Today's Workout</p>
+      <p id="focus" class="meta"></p>
+      <section class="summary">
+        <article class="summary-item"><p class="k">Total</p><p id="totalMin" class="v">0 min</p></article>
+        <article class="summary-item"><p class="k">Exercises</p><p id="count" class="v">0</p></article>
+        <article class="summary-item"><p class="k">Done</p><p id="doneCount" class="v">0</p></article>
+      </section>
+      <section class="history">
+        <p class="action-title">Last 7 Days</p>
+        <p id="historyText" class="meta">No recent sessions yet.</p>
+      </section>
+      <section class="history">
+        <p class="action-title">Weekly Insight</p>
+        <p id="weeklyInsightHeadline" class="meta">No weekly insight yet.</p>
+        <p id="weeklyInsightSuggestion" class="meta"></p>
+      </section>
+      <section class="session">
+        <div class="session-head">
+          <p id="timerLabel" class="meta">Session idle</p>
+          <p id="timerClock" class="timer">00:00</p>
+        </div>
+        <div class="session-controls">
+          <button id="startSession" class="primary">Start session</button>
+          <button id="pauseSession">Pause</button>
+          <button id="resetSession">Reset</button>
+        </div>
+        <div class="session-nav">
+          <button id="prevExercise">Previous</button>
+          <button id="nextExercise">Next</button>
+          <p id="sessionStep" class="meta">Exercise 1/1</p>
+        </div>
+      </section>
+      <section id="list" class="list"></section>
+      <section class="action-block">
+        <p class="action-title">Adjust Today&apos;s Routine</p>
+        <p class="action-help">Use these to regenerate your current workout style.</p>
+        <div class="button-row">
+          <button id="easier" class="primary">Make easier</button>
+          <button id="harder">Make harder</button>
+          <button id="swap" class="pill">No-impact swap all</button>
+        </div>
+      </section>
+      <section class="action-block">
+        <p class="action-title">Save and Rate This Session</p>
+        <p class="action-help">Save first, then give feedback so tomorrow&apos;s plan auto-adjusts.</p>
+        <div class="button-row">
+          <button id="saveSession">Save session</button>
+          <button id="fbTooEasy">Too easy</button>
+          <button id="fbJustRight">Just right</button>
+          <button id="fbTooHard">Too hard</button>
+        </div>
+      </section>
+      <section class="action-block">
+        <p class="action-title">Workout Preferences</p>
+        <p class="action-help">Remember your defaults for future plans.</p>
+        <div class="button-row">
+          <label class="meta">Duration
+            <input id="prefDuration" type="number" min="5" max="90" step="1" style="margin-left:6px;width:72px;" />
+          </label>
+          <label class="meta">Impact
+            <select id="prefImpact" style="margin-left:6px;">
+              <option value="">Default</option>
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </label>
+          <label class="meta">Equipment
+            <select id="prefEquipment" style="margin-left:6px;">
+              <option value="">Default</option>
+              <option value="NONE">None</option>
+              <option value="HOME">Home</option>
+              <option value="GYM">Gym</option>
+            </select>
+          </label>
+          <label class="meta">
+            <input id="prefAutoPost" type="checkbox" />
+            Auto-post CHECK_IN
+          </label>
+          <button id="savePrefs">Save preferences</button>
+          <button id="resetPrefs">Reset to defaults</button>
+        </div>
+        <p id="prefsUpdated" class="meta">Preferences last updated: never</p>
+      </section>
+      <section class="action-block">
+        <p class="action-title">CHECK_IN Draft</p>
+        <p class="action-help">Auto-generated after save. You can post this in community.</p>
+        <textarea id="checkinDraft" rows="4" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px;background:canvas;color:canvasText;" placeholder="No draft generated yet."></textarea>
+        <div class="button-row">
+          <button id="postCheckin">Create CHECK_IN post</button>
+        </div>
+      </section>
+      <p id="saveBadge" class="meta" hidden>Duplicate save prevented.</p>
+      <p id="status" class="meta"></p>
+    </main>
+    <script>
+      const openaiHost = window.openai;
+      const titleEl = document.getElementById("title");
+      const focusEl = document.getElementById("focus");
+      const listEl = document.getElementById("list");
+      const totalMinEl = document.getElementById("totalMin");
+      const countEl = document.getElementById("count");
+      const doneCountEl = document.getElementById("doneCount");
+      const historyTextEl = document.getElementById("historyText");
+      const weeklyInsightHeadlineEl = document.getElementById("weeklyInsightHeadline");
+      const weeklyInsightSuggestionEl = document.getElementById("weeklyInsightSuggestion");
+      const checkinDraftEl = document.getElementById("checkinDraft");
+      const postCheckinBtn = document.getElementById("postCheckin");
+      const saveBadgeEl = document.getElementById("saveBadge");
+      const statusEl = document.getElementById("status");
+      const timerLabelEl = document.getElementById("timerLabel");
+      const timerClockEl = document.getElementById("timerClock");
+      const startSessionBtn = document.getElementById("startSession");
+      const pauseSessionBtn = document.getElementById("pauseSession");
+      const resetSessionBtn = document.getElementById("resetSession");
+      const prevExerciseBtn = document.getElementById("prevExercise");
+      const nextExerciseBtn = document.getElementById("nextExercise");
+      const sessionStepEl = document.getElementById("sessionStep");
+      const easierBtn = document.getElementById("easier");
+      const harderBtn = document.getElementById("harder");
+      const swapBtn = document.getElementById("swap");
+      const saveSessionBtn = document.getElementById("saveSession");
+      const fbTooEasyBtn = document.getElementById("fbTooEasy");
+      const fbJustRightBtn = document.getElementById("fbJustRight");
+      const fbTooHardBtn = document.getElementById("fbTooHard");
+      const prefDurationEl = document.getElementById("prefDuration");
+      const prefImpactEl = document.getElementById("prefImpact");
+      const prefEquipmentEl = document.getElementById("prefEquipment");
+      const prefAutoPostEl = document.getElementById("prefAutoPost");
+      const savePrefsBtn = document.getElementById("savePrefs");
+      const resetPrefsBtn = document.getElementById("resetPrefs");
+      const prefsUpdatedEl = document.getElementById("prefsUpdated");
+      let timerHandle = null;
+
+      function safeState() {
+        return openaiHost?.widgetState || {};
+      }
+
+      function completedMap() {
+        return safeState().completedByIndex || {};
+      }
+
+      function sessionState() {
+        return safeState().session || {
+          running: false,
+          mode: "exercise",
+          activeIndex: 0,
+          remainingSec: 0
+        };
+      }
+
+      function planFromOutput() {
+        const output = openaiHost?.toolOutput || {};
+        return output?.plan || null;
+      }
+
+      function historyFromOutput() {
+        const output = openaiHost?.toolOutput || {};
+        return output?.history7d || null;
+      }
+
+      function weeklyInsightFromOutput() {
+        const output = openaiHost?.toolOutput || {};
+        return output?.weeklyInsight || null;
+      }
+
+      function preferencesFromOutput() {
+        const output = openaiHost?.toolOutput || {};
+        return output?.preferences || null;
+      }
+
+      function formatDateTime(value) {
+        if (!value) return "never";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "never";
+        return date.toLocaleString();
+      }
+
+      function formatExercisePrescription(value) {
+        const text = String(value || "").trim();
+        let match = text.match(/^(\\d+)\\s*x\\s*(\\d+)(?:\\s*reps?)?$/i);
+        if (match) return match[1] + " sets of " + match[2] + " reps";
+        match = text.match(/^(\\d+)\\s*x\\s*(\\d+)\\s*sec(?:onds?)?$/i);
+        if (match) return match[1] + " sets of " + match[2] + " seconds";
+        match = text.match(/^(\\d+)\\s*x\\s*(\\d+)\\s*\\/\\s*side$/i);
+        if (match) return match[1] + " sets of " + match[2] + " reps per side";
+        match = text.match(/^(\\d+)\\s*rounds?\\s*x\\s*(\\d+)\\s*sec(?:onds?)?$/i);
+        if (match) return match[1] + " rounds of " + match[2] + " seconds";
+        match = text.match(/^(\\d+)\\s*reps?$/i);
+        if (match) return match[1] + " total reps";
+        return text || "at a comfortable pace";
+      }
+
+      function userIdFromOutput() {
+        const output = openaiHost?.toolOutput || {};
+        return typeof output?.userId === "string" ? output.userId : null;
+      }
+
+      async function resolveUserId() {
+        const existing = safeState().userId || userIdFromOutput();
+        if (existing) {
+          return existing;
+        }
+
+        try {
+          if (openaiHost?.callTool) {
+            const result = await openaiHost.callTool("steadyai.get_current_user_context", {});
+            const resolved = result?.structuredContent?.userId || result?.userId || null;
+            if (typeof resolved === "string" && resolved) {
+              await persist({ userId: resolved });
+              return resolved;
+            }
+          }
+        } catch {
+          return null;
+        }
+
+        return null;
+      }
+
+      async function saveSession(feedbackValue) {
+        const plan = currentPlan();
+        const completedByIndex = completedMap();
+        const done = (Array.isArray(plan?.exercises) ? plan.exercises : []).reduce((n, _, i) => n + (completedByIndex[i] ? 1 : 0), 0);
+        const totalExercises = Array.isArray(plan?.exercises) ? plan.exercises.length : 0;
+        const userId = await resolveUserId();
+        if (!userId) {
+          statusEl.textContent = "Session not saved: no user context found yet.";
+          return false;
+        }
+
+        const feedback = feedbackValue || safeState().feedback || null;
+        const args = {
+          userId,
+          sessionId: (plan?.planId || "workout-session") + "-session",
+          totalDurationMinutes: Number(plan?.estimatedTotalMin || 0),
+          completedExercises: done,
+          totalExercises,
+          workoutPlan: plan || {},
+          feedback
+        };
+
+        const signature = JSON.stringify({
+          sessionId: args.sessionId,
+          totalDurationMinutes: args.totalDurationMinutes,
+          completedExercises: args.completedExercises,
+          totalExercises: args.totalExercises,
+          feedback: args.feedback || null
+        });
+        const now = Date.now();
+        const priorSig = safeState().lastSavedSignature;
+        const priorAt = Number(safeState().lastSavedAtMs || 0);
+        if (priorSig === signature && now - priorAt < 10000) {
+          statusEl.textContent = "Already saved. Try again after a few seconds if you made changes.";
+          saveBadgeEl.hidden = false;
+          saveBadgeEl.textContent = "Duplicate save prevented (same payload within 10 seconds).";
+          return false;
+        }
+        saveBadgeEl.hidden = true;
+        saveBadgeEl.textContent = "";
+
+        await persist({ feedback: feedback || null });
+
+        try {
+          if (openaiHost?.callTool) {
+            statusEl.textContent = "Saving session...";
+            const result = await openaiHost.callTool("steadyai.log_workout_session", args);
+            await persist({ lastSavedSignature: signature, lastSavedAtMs: now });
+            const deduped = Boolean(result?.structuredContent?.deduplicated);
+            if (deduped) {
+              saveBadgeEl.hidden = false;
+              saveBadgeEl.textContent = "Duplicate save prevented by backend idempotency.";
+              statusEl.textContent = "No new save needed.";
+            } else {
+              saveBadgeEl.hidden = true;
+              saveBadgeEl.textContent = "";
+              statusEl.textContent = "Session saved.";
+            }
+            const weeklyInsight = weeklyInsightFromOutput();
+            try {
+              const draftResult = await openaiHost.callTool("steadyai.generate_checkin_draft", {
+                totalDurationMinutes: args.totalDurationMinutes,
+                completedExercises: args.completedExercises,
+                totalExercises: args.totalExercises,
+                feedback: args.feedback || undefined,
+                weeklyInsight: weeklyInsight || undefined
+              });
+              const draftText = draftResult?.structuredContent?.content || draftResult?.content?.[0]?.text || "";
+              if (typeof draftText === "string" && draftText.trim()) {
+                checkinDraftEl.value = draftText;
+                await persist({ checkInDraft: draftText });
+                const autoPost = Boolean(prefAutoPostEl.checked || safeState().preferences?.autoPostCheckIn);
+                if (autoPost) {
+                  await createCheckInPostFromDraft();
+                }
+              }
+            } catch {
+              // ignore draft generation failures and keep save success
+            }
+            return true;
+          }
+        } catch {
+          statusEl.textContent = "Direct save unavailable; using follow-up request.";
+        }
+
+        if (!openaiHost?.sendFollowUpMessage) {
+          statusEl.textContent = "Could not save session in this client.";
+          return false;
+        }
+
+        const prompt = "Use steadyai.log_workout_session with " + JSON.stringify(args);
+        await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+        await persist({ lastSavedSignature: signature, lastSavedAtMs: now });
+        const fallbackDraftPrompt =
+          "Use steadyai.generate_checkin_draft with " +
+          JSON.stringify({
+            totalDurationMinutes: args.totalDurationMinutes,
+            completedExercises: args.completedExercises,
+            totalExercises: args.totalExercises,
+            feedback: args.feedback || undefined,
+            weeklyInsight: weeklyInsightFromOutput() || undefined
+          });
+        await openaiHost.sendFollowUpMessage({ prompt: fallbackDraftPrompt, scrollToBottom: true });
+        return true;
+      }
+
+      async function createCheckInPostFromDraft() {
+        const content = (checkinDraftEl.value || "").trim();
+        if (!content) {
+          statusEl.textContent = "No CHECK_IN draft to post yet.";
+          return;
+        }
+
+        const userId = await resolveUserId();
+        if (!userId) {
+          statusEl.textContent = "Cannot post: no user context found.";
+          return;
+        }
+
+        if (openaiHost?.callTool) {
+          try {
+            statusEl.textContent = "Publishing CHECK_IN post...";
+            await openaiHost.callTool("steadyai.create_checkin_post", {
+              userId,
+              content
+            });
+            statusEl.textContent = "CHECK_IN post created.";
+            await persist({ lastCheckInPostedAt: new Date().toISOString() });
+            return;
+          } catch (error) {
+            statusEl.textContent = "Could not create post. Join an active challenge/community first.";
+            return;
+          }
+        }
+
+        if (openaiHost?.sendFollowUpMessage) {
+          const prompt = "Use steadyai.create_checkin_post with " + JSON.stringify({ userId, content });
+          await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+          statusEl.textContent = "Sent post request.";
+          return;
+        }
+
+        statusEl.textContent = "Post action unavailable in this client.";
+      }
+
+      async function savePreferences() {
+        const userId = await resolveUserId();
+        if (!userId) {
+          statusEl.textContent = "Cannot save preferences: no user context found.";
+          return;
+        }
+        if (!openaiHost?.callTool) {
+          statusEl.textContent = "Preference save unavailable in this client.";
+          return;
+        }
+        const args = {
+          userId,
+          preferredDurationMinutes: prefDurationEl.value ? Number(prefDurationEl.value) : undefined,
+          preferredImpact: prefImpactEl.value || undefined,
+          equipment: prefEquipmentEl.value || undefined,
+          autoPostCheckIn: Boolean(prefAutoPostEl.checked)
+        };
+        try {
+          statusEl.textContent = "Saving preferences...";
+          const result = await openaiHost.callTool("steadyai.update_workout_preferences", args);
+          const prefs = result?.structuredContent || {};
+          await persist({
+            preferences: {
+              preferredDurationMinutes: prefs.preferredDurationMinutes ?? args.preferredDurationMinutes ?? null,
+              preferredImpact: prefs.preferredImpact ?? args.preferredImpact ?? null,
+              equipment: prefs.equipment ?? args.equipment ?? null,
+              autoPostCheckIn: typeof prefs.autoPostCheckIn === "boolean" ? prefs.autoPostCheckIn : args.autoPostCheckIn,
+              updatedAt: typeof prefs.updatedAt === "string" ? prefs.updatedAt : new Date().toISOString()
+            }
+          });
+          statusEl.textContent = "Preferences saved.";
+        } catch {
+          statusEl.textContent = "Could not save preferences.";
+        }
+      }
+
+      async function resetPreferences() {
+        prefDurationEl.value = "";
+        prefImpactEl.value = "";
+        prefEquipmentEl.value = "";
+        prefAutoPostEl.checked = false;
+        await savePreferences();
+      }
+
+      function planFromState() {
+        return safeState().plan || null;
+      }
+
+      function currentPlan() {
+        return planFromState() || planFromOutput();
+      }
+
+      async function persist(partial) {
+        if (!openaiHost?.setWidgetState) return;
+        await openaiHost.setWidgetState({
+          ...safeState(),
+          ...partial
+        });
+      }
+
+      function asTwoDigits(value) {
+        return String(Math.max(0, value)).padStart(2, "0");
+      }
+
+      function formatClock(totalSec) {
+        const sec = Math.max(0, Number(totalSec) || 0);
+        const mm = Math.floor(sec / 60);
+        const ss = sec % 60;
+        return asTwoDigits(mm) + ":" + asTwoDigits(ss);
+      }
+
+      function defaultExerciseSeconds(exercise) {
+        const min = Number(exercise?.durationMin || 0);
+        return Math.max(30, Math.round(min * 60));
+      }
+
+      function ensureSession(plan) {
+        const state = sessionState();
+        const exercises = Array.isArray(plan?.exercises) ? plan.exercises : [];
+        if (!exercises.length) {
+          return {
+            running: false,
+            mode: "exercise",
+            activeIndex: 0,
+            remainingSec: 0
+          };
+        }
+
+        if (typeof state.remainingSec === "number" && state.remainingSec > 0) {
+          return state;
+        }
+
+        return {
+          running: false,
+          mode: "exercise",
+          activeIndex: 0,
+          remainingSec: defaultExerciseSeconds(exercises[0])
+        };
+      }
+
+      async function tickSession() {
+        const plan = currentPlan();
+        const exercises = Array.isArray(plan?.exercises) ? plan.exercises : [];
+        if (!exercises.length) return;
+
+        const state = sessionState();
+        if (!state.running) return;
+
+        const nextRemaining = Math.max(0, Number(state.remainingSec || 0) - 1);
+        let next = { ...state, remainingSec: nextRemaining };
+
+        if (nextRemaining === 0) {
+          if (state.mode === "exercise") {
+            const complete = { ...completedMap(), [state.activeIndex]: true };
+            await persist({ completedByIndex: complete });
+            next = {
+              ...next,
+              mode: "rest",
+              remainingSec: 20
+            };
+          } else {
+            const nextIndex = state.activeIndex + 1;
+            if (nextIndex >= exercises.length) {
+              next = {
+                ...next,
+                running: false,
+                mode: "complete",
+                remainingSec: 0
+              };
+            } else {
+              next = {
+                ...next,
+                mode: "exercise",
+                activeIndex: nextIndex,
+                remainingSec: defaultExerciseSeconds(exercises[nextIndex])
+              };
+            }
+          }
+        }
+
+        await persist({ session: next });
+        render();
+      }
+
+      function stopTimerLoop() {
+        if (timerHandle) {
+          clearInterval(timerHandle);
+          timerHandle = null;
+        }
+      }
+
+      function startTimerLoop() {
+        stopTimerLoop();
+        timerHandle = setInterval(() => {
+          void tickSession();
+        }, 1000);
+      }
+
+      function optimisticModifyExercise(plan, index, kind) {
+        const clone = JSON.parse(JSON.stringify(plan));
+        const ex = clone.exercises?.[index];
+        if (!ex) return clone;
+        if (kind === "easier") {
+          ex.note = "Adjusted easier: lower impact and shorter effort blocks.";
+        }
+        if (kind === "harder") {
+          ex.note = "Adjusted harder: increased challenge and effort density.";
+        }
+        if (kind === "swap") {
+          ex.name = ex.name + " (Swap)";
+          ex.note = "Swapped to a low-impact alternative.";
+        }
+        return clone;
+      }
+
+      function render() {
+        const plan = currentPlan();
+        const completed = completedMap();
+        if (!plan) {
+          titleEl.textContent = "Today's Workout";
+          focusEl.textContent = "No workout plan yet.";
+          totalMinEl.textContent = "0 min";
+          countEl.textContent = "0";
+          doneCountEl.textContent = "0";
+          historyTextEl.textContent = "No recent sessions yet.";
+          weeklyInsightHeadlineEl.textContent = "No weekly insight yet.";
+          weeklyInsightSuggestionEl.textContent = "";
+          checkinDraftEl.value = safeState().checkInDraft || "";
+          postCheckinBtn.disabled = !checkinDraftEl.value.trim();
+          const prefs = safeState().preferences || preferencesFromOutput() || {};
+          prefDurationEl.value = prefs.preferredDurationMinutes ? String(prefs.preferredDurationMinutes) : "";
+          prefImpactEl.value = prefs.preferredImpact || "";
+          prefEquipmentEl.value = prefs.equipment || "";
+          prefAutoPostEl.checked = Boolean(prefs.autoPostCheckIn);
+          prefsUpdatedEl.textContent = "Preferences last updated: " + formatDateTime(prefs.updatedAt);
+          listEl.innerHTML = "";
+          return;
+        }
+
+        const exercises = Array.isArray(plan.exercises) ? plan.exercises : [];
+        const done = exercises.reduce((n, _, i) => n + (completed[i] ? 1 : 0), 0);
+        const session = ensureSession(plan);
+        titleEl.textContent = plan.title || "Today's Workout";
+        focusEl.textContent = (plan.focus || "General fitness") + " • " + (plan.estimatedTotalMin || 0) + " min";
+        totalMinEl.textContent = (plan.estimatedTotalMin || 0) + " min";
+        countEl.textContent = String(exercises.length);
+        doneCountEl.textContent = String(done);
+        const history = historyFromOutput();
+        if (history && typeof history.sessions === "number") {
+          const rate = Math.round(Number(history.avgCompletionRate || 0) * 100);
+          const mins = Math.round(Number(history.avgDurationMinutes || 0));
+          const streak = Number(history.streakDays || 0);
+          const feedback = typeof history.lastFeedback === "string" ? history.lastFeedback.replaceAll("_", " ").toLowerCase() : "n/a";
+          historyTextEl.textContent =
+            String(history.sessions) + " sessions • avg " + rate + "% completion • " +
+            mins + " min avg • streak " + streak + " day(s) • last feedback: " + feedback;
+        } else {
+          historyTextEl.textContent = "No recent sessions yet.";
+        }
+        const weekly = weeklyInsightFromOutput();
+        const prefs = safeState().preferences || preferencesFromOutput() || {};
+        prefDurationEl.value = prefs.preferredDurationMinutes ? String(prefs.preferredDurationMinutes) : "";
+        prefImpactEl.value = prefs.preferredImpact || "";
+        prefEquipmentEl.value = prefs.equipment || "";
+        prefAutoPostEl.checked = Boolean(prefs.autoPostCheckIn);
+        prefsUpdatedEl.textContent = "Preferences last updated: " + formatDateTime(prefs.updatedAt);
+        if (weekly && typeof weekly.headline === "string") {
+          weeklyInsightHeadlineEl.textContent = weekly.headline;
+          weeklyInsightSuggestionEl.textContent = typeof weekly.suggestion === "string" ? weekly.suggestion : "";
+        } else {
+          weeklyInsightHeadlineEl.textContent = "No weekly insight yet.";
+          weeklyInsightSuggestionEl.textContent = "";
+        }
+        checkinDraftEl.value = safeState().checkInDraft || "";
+        postCheckinBtn.disabled = !checkinDraftEl.value.trim();
+
+        if (session.mode === "complete") {
+          timerLabelEl.textContent = "Session complete";
+          timerClockEl.textContent = "00:00";
+          sessionStepEl.textContent = "Complete";
+          prevExerciseBtn.disabled = true;
+          nextExerciseBtn.disabled = true;
+        } else {
+          const activeName = exercises[session.activeIndex]?.name || "Workout";
+          timerLabelEl.textContent =
+            session.mode === "rest"
+              ? "Rest before " + activeName
+              : "Now: " + activeName;
+          timerClockEl.textContent = formatClock(session.remainingSec);
+          sessionStepEl.textContent =
+            "Exercise " + String(Math.min(session.activeIndex + 1, exercises.length)) + "/" + String(exercises.length);
+          prevExerciseBtn.disabled = session.activeIndex <= 0;
+          nextExerciseBtn.disabled = session.activeIndex >= exercises.length - 1;
+        }
+
+        if (session.running) {
+          startTimerLoop();
+        } else {
+          stopTimerLoop();
+        }
+
+        listEl.innerHTML = "";
+        exercises.forEach((ex, index) => {
+          const doneState = Boolean(completed[index]);
+          const card = document.createElement("article");
+          const active = index === session.activeIndex && session.mode !== "complete";
+          card.className = "exercise" + (doneState ? " done" : "") + (active ? " active" : "");
+          const primaryMediaUrl = ex.mediaUrl || ex.videoUrl || ex.gifUrl || "";
+          const primaryMediaType = ex.mediaType || (ex.videoUrl ? "MP4" : ex.gifUrl ? "GIF" : "NONE");
+
+          let media;
+          if (primaryMediaUrl && primaryMediaType === "MP4") {
+            media = document.createElement("video");
+            media.className = "thumb";
+            media.src = primaryMediaUrl;
+            media.poster = "";
+            media.muted = true;
+            media.loop = true;
+            media.autoplay = true;
+            media.playsInline = true;
+            media.preload = "metadata";
+            media.setAttribute("aria-label", (ex.name || "Exercise") + " demo video");
+          } else if (primaryMediaUrl) {
+            media = document.createElement("img");
+            media.className = "thumb";
+            media.src = primaryMediaUrl;
+            media.alt = (ex.name || "Exercise") + " demo";
+            media.loading = "lazy";
+          } else if (ex.thumbnailLabel) {
+            media = document.createElement("div");
+            media.className = "thumb thumb-fallback";
+            media.setAttribute("aria-label", (ex.name || "Exercise") + " preview");
+            media.textContent = ex.thumbnailLabel;
+          } else {
+            media = document.createElement("div");
+            media.className = "thumb thumb-fallback";
+            media.setAttribute("aria-label", (ex.name || "Exercise") + " demo unavailable");
+            media.textContent = (ex.name || "Exercise").trim().charAt(0).toUpperCase() || "E";
+          }
+
+          const content = document.createElement("div");
+          const name = document.createElement("h4");
+          name.textContent = (index + 1) + ". " + (ex.name || "Exercise");
+          const details = document.createElement("p");
+          details.textContent = "Do " + formatExercisePrescription(ex.reps || "") + " • " + (ex.durationMin || 0) + " min";
+          const note = document.createElement("p");
+          note.textContent = ex.note || "";
+          const mediaLinkUrl = ex.demoUrl || primaryMediaUrl;
+          const mediaLink = mediaLinkUrl ? document.createElement("a") : null;
+          if (mediaLink) {
+            mediaLink.href = mediaLinkUrl || "#";
+            mediaLink.target = "_blank";
+            mediaLink.rel = "noopener noreferrer";
+            mediaLink.textContent = ex.demoUrl ? "Watch demo" : primaryMediaType === "MP4" ? "Open video" : "Open media";
+          }
+
+          const controls = document.createElement("div");
+          controls.className = "exercise-controls";
+          const doneBtn = document.createElement("button");
+          doneBtn.textContent = doneState ? "Undo done" : "Mark done";
+          const easier = document.createElement("button");
+          easier.textContent = "Easier";
+          const harder = document.createElement("button");
+          harder.textContent = "Harder";
+          const swap = document.createElement("button");
+          swap.textContent = "Swap";
+
+          doneBtn.addEventListener("click", async () => {
+            const next = { ...completedMap(), [index]: !doneState };
+            await persist({ completedByIndex: next });
+            render();
+          });
+
+          easier.addEventListener("click", async () => await requestExerciseUpdate(index, ex.name, "easier"));
+          harder.addEventListener("click", async () => await requestExerciseUpdate(index, ex.name, "harder"));
+          swap.addEventListener("click", async () => await requestExerciseUpdate(index, ex.name, "swap"));
+
+          controls.appendChild(doneBtn);
+          controls.appendChild(easier);
+          controls.appendChild(harder);
+          controls.appendChild(swap);
+          content.appendChild(name);
+          content.appendChild(details);
+          content.appendChild(note);
+          if (mediaLink) {
+            content.appendChild(mediaLink);
+          }
+          content.appendChild(controls);
+          card.appendChild(media);
+          card.appendChild(content);
+          listEl.appendChild(card);
+        });
+      }
+
+      async function requestExerciseUpdate(index, exerciseName, mode) {
+        const plan = currentPlan();
+        if (!plan) return;
+        const nextPlan = optimisticModifyExercise(plan, index, mode);
+        await persist({
+          plan: nextPlan,
+          lastInstruction: mode + ":" + exerciseName
+        });
+        render();
+
+        if (!openaiHost?.sendFollowUpMessage) {
+          statusEl.textContent = "Saved locally. Follow-up calls are unavailable in this client.";
+          return;
+        }
+
+        statusEl.textContent = "Requesting updated routine...";
+        const instruction =
+          mode === "swap"
+            ? "Swap this exercise for a safer alternative"
+            : mode === "easier"
+              ? "Make this exercise easier"
+              : "Make this exercise harder";
+
+        const prompt =
+          "Use steadyai.workout_coach to modify today's routine. " +
+          "Instruction: " + instruction +
+          ". Exercise index: " + (index + 1) +
+          ". Exercise name: " + exerciseName + ".";
+
+        await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+      }
+
+      async function askModify(instruction) {
+        if (!openaiHost?.sendFollowUpMessage) {
+          statusEl.textContent = "Follow-up not available in this client.";
+          return;
+        }
+        await persist({
+          plan: currentPlan(),
+          lastInstruction: instruction
+        });
+        statusEl.textContent = "Requesting update...";
+        const prompt = "Use steadyai.workout_coach to modify today's routine. Instruction: " + instruction;
+        await openaiHost.sendFollowUpMessage({ prompt, scrollToBottom: true });
+      }
+
+      easierBtn.addEventListener("click", () => askModify("Reduce impact and keep total duration near 20 minutes."));
+      harderBtn.addEventListener("click", () => askModify("Increase challenge with one advanced movement and optional finisher."));
+      swapBtn.addEventListener("click", () => askModify("Replace jumping movements with knee-friendly no-impact alternatives."));
+      saveSessionBtn.addEventListener("click", async () => {
+        await saveSession(null);
+      });
+      fbTooEasyBtn.addEventListener("click", async () => { await saveSession("TOO_EASY"); });
+      fbJustRightBtn.addEventListener("click", async () => { await saveSession("JUST_RIGHT"); });
+      fbTooHardBtn.addEventListener("click", async () => { await saveSession("TOO_HARD"); });
+      postCheckinBtn.addEventListener("click", async () => { await createCheckInPostFromDraft(); });
+      savePrefsBtn.addEventListener("click", async () => { await savePreferences(); });
+      resetPrefsBtn.addEventListener("click", async () => { await resetPreferences(); });
+
+      startSessionBtn.addEventListener("click", async () => {
+        const plan = currentPlan();
+        if (!plan) return;
+        const next = {
+          ...ensureSession(plan),
+          running: true
+        };
+        await persist({ session: next });
+        render();
+      });
+
+      pauseSessionBtn.addEventListener("click", async () => {
+        const plan = currentPlan();
+        if (!plan) return;
+        const next = {
+          ...ensureSession(plan),
+          running: false
+        };
+        await persist({ session: next });
+        render();
+      });
+
+      resetSessionBtn.addEventListener("click", async () => {
+        const plan = currentPlan();
+        const exercises = Array.isArray(plan?.exercises) ? plan.exercises : [];
+        const remainingSec = exercises.length ? defaultExerciseSeconds(exercises[0]) : 0;
+        await persist({
+          session: {
+            running: false,
+            mode: "exercise",
+            activeIndex: 0,
+            remainingSec
+          },
+          completedByIndex: {}
+        });
+        render();
+      });
+
+      prevExerciseBtn.addEventListener("click", async () => {
+        const plan = currentPlan();
+        const exercises = Array.isArray(plan?.exercises) ? plan.exercises : [];
+        if (!exercises.length) return;
+        const state = ensureSession(plan);
+        const nextIndex = Math.max(0, state.activeIndex - 1);
+        await persist({
+          session: {
+            running: false,
+            mode: "exercise",
+            activeIndex: nextIndex,
+            remainingSec: defaultExerciseSeconds(exercises[nextIndex])
+          }
+        });
+        render();
+      });
+
+      nextExerciseBtn.addEventListener("click", async () => {
+        const plan = currentPlan();
+        const exercises = Array.isArray(plan?.exercises) ? plan.exercises : [];
+        if (!exercises.length) return;
+        const state = ensureSession(plan);
+        const nextIndex = Math.min(exercises.length - 1, state.activeIndex + 1);
+        await persist({
+          session: {
+            running: false,
+            mode: "exercise",
+            activeIndex: nextIndex,
+            remainingSec: defaultExerciseSeconds(exercises[nextIndex])
+          }
+        });
+        render();
+      });
+
+      window.addEventListener("openai:set_globals", async () => {
+        const outputPlan = planFromOutput();
+        const statePlan = planFromState();
+        const outputPrefs = preferencesFromOutput();
+        if (outputPlan && outputPlan.planId !== statePlan?.planId && openaiHost?.setWidgetState) {
+          const remainingSec = defaultExerciseSeconds((outputPlan.exercises || [])[0]);
+          await persist({
+            plan: outputPlan,
+            userId: userIdFromOutput() || safeState().userId || null,
+            preferences: outputPrefs || safeState().preferences || null,
+            session: {
+              running: false,
+              mode: "exercise",
+              activeIndex: 0,
+              remainingSec
+            }
+          });
+        } else if (outputPrefs && openaiHost?.setWidgetState) {
+          await persist({
+            preferences: outputPrefs
+          });
+        }
+        render();
+      }, { passive: true });
+
+      render();
+    </script>
+  </body>
+</html>

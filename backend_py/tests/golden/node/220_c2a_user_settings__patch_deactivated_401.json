@@ -1,0 +1,20 @@
+{
+  "order": 220,
+  "group": "c2a_user_settings",
+  "name": "patch_deactivated_401",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "deactivated_1",
+  "requestBody": {
+    "displayName": "Ghost"
+  },
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

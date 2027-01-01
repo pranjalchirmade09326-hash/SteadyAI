@@ -1,0 +1,20 @@
+{
+  "order": 272,
+  "group": "c2b_store_cart",
+  "name": "patch_qty_1_member4",
+  "method": "PATCH",
+  "route": "/api/store/cart/90000000-0000-4000-8000-000000000001",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "quantity": 1
+  },
+  "status": 200,
+  "responseBody": {
+    "message": "Cart quantity updated."
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

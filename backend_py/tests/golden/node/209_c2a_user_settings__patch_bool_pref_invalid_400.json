@@ -1,0 +1,20 @@
+{
+  "order": 209,
+  "group": "c2a_user_settings",
+  "name": "patch_bool_pref_invalid_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "shareHealthData": "yes"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "shareHealthData must be a boolean."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

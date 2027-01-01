@@ -1,0 +1,22 @@
+{
+  "order": 213,
+  "group": "c2a_user_settings",
+  "name": "patch_notifications_non_bool_400",
+  "method": "PATCH",
+  "route": "/api/user/settings",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "notifications": {
+      "pushNotifications": "true"
+    }
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Notification preferences must be boolean values."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

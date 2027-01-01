@@ -1,0 +1,30 @@
+{
+  "order": 424,
+  "group": "8_apps_mcp_jsonrpc",
+  "name": "resources_read_missing",
+  "method": "POST",
+  "route": "/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "resources/read",
+    "params": {
+      "uri": "ui://missing"
+    }
+  },
+  "status": 200,
+  "responseBody": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "error": {
+      "code": -32000,
+      "message": "Resource not found: ui://missing"
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -86,9 +86,60 @@ SEED_USERS: dict[str, dict[str, str]] = {
         "role": "MEMBER",
         "workspace_id": "ws-deleted-1",
     },
+    "c2a_pw_1": {
+        "sub": "39000000-0000-4000-8000-000000000010",
+        "email": "c2apw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-pw-1",
+    },
+    "c2a_nopw_1": {
+        "sub": "39000000-0000-4000-8000-000000000011",
+        "email": "c2anopw@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-nopw-1",
+    },
+    "c2a_del_1": {
+        "sub": "39000000-0000-4000-8000-000000000012",
+        "email": "c2adel@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-del-1",
+    },
+    "c2a_ci_1": {
+        "sub": "39000000-0000-4000-8000-000000000013",
+        "email": "c2aci@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2a-ci-1",
+    },
+    "c2b_1": {
+        "sub": "39000000-0000-4000-8000-000000000014",
+        "email": "c2b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-c2b-1",
+    },
+    "p6b_1": {
+        "sub": "39000000-0000-4000-8000-000000000015",
+        "email": "p6b@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p6b-1",
+    },
+    "p7_1": {
+        "sub": "39000000-0000-4000-8000-000000000016",
+        "email": "p7_1@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-1",
+    },
+    "p7_optout": {
+        "sub": "39000000-0000-4000-8000-000000000017",
+        "email": "p7_optout@seed.steadyai.test",
+        "role": "MEMBER",
+        "workspace_id": "ws-p7-optout",
+    },
 }
 
 _ISO_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+_FULL_ISO_TS_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$"
+)
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _WALL_CLOCK_KEYS = frozenset({"savedAt", "lastSyncedAt"})
 _WALL_CLOCK_PATHS = frozenset(
@@ -99,6 +150,10 @@ _WALL_CLOCK_PATHS = frozenset(
         ("POST /api/member/water", "logged.loggedAt"),
         ("POST /api/coach/feedback", "updatedRequest.respondedAt"),
         ("POST /api/store/coach-feedback", "purchase.purchasedAt"),
+        ("POST /api/assistant/message", "nutritionLog.consumedAt"),
+        ("POST /api/notifications/daily-check-in/schedule", "dispatched.dispatchedAtUtc"),
+        ("POST /api/notifications/replies/event", "job.scheduledAtUtc"),
+        ("POST /api/notifications/replies/event", "dispatch.dispatchedAtUtc"),
     }
 )
 _DYNAMIC_UUID_KEYS = frozenset(
@@ -109,6 +164,34 @@ _DYNAMIC_UUID_KEYS = frozenset(
         "assignedCommunityGroupId",
         "assignedChallengeId",
         "purchaseId",
+    }
+)
+_DYNAMIC_UUID_PATHS = frozenset(
+    {
+        ("POST /api/store/checkout", "orderId"),
+        ("POST /api/store/checkout", "items[*].orderId"),
+        ("POST /api/assistant/message", "agentRunId"),
+        ("POST /api/assistant/message", "conversationId"),
+        ("POST /api/assistant/message", "nutritionLog.entryId"),
+    }
+)
+_DYNAMIC_PREFIXED_ID_PATTERNS: dict[tuple[str, str], re.Pattern[str]] = {
+    ("POST /api/assistant/message", "workoutPlan.planId"): re.compile(r"^plan-[a-z0-9]{6,10}$"),
+    ("POST /api/assistant/message", "mealPlan.planId"): re.compile(r"^meal-[a-z0-9]{6,10}$"),
+    ("POST /api/notifications/replies/event", "job.jobId"): re.compile(
+        r"^COMMUNITY_REPLIES:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{14}$"
+    ),
+    ("POST /api/notifications/replies/event", "dispatch.jobId"): re.compile(
+        r"^COMMUNITY_REPLIES:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{14}$"
+    ),
+}
+# Literal protocol version strings formatted like YYYY-MM-DD must never be day-shifted.
+_STATIC_LITERAL_PATHS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST /mcp", "result.protocolVersion"),
+        ("POST /apps/mcp", "result.protocolVersion"),
+        ("POST /api/mcp", "result.protocolVersion"),
+        ("POST /api/apps/mcp", "result.protocolVersion"),
     }
 )
 _SEED_USER_SUBS = frozenset(u["sub"] for u in SEED_USERS.values())
@@ -189,6 +272,43 @@ async def contract_app_env() -> AsyncIterator[Any]:
         get_settings.cache_clear()
 
 
+def _parse_full_iso_instant(value: str) -> dt.datetime | None:
+    if not _FULL_ISO_TS_RE.match(value):
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(dt.UTC)
+
+
+def _extract_static_request_instants(
+    request_body: Any,
+    date_sensitive_fields: set[str],
+) -> frozenset[dt.datetime]:
+    """Collect full ISO timestamps from requestBody excluding dateSensitiveFields."""
+    instants: set[dt.datetime] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in date_sensitive_fields:
+                    continue
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, str):
+            parsed = _parse_full_iso_instant(node)
+            if parsed is not None:
+                instants.add(parsed)
+
+    walk(request_body)
+    return frozenset(instants)
+
+
 def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
     if delta_days == 0:
         return value
@@ -205,11 +325,25 @@ def _shift_iso_or_date_str(value: str, delta_days: int) -> str:
 def _shift_embedded_dates(value: str, delta_days: int) -> str:
     if delta_days == 0:
         return value
-    return re.sub(
+    shifted = re.sub(
         r"\b(\d{4}-\d{2}-\d{2})\b",
         lambda match: (dt.date.fromisoformat(match.group(1)) + dt.timedelta(days=delta_days)).isoformat(),
         value,
     )
+    if shifted == value:
+        shifted = re.sub(
+            r":(\d{8})(\d{6})$",
+            lambda match: (
+                ":"
+                + (
+                    dt.date(int(match.group(1)[:4]), int(match.group(1)[4:6]), int(match.group(1)[6:8]))
+                    + dt.timedelta(days=delta_days)
+                ).strftime("%Y%m%d")
+                + match.group(2)
+            ),
+            value,
+        )
+    return shifted
 
 
 def _normalize_date_sensitive_value(value: Any, delta_days: int, *, date_only_cmp: bool = False) -> Any:
@@ -234,11 +368,14 @@ def _match_allowed_rule(
     status: int,
     node_val: Any,
     py_val: Any,
+    fixture_order: int | None = None,
 ) -> bool:
     for rule in rules:
         if "divergences_item" not in rule:
             raise AssertionError(f"Allowlist entry missing divergences_item reference: {rule}")
         if "status" in rule and rule["status"] != status:
+            continue
+        if "fixture_order" in rule and rule["fixture_order"] != fixture_order:
             continue
 
         pattern = str(rule["path"])
@@ -270,6 +407,16 @@ def _match_allowed_rule(
     return False
 
 
+def _is_valid_uuid(value: str | None) -> bool:
+    if not value:
+        return False
+    try:
+        uuid.UUID(value)
+        return True
+    except ValueError:
+        return False
+
+
 def _collect_diffs(
     expected: Any,
     actual: Any,
@@ -282,7 +429,26 @@ def _collect_diffs(
     allow_rules: list[dict[str, Any]],
     diffs: list[str],
     already_shifted: bool = False,
+    static_request_instants: frozenset[dt.datetime] = frozenset(),
+    fixture_order: int | None = None,
+    request_conversation_id: str | None = None,
 ) -> None:
+    if (
+        path == ""
+        and route_key == "POST /api/store/checkout"
+        and status == 201
+        and isinstance(actual, dict)
+        and isinstance(actual.get("orderId"), str)
+        and isinstance(actual.get("items"), list)
+    ):
+        parent_order_id = actual["orderId"]
+        for idx, item in enumerate(actual["items"]):
+            if isinstance(item, dict) and item.get("orderId") != parent_order_id:
+                diffs.append(
+                    f"items[{idx}].orderId: sibling orderId mismatch parent={parent_order_id!r} "
+                    f"vs item={item.get('orderId')!r}"
+                )
+
     leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
     if leaf in GLOBAL_IGNORED_KEYS:
         return
@@ -329,6 +495,43 @@ def _collect_diffs(
     if leaf in _DYNAMIC_UUID_KEYS and isinstance(expected, str) and isinstance(actual, str):
         return
 
+    wildcard_path = re.sub(r"\[\d+\]", "[*]", path)
+    if (route_key, wildcard_path) in _DYNAMIC_UUID_PATHS and isinstance(expected, str) and isinstance(actual, str):
+        if route_key == "POST /api/assistant/message" and wildcard_path == "conversationId":
+            if _is_valid_uuid(request_conversation_id):
+                # Echoed existing UUID conversationId must match exactly.
+                pass
+            else:
+                try:
+                    if expected.startswith("guest-") and actual.startswith("guest-"):
+                        uuid.UUID(expected.removeprefix("guest-"))
+                        uuid.UUID(actual.removeprefix("guest-"))
+                    else:
+                        uuid.UUID(expected)
+                        uuid.UUID(actual)
+                    return
+                except ValueError:
+                    # Non-UUID guest echo (e.g. "guest-custom-id") falls through to exact equality.
+                    pass
+        else:
+            uuid.UUID(expected)
+            uuid.UUID(actual)
+            return
+
+    prefix_re = _DYNAMIC_PREFIXED_ID_PATTERNS.get((route_key, wildcard_path))
+    if (
+        prefix_re is not None
+        and isinstance(expected, str)
+        and isinstance(actual, str)
+        and prefix_re.match(expected)
+        and prefix_re.match(actual)
+        and (
+            route_key != "POST /api/notifications/replies/event"
+            or expected[:-14] == actual[:-14]
+        )
+    ):
+        return
+
     if not already_shifted and leaf in date_sensitive_fields:
         expected = _normalize_date_sensitive_value(expected, delta_days, date_only_cmp=True)
         actual = _normalize_date_sensitive_value(actual, 0, date_only_cmp=True)
@@ -347,12 +550,26 @@ def _collect_diffs(
             if key in GLOBAL_IGNORED_KEYS:
                 continue
             if key not in expected:
-                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=None, py_val=actual[key]):
+                if _match_allowed_rule(
+                    allow_rules,
+                    path=sub_path,
+                    status=status,
+                    node_val=None,
+                    py_val=actual[key],
+                    fixture_order=fixture_order,
+                ):
                     continue
                 diffs.append(f"{sub_path}: unexpected key in Python response (value={actual[key]!r})")
                 continue
             if key not in actual:
-                if _match_allowed_rule(allow_rules, path=sub_path, status=status, node_val=expected[key], py_val=None):
+                if _match_allowed_rule(
+                    allow_rules,
+                    path=sub_path,
+                    status=status,
+                    node_val=expected[key],
+                    py_val=None,
+                    fixture_order=fixture_order,
+                ):
                     continue
                 diffs.append(f"{sub_path}: missing key in Python response (node={expected[key]!r})")
                 continue
@@ -367,6 +584,9 @@ def _collect_diffs(
                 allow_rules=allow_rules,
                 diffs=diffs,
                 already_shifted=already_shifted,
+                static_request_instants=static_request_instants,
+                fixture_order=fixture_order,
+                request_conversation_id=request_conversation_id,
             )
         return
 
@@ -386,6 +606,9 @@ def _collect_diffs(
                 allow_rules=allow_rules,
                 diffs=diffs,
                 already_shifted=already_shifted,
+                static_request_instants=static_request_instants,
+                fixture_order=fixture_order,
+                request_conversation_id=request_conversation_id,
             )
         return
 
@@ -397,14 +620,35 @@ def _collect_diffs(
         and not isinstance(actual, bool)
         and float(expected) == float(actual)
     ):
-        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+        if _match_allowed_rule(
+            allow_rules,
+            path=path,
+            status=status,
+            node_val=expected,
+            py_val=actual,
+            fixture_order=fixture_order,
+        ):
             return
         diffs.append(f"{path}: type/value mismatch node={expected!r} ({type(expected).__name__}) vs py={actual!r} ({type(actual).__name__})")
         return
 
-    norm_expected = expected if (already_shifted or not isinstance(expected, str)) else _shift_iso_or_date_str(expected, delta_days)
+    if already_shifted or not isinstance(expected, str) or (route_key, path) in _STATIC_LITERAL_PATHS:
+        norm_expected = expected
+    else:
+        exp_instant = _parse_full_iso_instant(expected) if static_request_instants else None
+        if exp_instant is not None and exp_instant in static_request_instants:
+            norm_expected = expected
+        else:
+            norm_expected = _shift_iso_or_date_str(expected, delta_days)
     if norm_expected != actual:
-        if _match_allowed_rule(allow_rules, path=path, status=status, node_val=expected, py_val=actual):
+        if _match_allowed_rule(
+            allow_rules,
+            path=path,
+            status=status,
+            node_val=expected,
+            py_val=actual,
+            fixture_order=fixture_order,
+        ):
             return
         diffs.append(f"{path}: value mismatch node={norm_expected!r} vs py={actual!r}")
 
@@ -432,6 +676,7 @@ def _prepare_request(data: dict[str, Any], replay_date: dt.date) -> tuple[dict[s
 @pytest.mark.parametrize(("group_name", "fixtures"), FIXTURE_GROUPS, ids=[g for g, _ in FIXTURE_GROUPS])
 async def test_golden_contract_group(
     contract_app_env: Any,
+    contract_day_offset: int,
     group_name: str,
     fixtures: list[FixtureSpec],
 ) -> None:
@@ -442,8 +687,9 @@ async def test_golden_contract_group(
     # Ensure get_session_factory has initialized engine before seeding
     get_session_factory()
     engine = get_engine()
+    target_date = timeutil.utc_now().date() + dt.timedelta(days=contract_day_offset)
     async with engine.begin() as conn:
-        replay_date = await reset_and_load_seed(conn)
+        replay_date = await reset_and_load_seed(conn, target_utc_date=target_date)
 
     limiter.reset()
     pinned_now = dt.datetime.combine(replay_date, dt.time(23, 29, 10), tzinfo=dt.UTC)
@@ -487,6 +733,16 @@ async def test_golden_contract_group(
 
                 route_key = f"{method} {route}"
                 allow_rules = allowed_map.get(route_key, [])
+                sensitive_fields = set(data.get("dateSensitiveFields") or [])
+                static_instants = _extract_static_request_instants(
+                    data.get("requestBody"),
+                    sensitive_fields,
+                )
+                req_cid = (
+                    req_body.get("conversationId")
+                    if isinstance(req_body, dict) and isinstance(req_body.get("conversationId"), str)
+                    else None
+                )
                 diffs: list[str] = []
                 _collect_diffs(
                     data["responseBody"],
@@ -495,9 +751,12 @@ async def test_golden_contract_group(
                     path="",
                     status=resp.status_code,
                     delta_days=delta_days,
-                    date_sensitive_fields=set(data.get("dateSensitiveFields") or []),
+                    date_sensitive_fields=sensitive_fields,
                     allow_rules=allow_rules,
                     diffs=diffs,
+                    static_request_instants=static_instants,
+                    fixture_order=spec.order,
+                    request_conversation_id=req_cid,
                 )
                 assert not diffs, (
                     f"[{spec.path.name}] {method} {route} unexpected contract diffs:\n  - " + "\n  - ".join(diffs)

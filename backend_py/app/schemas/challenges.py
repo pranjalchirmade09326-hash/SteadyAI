@@ -143,3 +143,16 @@ class WeeklyReflectionResponse(CamelModel):
     metrics: WeeklyReflectionMetricsSchema
     insights: list[str]
     suggestion: str
+
+
+class JoinParticipationSchema(CamelModel):
+    id: uuid.UUID
+    challenge_id: uuid.UUID
+    user_id: uuid.UUID
+    status: ParticipationStatus
+    created_at: JsDatetime
+    updated_at: JsDatetime
+
+
+class JoinChallengeResponse(CamelModel):
+    participation: JoinParticipationSchema

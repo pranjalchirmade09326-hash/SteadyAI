@@ -1,0 +1,55 @@
+{
+  "order": 164,
+  "group": "c2a_checkins",
+  "name": "post_mood_neutral_water_20000",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_3",
+  "requestBody": {
+    "mood": "NEUTRAL",
+    "waterIntakeMl": 20000,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "SKIPPED",
+    "reflection": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "status": 201,
+  "responseBody": {
+    "item": {
+      "id": "92cb3bdc-61ac-494b-8cf9-3a5ee2743d19",
+      "userId": "30000000-0000-4000-8000-000000000003",
+      "checkInDate": "2026-12-19T00:00:00.000Z",
+      "entryDate": "2026-12-19T00:00:00.000Z",
+      "mood": "NEUTRAL",
+      "habits": {
+        "mindfulness": true,
+        "sleepQuality": false,
+        "healthyEating": true,
+        "waterIntakeMl": 20000,
+        "physicalActivity": true
+      },
+      "waterIntakeMl": 20000,
+      "physicalActivity": true,
+      "healthyEating": true,
+      "sleepQuality": false,
+      "mindfulness": true,
+      "consistency": "SKIPPED",
+      "reflection": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "reflectionPrompt": null,
+      "reflectionText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "encouragement": null,
+      "createdAt": "2026-12-19T17:20:12.401Z",
+      "updatedAt": "2026-12-19T17:20:12.401Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "checkInDate",
+    "entryDate"
+  ]
+}

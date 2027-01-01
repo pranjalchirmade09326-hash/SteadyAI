@@ -1,0 +1,49 @@
+{
+  "order": 370,
+  "group": "6b_assistant_conversations",
+  "name": "populated_take5_p6b1",
+  "method": "GET",
+  "route": "/api/assistant/conversations",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "conversations": [
+      {
+        "id": "6b000000-0000-4000-8000-000000000001",
+        "title": "Morning Strength Chat",
+        "updatedAt": "2026-12-24T14:00:00.000Z",
+        "preview": "Yes, two 10-minute walks work great."
+      },
+      {
+        "id": "6b000000-0000-4000-8000-000000000002",
+        "title": "User Only Chat",
+        "updatedAt": "2026-12-24T13:00:00.000Z",
+        "preview": "Only user message so far"
+      },
+      {
+        "id": "6b000000-0000-4000-8000-000000000003",
+        "title": "Empty Draft Chat",
+        "updatedAt": "2026-12-24T12:00:00.000Z",
+        "preview": ""
+      },
+      {
+        "id": "6b000000-0000-4000-8000-000000000004",
+        "title": "Meal Prep Notes",
+        "updatedAt": "2026-12-24T11:00:00.000Z",
+        "preview": "Prep veggies on Sunday."
+      },
+      {
+        "id": "6b000000-0000-4000-8000-000000000005",
+        "title": "Sleep Habits",
+        "updatedAt": "2026-12-24T10:00:00.000Z",
+        "preview": "Aim for a consistent bedtime."
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

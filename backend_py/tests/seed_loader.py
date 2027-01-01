@@ -82,11 +82,18 @@ _TIMESTAMP_SHIFT_TABLES: dict[str, tuple[str, ...]] = {
     "AgentDefinition": ("createdAt", "updatedAt"),
     "AgentRun": ("startedAt", "endedAt", "createdAt", "updatedAt"),
     "AgentEvent": ("createdAt",),
+    "DailyWellnessCheckIn": ("createdAt", "updatedAt"),
+    "StoreOrder": ("createdAt", "updatedAt"),
+    "CartItem": ("createdAt", "updatedAt"),
+    "WishlistItem": ("createdAt",),
+    "AssistantConversation": ("createdAt", "updatedAt"),
+    "AssistantMessage": ("createdAt",),
 }
 
 _DATE_SHIFT_TABLES: dict[str, tuple[str, ...]] = {
     "NutritionDailySummary": ("date",),
     "NutritionHealthCorrelation": ("nutritionDate",),
+    "DailyWellnessCheckIn": ("checkInDate", "entryDate"),
 }
 
 

@@ -1,0 +1,31 @@
+{
+  "order": 246,
+  "group": "c2b_store_product_detail",
+  "name": "get_p2_public",
+  "method": "GET",
+  "route": "/api/store/products/90000000-0000-4000-8000-000000000002",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "id": "90000000-0000-4000-8000-000000000002",
+    "name": "Nutrition Macro Review",
+    "description": "Coach macro check-in",
+    "priceCents": 3900,
+    "currency": "USD",
+    "category": "WELLNESS_ESSENTIALS",
+    "imageUrl": null,
+    "imageGallery": [],
+    "rating": 4.8,
+    "reviewCount": 0,
+    "benefits": [],
+    "materials": null,
+    "isFeatured": false,
+    "isNewArrival": false
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

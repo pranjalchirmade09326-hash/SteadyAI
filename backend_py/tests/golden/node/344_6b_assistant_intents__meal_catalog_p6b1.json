@@ -1,0 +1,127 @@
+{
+  "order": 344,
+  "group": "6b_assistant_intents",
+  "name": "meal_catalog_p6b1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "p6b_1",
+  "requestBody": {
+    "message": "low calorie chicken lunch"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Lunch ideas from your meal catalog. Picked from 2 curated meal templates based on your request.\n\n1. Grilled Chicken Quinoa Bowl - about 420 calories, 40g protein, 15 min prep.\n2. Chickpea Spinach Salad - about 390 calories, 24g protein, 12 min prep.\n\nPick the option that fits your appetite today. Adjust portions based on hunger, activity level, and any medical guidance you follow.",
+    "conversationId": "52568c26-833d-4f58-b30b-c161f1c749f9",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "MEAL_PLANNER",
+    "intent": "NUTRITION",
+    "toolInvocations": [
+      "steadyai.ask_agent"
+    ],
+    "agentRunId": "42d7be71-0f77-40b7-a589-42667ab519f8",
+    "mealPlan": {
+      "planId": "meal-qwh1hwia",
+      "title": "Lunch ideas from your meal catalog",
+      "goal": "Picked from 2 curated meal templates based on your request.",
+      "options": [
+        {
+          "name": "Grilled Chicken Quinoa Bowl",
+          "imageUrl": "https://images.example.com/chicken-quinoa.jpg",
+          "calories": 420,
+          "proteinG": 40,
+          "prepTimeMin": 15,
+          "tags": [
+            "high-protein",
+            "low-calorie",
+            "gluten-free"
+          ],
+          "ingredients": [
+            "4 oz grilled chicken",
+            "1 cup cooked quinoa",
+            "2 cups romaine"
+          ],
+          "steps": [
+            "Grill chicken",
+            "Assemble bowl with quinoa and romaine"
+          ],
+          "note": "High-protein low-calorie lunch bowl.",
+          "youtubeSearchQuery": "grilled chicken quinoa bowl recipe",
+          "videoUrls": [
+            "https://www.youtube.com/watch?v=example1"
+          ]
+        },
+        {
+          "name": "Chickpea Spinach Salad",
+          "imageUrl": "https://images.example.com/chickpea-spinach.jpg",
+          "calories": 390,
+          "proteinG": 24,
+          "prepTimeMin": 12,
+          "tags": [
+            "high-protein",
+            "low-calorie",
+            "vegetarian"
+          ],
+          "ingredients": [
+            "1 cup chickpeas",
+            "2 cups spinach",
+            "1 tbsp olive oil"
+          ],
+          "steps": [
+            "Rinse chickpeas",
+            "Toss with spinach and olive oil"
+          ],
+          "note": "Quick vegetarian protein salad.",
+          "youtubeSearchQuery": "Chickpea Spinach Salad healthy recipe",
+          "videoUrls": []
+        }
+      ]
+    },
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Lunch ideas from your meal catalog. Picked from 2 curated meal templates based on your request.\n\n1. Grilled Chicken Quinoa Bowl - about 420 calories, 40g protein, 15 min prep.\n2. Chickpea Spinach Salad - about 390 calories, 24g protein, 12 min prep.\n\nPick the option that fits your appetite today. Adjust portions based on hunger, activity level, and any medical guidance you follow."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Route: Routed to nutrition support because the prompt asked for a meal idea.",
+          "Plan: Built 2 practical meal options with calories and protein.",
+          "Visuals: Included meal cards with food images and prep details."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for a 3-day plan.",
+          "Ask for a grocery list.",
+          "Ask for low-prep alternatives."
+        ],
+        "actions": [
+          {
+            "label": "3-Day Plan",
+            "prompt": "Create a simple 3-day plan for this goal."
+          },
+          {
+            "label": "Grocery List",
+            "prompt": "Generate a grocery list for that 3-day plan."
+          },
+          {
+            "label": "Low-Prep Version",
+            "prompt": "Give a lower-prep version with faster meals."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

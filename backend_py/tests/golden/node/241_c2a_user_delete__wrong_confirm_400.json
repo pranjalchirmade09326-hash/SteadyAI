@@ -1,0 +1,20 @@
+{
+  "order": 241,
+  "group": "c2a_user_delete",
+  "name": "wrong_confirm_400",
+  "method": "POST",
+  "route": "/api/user/account/delete",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2a_del_1",
+  "requestBody": {
+    "confirmation": "DELETE"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Type DELETE MY ACCOUNT to confirm account deletion."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

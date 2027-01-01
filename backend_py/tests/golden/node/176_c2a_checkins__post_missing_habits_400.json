@@ -1,0 +1,22 @@
+{
+  "order": 176,
+  "group": "c2a_checkins",
+  "name": "post_missing_habits_400",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "coach_2",
+  "requestBody": {
+    "mood": "HAPPY",
+    "waterIntakeMl": 500,
+    "consistency": "COMPLETED"
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Provide a valid mood, habits, water intake, consistency, and reflection (max 500 characters)."
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

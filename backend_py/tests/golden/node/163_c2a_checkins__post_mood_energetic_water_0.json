@@ -1,0 +1,55 @@
+{
+  "order": 163,
+  "group": "c2a_checkins",
+  "name": "post_mood_energetic_water_0",
+  "method": "POST",
+  "route": "/api/check-ins",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_4",
+  "requestBody": {
+    "mood": "ENERGETIC",
+    "waterIntakeMl": 0,
+    "physicalActivity": true,
+    "healthyEating": true,
+    "sleepQuality": false,
+    "mindfulness": true,
+    "consistency": "PARTIAL",
+    "reflection": "   "
+  },
+  "status": 201,
+  "responseBody": {
+    "item": {
+      "id": "0fe23772-f264-4504-8a5e-90e22ae0e42e",
+      "userId": "30000000-0000-4000-8000-000000000004",
+      "checkInDate": "2026-12-19T00:00:00.000Z",
+      "entryDate": "2026-12-19T00:00:00.000Z",
+      "mood": "ENERGETIC",
+      "habits": {
+        "mindfulness": true,
+        "sleepQuality": false,
+        "healthyEating": true,
+        "waterIntakeMl": 0,
+        "physicalActivity": true
+      },
+      "waterIntakeMl": 0,
+      "physicalActivity": true,
+      "healthyEating": true,
+      "sleepQuality": false,
+      "mindfulness": true,
+      "consistency": "PARTIAL",
+      "reflection": null,
+      "reflectionPrompt": null,
+      "reflectionText": null,
+      "encouragement": null,
+      "createdAt": "2026-12-19T17:20:12.265Z",
+      "updatedAt": "2026-12-19T17:20:12.265Z"
+    }
+  },
+  "recordedUtcDate": "2026-12-19",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "checkInDate",
+    "entryDate"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "order": 341,
+  "group": "6b_assistant_intents",
+  "name": "workout_yoga_guest",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": {
+    "message": "gentle yoga stretch routine"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Yoga & Flexibility Session: Gentle yoga and mobility. Estimated time: 22 minutes.\n\n1. Cat-Cow Stretch - 3 minutes. Do 10 slow cycles, syncing movement with breath. Inhale as you arch the back (cow), exhale as you round it (cat).\n2. Downward Dog - 3 minutes. Do 3 holds of 30 seconds. Press heels toward the floor and keep a long spine.\n3. Warrior I - 4 minutes. Do 3 rounds of 30 seconds per side. Keep the front knee over the ankle and breathe steadily.\n4. Seated Forward Fold - 3 minutes. Do 3 holds of 30 seconds. Hinge from the hips, not the lower back, and relax the neck.\n5. Supine Twist - 4 minutes. Do 30\u201345 seconds each side. Let gravity do the work; avoid forcing the rotation.\n6. Savasana (Rest) - 5 minutes. Do Lie still and breathe deeply. Relax every muscle group and allow the body to integrate the session.\n\nMove at a conversational pace, stop if pain appears, and choose the easier variation when form breaks.",
+    "conversationId": "guest-11a59bbb-6658-44aa-a49b-060c130f0e0a",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "WORKOUT_COACH",
+    "intent": "FITNESS",
+    "toolInvocations": [
+      "steadyai.workout_coach"
+    ],
+    "agentRunId": null,
+    "workoutPlan": {
+      "planId": "plan-6jb3m875",
+      "title": "Yoga & Flexibility Session",
+      "focus": "Gentle yoga and mobility",
+      "estimatedTotalMin": 22,
+      "exercises": [
+        {
+          "name": "Cat-Cow Stretch",
+          "durationMin": 3,
+          "reps": "10 slow cycles, syncing movement with breath",
+          "note": "Inhale as you arch the back (cow), exhale as you round it (cat).",
+          "thumbnailLabel": "Cat-Cow Stretch",
+          "mediaUrl": "https://img.youtube.com/vi/w_UK8OV2L8A/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=w_UK8OV2L8A",
+          "demoUrl": "https://www.youtube.com/watch?v=w_UK8OV2L8A",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/w_UK8OV2L8A?rel=0",
+          "videoId": "w_UK8OV2L8A"
+        },
+        {
+          "name": "Downward Dog",
+          "durationMin": 3,
+          "reps": "3 holds of 30 seconds",
+          "note": "Press heels toward the floor and keep a long spine.",
+          "thumbnailLabel": "Downward Dog",
+          "mediaUrl": "https://img.youtube.com/vi/YQOpeWn_uHQ/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=YQOpeWn_uHQ",
+          "demoUrl": "https://www.youtube.com/watch?v=YQOpeWn_uHQ",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/YQOpeWn_uHQ?rel=0",
+          "videoId": "YQOpeWn_uHQ"
+        },
+        {
+          "name": "Warrior I",
+          "durationMin": 4,
+          "reps": "3 rounds of 30 seconds per side",
+          "note": "Keep the front knee over the ankle and breathe steadily.",
+          "thumbnailLabel": "Warrior I",
+          "demoUrl": "https://www.youtube.com/results?search_query=Warrior%20I%20exercise%20proper%20form%20video%20tutorial",
+          "videoUrl": "https://www.youtube.com/results?search_query=Warrior%20I%20exercise%20proper%20form%20video%20tutorial",
+          "mediaType": "MP4"
+        },
+        {
+          "name": "Seated Forward Fold",
+          "durationMin": 3,
+          "reps": "3 holds of 30 seconds",
+          "note": "Hinge from the hips, not the lower back, and relax the neck.",
+          "thumbnailLabel": "Seated Forward Fold",
+          "demoUrl": "https://www.youtube.com/results?search_query=Seated%20Forward%20Fold%20exercise%20proper%20form%20video%20tutorial",
+          "videoUrl": "https://www.youtube.com/results?search_query=Seated%20Forward%20Fold%20exercise%20proper%20form%20video%20tutorial",
+          "mediaType": "MP4"
+        },
+        {
+          "name": "Supine Twist",
+          "durationMin": 4,
+          "reps": "30\u201345 seconds each side",
+          "note": "Let gravity do the work; avoid forcing the rotation.",
+          "thumbnailLabel": "Supine Twist",
+          "demoUrl": "https://www.youtube.com/results?search_query=Supine%20Twist%20exercise%20proper%20form%20video%20tutorial",
+          "videoUrl": "https://www.youtube.com/results?search_query=Supine%20Twist%20exercise%20proper%20form%20video%20tutorial",
+          "mediaType": "MP4"
+        },
+        {
+          "name": "Savasana (Rest)",
+          "durationMin": 5,
+          "reps": "Lie still and breathe deeply",
+          "note": "Relax every muscle group and allow the body to integrate the session.",
+          "thumbnailLabel": "Savasana (Rest)",
+          "demoUrl": "https://www.youtube.com/results?search_query=Savasana%20(Rest)%20exercise%20proper%20form%20video%20tutorial",
+          "videoUrl": "https://www.youtube.com/results?search_query=Savasana%20(Rest)%20exercise%20proper%20form%20video%20tutorial",
+          "mediaType": "MP4"
+        }
+      ]
+    },
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Yoga & Flexibility Session: Gentle yoga and mobility. Estimated time: 22 minutes.\n\n1. Cat-Cow Stretch - 3 minutes. Do 10 slow cycles, syncing movement with breath. Inhale as you arch the back (cow), exhale as you round it (cat).\n2. Downward Dog - 3 minutes. Do 3 holds of 30 seconds. Press heels toward the floor and keep a long spine.\n3. Warrior I - 4 minutes. Do 3 rounds of 30 seconds per side. Keep the front knee over the ankle and breathe steadily.\n4. Seated Forward Fold - 3 minutes. Do 3 holds of 30 seconds. Hinge from the hips, not the lower back, and relax the neck.\n5. Supine Twist - 4 minutes. Do 30\u201345 seconds each side. Let gravity do the work; avoid forcing the rotation.\n6. Savasana (Rest) - 5 minutes. Do Lie still and breathe deeply. Relax every muscle group and allow the body to integrate the session.\n\nMove at a conversational pace, stop if pain appears, and choose the easier variation when form breaks."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Route: Routed to workout coach because the prompt asked for exercise planning.",
+          "Plan: Built 6 exercises for about 22 minutes.",
+          "Safety: Used low-impact substitutions when requested and included form cautions."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Try the workout today.",
+          "Ask for an easier version if needed.",
+          "Log how it felt when finished."
+        ],
+        "actions": [
+          {
+            "label": "Make It Easier",
+            "prompt": "Make this workout easier and more joint-friendly."
+          },
+          {
+            "label": "No Equipment Version",
+            "prompt": "Modify this workout so it uses no equipment."
+          },
+          {
+            "label": "Log After Workout",
+            "prompt": "Help me log this workout after I finish."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

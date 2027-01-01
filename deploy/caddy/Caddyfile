@@ -7,5 +7,12 @@
 }
 
 {$API_DOMAIN} {
+  @nutrition_upload {
+    method POST
+    path /api/nutrition/*/images
+  }
+  request_body @nutrition_upload {
+    max_size 11MB
+  }
   reverse_proxy backend:3000
 }

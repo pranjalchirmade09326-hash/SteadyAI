@@ -1,0 +1,22 @@
+{
+  "order": 396,
+  "group": "7_notifications_replies",
+  "name": "optout_p7_optout",
+  "method": "POST",
+  "route": "/api/notifications/replies/event",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_2",
+  "requestBody": {
+    "targetUserId": "39000000-0000-4000-8000-000000000017",
+    "replyCount": 1
+  },
+  "status": 200,
+  "responseBody": {
+    "notified": false,
+    "reason": "Target user is not opted in for reply notifications"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

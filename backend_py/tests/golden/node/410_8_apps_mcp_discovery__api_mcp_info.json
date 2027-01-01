@@ -1,0 +1,24 @@
+{
+  "order": 410,
+  "group": "8_apps_mcp_discovery",
+  "name": "api_mcp_info",
+  "method": "GET",
+  "route": "/api/mcp",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 200,
+  "responseBody": {
+    "name": "SteadyAI MCP",
+    "transport": "http",
+    "url": "/mcp",
+    "capabilities": {
+      "tools": true,
+      "resources": true
+    }
+  },
+  "recordedUtcDate": "2026-12-25",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

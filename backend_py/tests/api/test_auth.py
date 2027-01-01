@@ -352,6 +352,22 @@ async def test_google_callback_flows_and_security_checks(auth_db_env: None) -> N
                 claims2 = verify_jwt(body2["token"], secret=TEST_JWT_SECRET)
                 assert claims2.workspace_id == claims1.workspace_id
 
+            # 4b) Upstream Google token exchange error body is sanitized (not leaked to client)
+            mock_http.post("https://oauth2.googleapis.com/token").mock(
+                return_value=httpx.Response(400, text='{"error":"invalid_grant","secret_detail":"do-not-leak"}')
+            )
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                bad_exchange = await client.post(
+                    "/api/auth/google/callback",
+                    json={"code": "bad-code", "redirectUri": "http://localhost:3001/auth/callback"},
+                )
+                assert bad_exchange.status_code == 401
+                assert bad_exchange.json() == {"error": "Google token exchange failed"}
+                assert "do-not-leak" not in bad_exchange.text
+
             # 5) Valid {code, redirectUri} authorization-code flow
             mock_http.post("https://oauth2.googleapis.com/token").mock(
                 return_value=httpx.Response(

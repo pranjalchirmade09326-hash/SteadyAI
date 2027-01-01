@@ -1,0 +1,89 @@
+{
+  "order": 360,
+  "group": "6b_assistant_nutrition",
+  "name": "known_meal_member1",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "message": "Log my lunch: lemon herb chicken salad"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Logged lemon herb chicken salad. Estimated 340 calories and 39g protein. Today you have 3 nutrition entries logged.",
+    "conversationId": "35cf8fc7-b1b1-4987-8e23-3013931724b2",
+    "disclaimer": "SteadyAI nutrition estimates are educational and approximate, not medical advice.",
+    "routedTo": "NUTRITION_LOG",
+    "intent": "NUTRITION",
+    "toolInvocations": [
+      "steadyai.log_nutrition_intake"
+    ],
+    "agentRunId": "95afbc84-3e5e-4b6a-a0aa-dc583c45017c",
+    "nutritionLog": {
+      "entryId": "e85b795c-858a-41fc-9f06-50c40457e448",
+      "mealText": "lemon herb chicken salad",
+      "consumedAt": "2026-12-24T19:28:54.662Z",
+      "totals": {
+        "calories": 340,
+        "proteinG": 39,
+        "carbsG": 16,
+        "fatG": 13
+      },
+      "todaySummary": {
+        "calories": 1410,
+        "proteinG": 113,
+        "carbsG": 132,
+        "fatG": 45,
+        "entries": 3
+      }
+    },
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Logged lemon herb chicken salad. Estimated 340 calories and 39g protein. Today you have 3 nutrition entries logged."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Saved: This was treated as a nutrition log request, not a recipe request.",
+          "Estimate: Nutrition totals are estimates based on the meal description."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Ask for a 3-day plan.",
+          "Ask for a grocery list.",
+          "Ask for low-prep alternatives."
+        ],
+        "actions": [
+          {
+            "label": "3-Day Plan",
+            "prompt": "Create a simple 3-day plan for this goal."
+          },
+          {
+            "label": "Grocery List",
+            "prompt": "Generate a grocery list for that 3-day plan."
+          },
+          {
+            "label": "Low-Prep Version",
+            "prompt": "Give a lower-prep version with faster meals."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "consumedAt"
+  ]
+}

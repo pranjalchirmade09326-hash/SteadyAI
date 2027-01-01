@@ -1,0 +1,24 @@
+{
+  "order": 323,
+  "group": "c2b_store_checkout",
+  "name": "missing_deliveryAddress_400",
+  "method": "POST",
+  "route": "/api/store/checkout",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2b_1",
+  "requestBody": {
+    "customerName": "  Jane Doe  ",
+    "customerEmail": "  JANE@Example.COM  ",
+    "deliveryCity": "  Austin  ",
+    "deliveryPostalCode": "  78701  ",
+    "deliveryCountry": "  US  "
+  },
+  "status": 400,
+  "responseBody": {
+    "error": "Complete each delivery field using 1 to 160 characters."
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

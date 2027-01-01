@@ -1,0 +1,83 @@
+{
+  "order": 335,
+  "group": "c2b_store_checkout",
+  "name": "valid_c2b1_201",
+  "method": "POST",
+  "route": "/api/store/checkout",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "c2b_1",
+  "requestBody": {
+    "customerName": "  Jane Doe  ",
+    "customerEmail": "  JANE@Example.COM  ",
+    "deliveryAddress": "  100 Main St  ",
+    "deliveryCity": "  Austin  ",
+    "deliveryPostalCode": "  78701  ",
+    "deliveryCountry": "  US  ",
+    "totalCents": 1,
+    "status": "PAID"
+  },
+  "status": 201,
+  "responseBody": {
+    "orderId": "ecd4a9e8-90ac-49c9-8cd5-4fb7142a8cdb",
+    "totalCents": 9700,
+    "items": [
+      {
+        "id": "f4ffee2f-67af-4a9d-b5a5-ca6b706094af",
+        "orderId": "ecd4a9e8-90ac-49c9-8cd5-4fb7142a8cdb",
+        "buyerId": "39000000-0000-4000-8000-000000000014",
+        "productId": "90000000-0000-4000-8000-000000000001",
+        "quantity": 2,
+        "totalCents": 5800,
+        "status": "PENDING",
+        "customerName": "Jane Doe",
+        "customerEmail": "jane@example.com",
+        "deliveryAddress": "100 Main St",
+        "deliveryCity": "Austin",
+        "deliveryPostalCode": "78701",
+        "deliveryCountry": "US",
+        "purchasedAt": "2026-12-24T18:10:55.554Z",
+        "createdAt": "2026-12-24T18:10:55.554Z",
+        "updatedAt": "2026-12-24T18:10:55.554Z",
+        "product": {
+          "id": "90000000-0000-4000-8000-000000000001",
+          "name": "1:1 Form Check Pack",
+          "imageUrl": null,
+          "currency": "USD"
+        }
+      },
+      {
+        "id": "6d54fd9f-f709-458b-b302-7ea0ca92d6dd",
+        "orderId": "ecd4a9e8-90ac-49c9-8cd5-4fb7142a8cdb",
+        "buyerId": "39000000-0000-4000-8000-000000000014",
+        "productId": "90000000-0000-4000-8000-000000000002",
+        "quantity": 1,
+        "totalCents": 3900,
+        "status": "PENDING",
+        "customerName": "Jane Doe",
+        "customerEmail": "jane@example.com",
+        "deliveryAddress": "100 Main St",
+        "deliveryCity": "Austin",
+        "deliveryPostalCode": "78701",
+        "deliveryCountry": "US",
+        "purchasedAt": "2026-12-24T18:10:55.554Z",
+        "createdAt": "2026-12-24T18:10:55.554Z",
+        "updatedAt": "2026-12-24T18:10:55.554Z",
+        "product": {
+          "id": "90000000-0000-4000-8000-000000000002",
+          "name": "Nutrition Macro Review",
+          "imageUrl": null,
+          "currency": "USD"
+        }
+      }
+    ],
+    "demoCheckout": true,
+    "paymentStatus": "NOT_PROCESSED",
+    "message": "Demo order confirmed. No payment was collected."
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": true,
+  "dateSensitiveFields": [
+    "purchasedAt"
+  ]
+}

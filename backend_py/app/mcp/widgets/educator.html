@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteadyAI Educator Card</title>
+    <style>
+      :root { color-scheme: light dark; --border: color-mix(in oklab, canvasText 20%, transparent); --muted: color-mix(in oklab, canvasText 64%, transparent); }
+      body { margin: 0; font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: transparent; color: canvasText; }
+      .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+      .title { margin: 0; font-size: 13px; color: var(--muted); }
+      .body { margin: 0; white-space: pre-wrap; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip { border: 1px solid var(--border); border-radius: 10px; background: canvas; color: canvasText; padding: 6px 9px; font: inherit; cursor: pointer; }
+      ul { margin: 0; padding-left: 18px; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p id="mode" class="title">SteadyAI Educator</p>
+      <p id="text" class="body">Loading...</p>
+      <div id="citationsWrap" hidden>
+        <p class="title">Citations</p>
+        <ul id="citations"></ul>
+      </div>
+      <div class="chips">
+        <button id="clarify" class="chip">Explain simpler</button>
+        <button id="expand" class="chip">Expand</button>
+      </div>
+    </main>
+    <script>
+      const openaiHost = window.openai;
+      const modeEl = document.getElementById("mode");
+      const textEl = document.getElementById("text");
+      const citationsWrap = document.getElementById("citationsWrap");
+      const citationsEl = document.getElementById("citations");
+      const clarifyBtn = document.getElementById("clarify");
+      const expandBtn = document.getElementById("expand");
+
+      function render() {
+        const output = openaiHost?.toolOutput || {};
+        const mode = output?.mode === "myth-correction" ? "Myth Correction" : "Lesson";
+        modeEl.textContent = "SteadyAI Educator - " + mode;
+        const text = output?.suggestedCorrection || output?.lesson || "No educator output available.";
+        textEl.textContent = text;
+
+        const citations = Array.isArray(output?.citations) ? output.citations : [];
+        citationsEl.innerHTML = "";
+        citationsWrap.hidden = citations.length === 0;
+        citations.forEach((item) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = typeof item?.url === "string" ? item.url : "#";
+          a.textContent = typeof item?.title === "string" ? item.title : "Reference";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          li.appendChild(a);
+          citationsEl.appendChild(li);
+        });
+      }
+
+      async function sendFollowUp(text) {
+        if (!openaiHost?.sendFollowUpMessage) return;
+        await openaiHost.sendFollowUpMessage({ prompt: text, scrollToBottom: true });
+      }
+
+      clarifyBtn.addEventListener("click", () => sendFollowUp("Please explain this in simpler language for a beginner."));
+      expandBtn.addEventListener("click", async () => {
+        if (!openaiHost?.requestDisplayMode) return;
+        await openaiHost.requestDisplayMode({ mode: "fullscreen" });
+      });
+
+      window.addEventListener("openai:set_globals", render, { passive: true });
+      render();
+    </script>
+  </body>
+</html>

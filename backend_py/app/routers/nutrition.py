@@ -20,6 +20,7 @@ from app.schemas.nutrition import (
     UpsertNutritionGoalRequest,
 )
 from app.services.nutrition import (
+    MAX_UPLOAD_IMAGE_BYTES,
     add_nutrition_image_to_entry,
     get_nutrition_goals,
     get_today_nutrition,
@@ -60,7 +61,7 @@ async def upload_nutrition_image_route(
     current_user: Annotated[CurrentUser, Depends(authenticate)],
     file: Annotated[UploadFile, File(...)],
 ) -> NutritionImageResponse:
-    file_bytes = await file.read()
+    file_bytes = await file.read(MAX_UPLOAD_IMAGE_BYTES + 1)
     return await add_nutrition_image_to_entry(
         session,
         user_id=uuid.UUID(current_user.user_id),

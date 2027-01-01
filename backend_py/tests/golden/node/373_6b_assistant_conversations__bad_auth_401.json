@@ -1,0 +1,20 @@
+{
+  "order": 373,
+  "group": "6b_assistant_conversations",
+  "name": "bad_auth_401",
+  "method": "GET",
+  "route": "/api/assistant/conversations",
+  "query": {},
+  "requestHeaders": {
+    "Authorization": "Bearer invalid-token"
+  },
+  "userKey": null,
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Unauthorized"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

@@ -1,0 +1,18 @@
+{
+  "order": 293,
+  "group": "c2b_store_wishlist",
+  "name": "get_no_auth_401",
+  "method": "GET",
+  "route": "/api/store/wishlist",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": null,
+  "requestBody": null,
+  "status": 401,
+  "responseBody": {
+    "error": "Missing Bearer token"
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}

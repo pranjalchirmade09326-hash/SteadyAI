@@ -104,7 +104,7 @@ def test_unknown_app_env_raises() -> None:
 
 
 def test_development_defaults_and_cors_allowlist() -> None:
-    dev = Settings(_env_file=None, APP_ENV="development")
+    dev = Settings(_env_file=None, APP_ENV="development", JWT_SECRET="")
     assert len(dev.jwt_secret) == 64
     assert dev.cors_origins_list == ["http://localhost:3001", "http://127.0.0.1:3001"]
     assert dev.llm_provider == "gemini"
@@ -116,6 +116,7 @@ def test_development_defaults_and_cors_allowlist() -> None:
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         REDIS_URL="redis://localhost:6379/0",
         API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        PUBLIC_BASE_URL="https://api.steadyai.io",
         CORS_ORIGINS="*, https://app.steadyai.io/ , http://localhost:3001",
     )
     assert prod.cors_origins_list == ["https://app.steadyai.io", "http://localhost:3001"]
@@ -127,8 +128,19 @@ def test_development_defaults_and_cors_allowlist() -> None:
         DATABASE_URL="postgresql://u:p@localhost:5432/db",
         REDIS_URL="redis://localhost:6379/0",
         API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        PUBLIC_BASE_URL="https://api.steadyai.io",
     )
     assert prod_default_cors.cors_origins_list == []
+
+    with pytest.raises(ValidationError, match="PUBLIC_BASE_URL"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET="x" * 32,
+            DATABASE_URL="postgresql://u:p@localhost:5432/db",
+            REDIS_URL="redis://localhost:6379/0",
+            API_KEY_ENCRYPTION_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        )
 
 
 def test_llm_provider_fallback_order() -> None:

@@ -29,5 +29,8 @@ __pycache__/
 Thumbs.db
 
 #folder
-.github/
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/*.yml
 

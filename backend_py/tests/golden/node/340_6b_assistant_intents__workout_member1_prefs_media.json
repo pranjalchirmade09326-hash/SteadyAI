@@ -1,0 +1,143 @@
+{
+  "order": 340,
+  "group": "6b_assistant_intents",
+  "name": "workout_member1_prefs_media",
+  "method": "POST",
+  "route": "/api/assistant/message",
+  "query": {},
+  "requestHeaders": {},
+  "userKey": "member_1",
+  "requestBody": {
+    "message": "Give me a 20 min low impact workout"
+  },
+  "status": 200,
+  "responseBody": {
+    "reply": "Today's Workout Plan: Low-impact full-body consistency. Estimated time: 31 minutes.\n\n1. March in Place - 5 minutes. Do Move at a steady pace. Warm up at a controlled pace and keep breathing steady.\n2. Bodyweight Box Squat - 7 minutes. Do 3 sets of 10 reps. Keep chest upright and push through the heels.\n3. Push-Up - 7 minutes. Do 3 sets of 6 reps. Use wall or incline push-ups if floor push-ups are too much.\n4. Glute Bridge - 7 minutes. Do 3 sets of 8 reps per side. Drive through heels and squeeze glutes at the top.\n5. Forearm Plank - 5 minutes. Do 3 sets of 20 seconds. Brace the core and keep hips level.\n\nMove at a conversational pace, stop if pain appears, and choose the easier variation when form breaks.",
+    "conversationId": "d0470882-687a-479b-a2c8-85bc3313999f",
+    "disclaimer": "SteadyAI guidance is educational and supportive, not medical advice.",
+    "routedTo": "WORKOUT_COACH",
+    "intent": "FITNESS",
+    "toolInvocations": [
+      "steadyai.workout_coach"
+    ],
+    "agentRunId": "fae85818-f6d0-4719-a498-1b9553100b0c",
+    "workoutPlan": {
+      "planId": "plan-6tu6qj0h",
+      "title": "Today's Workout Plan",
+      "focus": "Low-impact full-body consistency",
+      "estimatedTotalMin": 31,
+      "exercises": [
+        {
+          "name": "March in Place",
+          "durationMin": 5,
+          "reps": "Move at a steady pace",
+          "note": "Warm up at a controlled pace and keep breathing steady.",
+          "thumbnailLabel": "March in Place",
+          "mediaUrl": "https://img.youtube.com/vi/4m24k8o2d4k/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=4m24k8o2d4k",
+          "demoUrl": "https://www.youtube.com/watch?v=4m24k8o2d4k",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/4m24k8o2d4k?rel=0",
+          "videoId": "4m24k8o2d4k"
+        },
+        {
+          "name": "Bodyweight Box Squat",
+          "durationMin": 7,
+          "reps": "3 sets of 10 reps",
+          "note": "Keep chest upright and push through the heels.",
+          "thumbnailLabel": "Box Squat",
+          "mediaUrl": "https://img.youtube.com/vi/u5n_aE2GgX4/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=u5n_aE2GgX4",
+          "demoUrl": "https://www.youtube.com/watch?v=u5n_aE2GgX4",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/u5n_aE2GgX4?rel=0",
+          "videoId": "u5n_aE2GgX4"
+        },
+        {
+          "name": "Push-Up",
+          "durationMin": 7,
+          "reps": "3 sets of 6 reps",
+          "note": "Use wall or incline push-ups if floor push-ups are too much.",
+          "thumbnailLabel": "Push-Up",
+          "mediaUrl": "https://img.youtube.com/vi/IODxDxX7oi4/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=IODxDxX7oi4",
+          "demoUrl": "https://www.youtube.com/watch?v=IODxDxX7oi4",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/IODxDxX7oi4?rel=0",
+          "videoId": "IODxDxX7oi4"
+        },
+        {
+          "name": "Glute Bridge",
+          "durationMin": 7,
+          "reps": "3 sets of 8 reps per side",
+          "note": "Drive through heels and squeeze glutes at the top.",
+          "thumbnailLabel": "Glute Bridge",
+          "mediaUrl": "https://img.youtube.com/vi/8BBbpHrPqQA/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=8BBbpHrPqQA",
+          "demoUrl": "https://www.youtube.com/watch?v=8BBbpHrPqQA",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/8BBbpHrPqQA?rel=0",
+          "videoId": "8BBbpHrPqQA"
+        },
+        {
+          "name": "Forearm Plank",
+          "durationMin": 5,
+          "reps": "3 sets of 20 seconds",
+          "note": "Brace the core and keep hips level.",
+          "thumbnailLabel": "Forearm Plank",
+          "mediaUrl": "https://img.youtube.com/vi/pSHjTRCQxIw/hqdefault.jpg",
+          "mediaType": "YOUTUBE",
+          "videoUrl": "https://www.youtube.com/watch?v=pSHjTRCQxIw",
+          "demoUrl": "https://www.youtube.com/watch?v=pSHjTRCQxIw",
+          "embedUrl": "https://www.youtube-nocookie.com/embed/pSHjTRCQxIw?rel=0",
+          "videoId": "pSHjTRCQxIw"
+        }
+      ]
+    },
+    "cards": [
+      {
+        "id": "summary",
+        "type": "summary",
+        "title": "Assistant Summary",
+        "body": "Today's Workout Plan: Low-impact full-body consistency. Estimated time: 31 minutes.\n\n1. March in Place - 5 minutes. Do Move at a steady pace. Warm up at a controlled pace and keep breathing steady.\n2. Bodyweight Box Squat - 7 minutes. Do 3 sets of 10 reps. Keep chest upright and push through the heels.\n3. Push-Up - 7 minutes. Do 3 sets of 6 reps. Use wall or incline push-ups if floor push-ups are too much.\n4. Glute Bridge - 7 minutes. Do 3 sets of 8 reps per side. Drive through heels and squeeze glutes at the top.\n5. Forearm Plank - 5 minutes. Do 3 sets of 20 seconds. Brace the core and keep hips level.\n\nMove at a conversational pace, stop if pain appears, and choose the easier variation when form breaks."
+      },
+      {
+        "id": "reasoning",
+        "type": "reasoning",
+        "title": "Why This Response",
+        "items": [
+          "Route: Routed to workout coach because the prompt asked for exercise planning.",
+          "Plan: Built 5 exercises for about 31 minutes.",
+          "Safety: Used low-impact substitutions when requested and included form cautions."
+        ]
+      },
+      {
+        "id": "next",
+        "type": "next_steps",
+        "title": "Suggested Next Steps",
+        "items": [
+          "Try the workout today.",
+          "Ask for an easier version if needed.",
+          "Log how it felt when finished."
+        ],
+        "actions": [
+          {
+            "label": "Make It Easier",
+            "prompt": "Make this workout easier and more joint-friendly."
+          },
+          {
+            "label": "No Equipment Version",
+            "prompt": "Modify this workout so it uses no equipment."
+          },
+          {
+            "label": "Log After Workout",
+            "prompt": "Help me log this workout after I finish."
+          }
+        ]
+      }
+    ]
+  },
+  "recordedUtcDate": "2026-12-24",
+  "dateSensitive": false,
+  "dateSensitiveFields": []
+}
